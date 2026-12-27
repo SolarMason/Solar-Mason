@@ -43,7 +43,7 @@ Counties served: Lackawanna, Luzerne, Monroe, Wayne, Pike, Susquehanna, Wyoming,
 
 ## Incentives Solar Mason Helps Customers Access
 
-- 30% Federal Investment Tax Credit (IRA H.R. 5376)
+- 30% Federal Investment Tax Credit (IRA H.R. 5376) — commercial only; must be placed in service by December 31, 2027 (homeowner credit ended December 31, 2025)
 - IRS Direct Pay (for tax-exempt entities)
 - IRS MACRS Accelerated Depreciation (commercial)
 - Pennsylvania SREC (Solar Renewable Energy Credits)
