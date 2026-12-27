@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Solar Bill Analyzer | Upload Your Utility Bill</title>
 <!-- ─── Open Graph / Social Share ─── -->
@@ -3730,7 +3731,7 @@ html { scroll-behavior: smooth; }
             <div class="mi-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 14l4-4 4 4 5-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
             <div class="mi-text"><div class="mi-name">Investor Relations</div><div class="mi-desc">Growth opportunity & financials</div></div>
           </a>
-          <a href="http://careers.solarmason.com/" class="mega-item">
+          <a href="https://careers.solarmason.com/" class="mega-item">
             <div class="mi-icon"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="7" width="14" height="10" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.4"/></svg></div>
             <div class="mi-text"><div class="mi-name">Job Openings</div><div class="mi-desc">Build your solar career with us</div></div>
           </a>
@@ -4091,7 +4092,7 @@ html { scroll-behavior: smooth; }
       </div>
       <div class="sidebar-links">
         <a href="https://pro.solarmason.com/" class="sidebar-link"><svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="4.5" r="2.5" stroke="currentColor" stroke-width="1.3"/><path d="M2 12c0-2.2 2.2-4 5-4s5 1.8 5 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Find a Pro Installer</a>
-        <a href="http://careers.solarmason.com/" class="sidebar-link"><svg viewBox="0 0 14 14" fill="none"><rect x="2" y="5.5" width="10" height="7" rx="1" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 5.5V4a2.5 2.5 0 015 0v1.5" stroke="currentColor" stroke-width="1.3"/></svg>Join Our Team</a>
+        <a href="https://careers.solarmason.com/" class="sidebar-link"><svg viewBox="0 0 14 14" fill="none"><rect x="2" y="5.5" width="10" height="7" rx="1" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 5.5V4a2.5 2.5 0 015 0v1.5" stroke="currentColor" stroke-width="1.3"/></svg>Join Our Team</a>
       </div>
     </div>
   </div>
@@ -4252,7 +4253,7 @@ html { scroll-behavior: smooth; }
   <div class="az-opt-row">
     <div class="az-field"><label>Panel Wattage (W)</label><input type="number" id="optPanelW" value="450" min="300" max="600" step="10"></div>
     <div class="az-field"><label>Cost per Watt ($)</label><input type="number" id="optCpw" value="3.00" min="0.50" max="6.00" step="0.10"></div>
-    <div class="az-field"><label>Utility Rate Increase (%/yr)</label><input type="number" id="optEsc" value="3" min="1" max="10" step="0.5"><span class="u">Historical PA avg: ~3%/year</span></div>
+    <div class="az-field"><label>Utility Rate Increase (%/yr)</label><input type="number" id="optEsc" value="8.1" min="1" max="20" step="0.1"><span class="u">PA residential prices rose 8.1%/yr over the last 4 years (EIA)</span></div>
   </div>
   <div style="text-align:center;margin-top:.75rem"><button onclick="reCalc()" style="padding:.75rem 2rem;border-radius:100px;border:none;background:linear-gradient(135deg,var(--brand,#2D82BE),#1B5E8A);color:#fff;font-size:.9rem;font-weight:700;cursor:pointer;box-shadow:0 6px 20px rgba(45,130,190,.25)">Recalculate</button></div>
   <script>document.getElementById('optMount').addEventListener('change',function(){var v=this.value;var cpw=v==='ground'?2.20:v==='carport'?3.50:3.00;document.getElementById('optCpw').value=cpw.toFixed(2)});</script>
@@ -4477,15 +4478,15 @@ function calculateSizing(){
   const estProd=Math.round(actualKw*uiProd);
   const arraySqFt=panels*CONFIG.panelAreaSqFt;
   const estCost=Math.round(actualKw*1000*cpw);
-  const annualSavings=Math.round(estProd*(billData.rate.effectiveRate||0.14));
+  const annualSavings=Math.round(estProd*(billData.rate.effectiveRate||0.2131));
 
   // LCOE = total system cost / 25-year production
   var totalProd25=0;for(var y=0;y<25;y++)totalProd25+=estProd*Math.pow(0.995,y);
   var solarLCOE=estCost/totalProd25;
   // True utility rate for comparison
-  var utilityRate=parseFloat(billData.rate.blendedRate||billData.rate.effectiveRate||0.18);
-  // 25-year savings with 3% annual utility rate escalation
-  var annualEsc=(parseFloat(document.getElementById('optEsc').value)||3)/100;var savings25=0;
+  var utilityRate=parseFloat(billData.rate.blendedRate||billData.rate.effectiveRate||0.2131);
+  // 25-year savings at the escalation entered (default: measured 4-year PA rate)
+  var annualEsc=(parseFloat(document.getElementById('optEsc').value)||8.1)/100;var savings25=0;
   for(var y=0;y<25;y++){var yearRate=utilityRate*Math.pow(1+annualEsc,y);savings25+=estProd*Math.pow(0.995,y)*yearRate;}
   var simplePayback=estCost/(estProd*utilityRate);
   var roi25=Math.round((savings25-estCost)/estCost*100);
@@ -4681,7 +4682,7 @@ function renderReport(){
   h+='<tr class="highlight"><td>Current Utility Rate</td><td>$'+(s.utilityRate).toFixed(4)+'/kWh</td></tr>';
   h+='<tr><td>Your Savings per kWh</td><td>$'+(s.utilityRate-s.solarLCOE).toFixed(4)+'/kWh ('+Math.round((1-s.solarLCOE/s.utilityRate)*100)+'% cheaper)</td></tr>';
   h+='<tr><td>Simple Payback</td><td>'+s.simplePayback+' years</td></tr>';
-  h+='<tr><td>25-Year Savings (with about 3% rate escalation)</td><td>$'+s.savings25yr.toLocaleString()+'</td></tr>';
+  h+='<tr><td>25-Year Savings (with rates rising '+(parseFloat(document.getElementById('optEsc').value)||8.1).toFixed(1)+'% a year)</td><td>$'+s.savings25yr.toLocaleString()+'</td></tr>';
   h+='<tr class="highlight"><td>25-Year ROI</td><td>'+s.roi25+'%</td></tr>';
   h+='</table></div>';
 
@@ -4691,7 +4692,7 @@ function renderReport(){
   h+=(u.annualBasis==='exact'?' (confirmed directly from the bill).':u.annualBasis==='inferred'?' (based on the average monthly usage shown on the bill).':' (estimated from a single billing period — actual annual usage may vary seasonally).');
   h+='</p><p>To offset <strong>'+Math.round(s.targetOffset*100)+'%</strong> of that usage with solar, the property would need a <strong>'+s.systemKw.toFixed(1)+' kW solar system</strong> with approximately <strong>'+s.panels+' panels</strong>. ';
   h+='This estimate uses a NEPA regional average of <strong>'+CONFIG.nepaProductionPerKw+' kWh per kW per year</strong> as the production basis.</p>';
-  h+='<p>Your current blended electricity rate is <strong>$'+(s.utilityRate).toFixed(4)+'/kWh</strong>. Solar produces electricity at a levelized cost of just <strong>$'+(s.solarLCOE).toFixed(4)+'/kWh</strong> over 25 years — <strong>'+Math.round((1-s.solarLCOE/s.utilityRate)*100)+'% cheaper</strong> than your utility. With utility rates rising about 3% per year, your 25-year savings total <strong>$'+s.savings25yr.toLocaleString()+'</strong> — a <strong>'+s.roi25+'% return on investment</strong>. Simple payback: <strong>'+s.simplePayback+' years</strong>.</p>';
+  h+='<p>Your current blended electricity rate is <strong>$'+(s.utilityRate).toFixed(4)+'/kWh</strong>. Solar produces electricity at a levelized cost of just <strong>$'+(s.solarLCOE).toFixed(4)+'/kWh</strong> over 25 years — <strong>'+Math.round((1-s.solarLCOE/s.utilityRate)*100)+'% cheaper</strong> than your utility. With utility rates rising '+(parseFloat(document.getElementById('optEsc').value)||8.1).toFixed(1)+'% a year (the measured Pennsylvania pace of the last 4 years unless you changed it), your 25-year savings total <strong>$'+s.savings25yr.toLocaleString()+'</strong> — a <strong>'+s.roi25+'% return on investment</strong>. Simple payback: <strong>'+s.simplePayback+' years</strong>.</p>';
   if(d.classification.type==='Commercial')h+='<p><strong>Commercial project:</strong> The 30% federal ITC (Section 48E) is available for projects placed in service by December 31, 2027. Combined with MACRS depreciation, the net cost after tax benefits could be 45-55% of the gross price.</p>';
   h+='</div>';
 
@@ -4771,10 +4772,10 @@ function renderReport(){
       <div class="fb-addr">800 James Ave, Suite 209<br>Scranton, Pennsylvania 18510<br><a href="mailto:engineering@solarmason.com">engineering@solarmason.com</a><br><a href="tel:570-MY-SOLAR" style="color:var(--brand-light);font-weight:600">570-MY-SOLAR</a></div>
       <div class="footer-socials">
         <a href="https://www.instagram.com/solarmasons/" class="fsoc"><img src="https://static.wixstatic.com/media/fdcfaba150fc427da298a00cb09d91c1.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/fdcfaba150fc427da298a00cb09d91c1.png" alt="Instagram"></a>
-        <a href="https://www.facebook.com/solarmasons/" class="fsoc"><img src="https://static.wixstatic.com/media/ce6ec7c11b174c0581e20f42bb865ce3.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/ce6ec7c11b174c0581e20f42bb865ce3.png" alt="Facebook"></a>
-        <a href="https://twitter.com/SolarMasons" class="fsoc"><img src="https://static.wixstatic.com/media/444f49eac2e348f89128293b0c6432fd.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/444f49eac2e348f89128293b0c6432fd.png" alt="Twitter"></a>
-        <a href="https://www.linkedin.com/company/solar-mason" class="fsoc"><img src="https://static.wixstatic.com/media/8efda6398c724b5ea342287bfe3f5ed0.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/8efda6398c724b5ea342287bfe3f5ed0.png" alt="LinkedIn"></a>
-        <a href="https://www.youtube.com/watch?v=opADDyL9o1Q" class="fsoc"><img src="https://static.wixstatic.com/media/71ac09a5a92848cc943bf2ca2a09a6d0.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/71ac09a5a92848cc943bf2ca2a09a6d0.png" alt="YouTube"></a>
+        <a href="https://www.facebook.com/solarmasons/" class="fsoc"><img src="https://static.wixstatic.com/media/ce6ec7c11b174c0581e20f42bb865ce3.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/ce6ec7c11b174c0581e20f42bb865ce3.png" alt="Facebook" loading="lazy" decoding="async"></a>
+        <a href="https://twitter.com/SolarMasons" class="fsoc"><img src="https://static.wixstatic.com/media/444f49eac2e348f89128293b0c6432fd.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/444f49eac2e348f89128293b0c6432fd.png" alt="Twitter" loading="lazy" decoding="async"></a>
+        <a href="https://www.linkedin.com/company/solar-mason" class="fsoc"><img src="https://static.wixstatic.com/media/8efda6398c724b5ea342287bfe3f5ed0.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/8efda6398c724b5ea342287bfe3f5ed0.png" alt="LinkedIn" loading="lazy" decoding="async"></a>
+        <a href="https://www.youtube.com/watch?v=opADDyL9o1Q" class="fsoc"><img src="https://static.wixstatic.com/media/71ac09a5a92848cc943bf2ca2a09a6d0.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/71ac09a5a92848cc943bf2ca2a09a6d0.png" alt="YouTube" loading="lazy" decoding="async"></a>
       </div>
     </div>
 
@@ -4795,7 +4796,7 @@ function renderReport(){
       </ul>
     </div>
 
-    <div><div class="fc-head">Company</div><ul class="fc-links"><li><a href="/about-us">About Us</a></li><li><a href="/faq">FAQ</a></li><li><a href="/news">News</a></li><li><a href="/partner-program">Partner Program</a></li><li><a href="/investor-relations">Investor Relations</a></li><li><a href="/general-counsel">General Counsel</a></li><li><a href="http://careers.solarmason.com/">Job Openings</a></li><li><a href="https://client.solarmason.com">Energy Advisor</a></li><li><a href="https://form.solarmason.com/forms/referral-submittal-k6sp38">Referral Program</a></li><li><a href="https://pro.solarmason.com/">Pro Finder</a></li></ul></div>
+    <div><div class="fc-head">Company</div><ul class="fc-links"><li><a href="/about-us">About Us</a></li><li><a href="/faq">FAQ</a></li><li><a href="/news">News</a></li><li><a href="/partner-program">Partner Program</a></li><li><a href="/investor-relations">Investor Relations</a></li><li><a href="/general-counsel">General Counsel</a></li><li><a href="https://careers.solarmason.com/">Job Openings</a></li><li><a href="https://client.solarmason.com">Energy Advisor</a></li><li><a href="https://form.solarmason.com/forms/referral-submittal-k6sp38">Referral Program</a></li><li><a href="https://pro.solarmason.com/">Pro Finder</a></li></ul></div>
   
   </div>
   <div class="footer-bar">
@@ -5062,7 +5063,7 @@ function generateProposal(){
   var h='';
   // Header
   h+='<div class="prop-header" style="background:linear-gradient(135deg,#0B2545,#1B5E8A,#2D82BE);color:#fff;padding:2.5rem 2rem;-webkit-print-color-adjust:exact;print-color-adjust:exact">';
-  h+='<img src="'+document.querySelector('.mobile-logo img, .fb-logo img, nav img').src+'" style="height:40px;margin-bottom:1rem;-webkit-filter:brightness(0) invert(1);filter:brightness(0) invert(1);-webkit-print-color-adjust:exact;print-color-adjust:exact;color-adjust:exact" alt="Solar Mason">';
+  h+='<img src="'+document.querySelector('.mobile-logo img, .fb-logo img, nav img').src+'" style="height:40px;margin-bottom:1rem;-webkit-filter:brightness(0) invert(1);filter:brightness(0) invert(1);-webkit-print-color-adjust:exact;print-color-adjust:exact;color-adjust:exact" alt="Solar Mason" loading="lazy" decoding="async">';
   h+='<div style="font-size:1.5rem;font-weight:800;margin-bottom:.25rem">Solar System Sizing Analysis</div>';
   h+='<div style="font-size:.88rem;opacity:.8">Prepared '+today+' for '+(d.customer.name||'Customer')+'</div>';
   h+='<div style="font-size:.78rem;opacity:.6;margin-top:.5rem">Solar Mason LLC · 570-MY-SOLAR · solarmason.com</div>';
@@ -5083,9 +5084,9 @@ function generateProposal(){
   h+=sect('Customer Information','<svg class="gc-ico" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="7" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M4 17c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',[ ['Customer',d.customer.name||'—'], ['Service Address',(d.location.address||'—')+(d.location.cityStateZip?'<br>'+d.location.cityStateZip:'')], ['Account',d.account.number||'—'], ['Utility',d.utility.name||'—'], ['Account Type',d.classification.type], ['Rate Class',r.rateClass||'—'] ]);
   h+=sect('Usage Analysis','<svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M11 2L5 11h4l-2 7 8-9h-4z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',[ ['Billing Period',(d.billing_period.start||'?')+' – '+(d.billing_period.end||'?')+' ('+(u.daysBilled||'?')+' days)'], ['Period Usage',(u.billingKwh||'?')+' kWh'], ['Annual Usage',(u.annualKwh||'?').toLocaleString()+' kWh/year',true], ['Basis',u.annualSource] ]);
   h+=sect('Current Bill','<svg class="gc-ico" viewBox="0 0 20 20" fill="none"><rect x="2" y="5" width="16" height="10" rx="2" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.2"/><path d="M10 8.5v3M9 9.5h2" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>',[ c.supply?['Supply','$'+c.supply.toFixed(2)]:null, c.delivery?['Delivery','$'+c.delivery.toFixed(2)]:null, ['Total Bill','$'+(c.totalBill||0).toFixed(2),true], r.blendedRate?['Blended Rate','$'+r.blendedRate+'/kWh',true]:null ].filter(Boolean));
-  h+=sect('Solar Recommendation','<svg class="gc-ico" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="4" stroke="currentColor" stroke-width="1.4"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3M4.9 4.9l2.1 2.1M12.9 12.9l2.1 2.1M4.9 15.1l2.1-2.1M12.9 7l2.1-2.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',[ ['System Size',s.systemKw.toFixed(1)+' kW ('+s.panels+' × '+s.panelWattage+'W panels)',true], ['Target Offset',Math.round(s.targetOffset*100)+'%'], ['Est. Annual Production',s.estAnnualProd.toLocaleString()+' kWh'], ['Est. Cost','$'+s.estCost.toLocaleString()+' ($'+s.costPerWatt.toFixed(2)+'/W)'], ['Solar LCOE','$'+s.solarLCOE.toFixed(4)+'/kWh',true], ['Utility Rate','$'+s.utilityRate.toFixed(4)+'/kWh',true], ['Solar Savings',Math.round((1-s.solarLCOE/s.utilityRate)*100)+'% cheaper per kWh'], ['Simple Payback',s.simplePayback+' years'], ['25-Year Savings','$'+s.savings25yr.toLocaleString()+' (with about 3% rate escalation)',true], ['25-Year ROI',s.roi25+'%',true] ]);
+  h+=sect('Solar Recommendation','<svg class="gc-ico" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="4" stroke="currentColor" stroke-width="1.4"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3M4.9 4.9l2.1 2.1M12.9 12.9l2.1 2.1M4.9 15.1l2.1-2.1M12.9 7l2.1-2.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',[ ['System Size',s.systemKw.toFixed(1)+' kW ('+s.panels+' × '+s.panelWattage+'W panels)',true], ['Target Offset',Math.round(s.targetOffset*100)+'%'], ['Est. Annual Production',s.estAnnualProd.toLocaleString()+' kWh'], ['Est. Cost','$'+s.estCost.toLocaleString()+' ($'+s.costPerWatt.toFixed(2)+'/W)'], ['Solar LCOE','$'+s.solarLCOE.toFixed(4)+'/kWh',true], ['Utility Rate','$'+s.utilityRate.toFixed(4)+'/kWh',true], ['Solar Savings',Math.round((1-s.solarLCOE/s.utilityRate)*100)+'% cheaper per kWh'], ['Simple Payback',s.simplePayback+' years'], ['25-Year Savings','$'+s.savings25yr.toLocaleString()+' (with rates rising '+(parseFloat(document.getElementById('optEsc').value)||8.1).toFixed(1)+'% a year)',true], ['25-Year ROI',s.roi25+'%',true] ]);
   // Insight
-  h+='<div style="padding:1.25rem 2rem"><div style="background:#f0f7ff;border-left:4px solid #2D82BE;border-radius:0 10px 10px 0;padding:1.25rem 1.5rem"><p style="font-size:.88rem;color:#334155;line-height:1.7;margin:0">Based on annual usage of <strong>'+(u.annualKwh||0).toLocaleString()+' kWh</strong>, a <strong>'+s.systemKw.toFixed(1)+' kW system</strong> produces electricity at <strong>$'+s.solarLCOE.toFixed(4)+'/kWh</strong> — <strong>'+Math.round((1-s.solarLCOE/s.utilityRate)*100)+'% cheaper</strong> than your current utility rate of $'+s.utilityRate.toFixed(4)+'/kWh. With rates rising about 3% per year, 25-year savings total <strong>$'+s.savings25yr.toLocaleString()+'</strong>.</p></div></div>';
+  h+='<div style="padding:1.25rem 2rem"><div style="background:#f0f7ff;border-left:4px solid #2D82BE;border-radius:0 10px 10px 0;padding:1.25rem 1.5rem"><p style="font-size:.88rem;color:#334155;line-height:1.7;margin:0">Based on annual usage of <strong>'+(u.annualKwh||0).toLocaleString()+' kWh</strong>, a <strong>'+s.systemKw.toFixed(1)+' kW system</strong> produces electricity at <strong>$'+s.solarLCOE.toFixed(4)+'/kWh</strong> — <strong>'+Math.round((1-s.solarLCOE/s.utilityRate)*100)+'% cheaper</strong> than your current utility rate of $'+s.utilityRate.toFixed(4)+'/kWh. With rates rising '+(parseFloat(document.getElementById('optEsc').value)||8.1).toFixed(1)+'% a year, 25-year savings total <strong>$'+s.savings25yr.toLocaleString()+'</strong>.</p></div></div>';
 
   // ═══ ITC SECTION (commercial) ═══
   if(s.isCommercial&&s.itcValue>0){
@@ -5361,5 +5362,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<script src="/calculators/rate-data.js?v=20261227"></script>
 </body>
 </html>

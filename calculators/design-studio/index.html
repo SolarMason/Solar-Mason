@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Solar Design Studio | Free Engineering Estimate Tool</title>
 <!-- ─── Open Graph / Social Share ─── -->
@@ -3629,7 +3630,7 @@ html { scroll-behavior: smooth; }
             <div class="mi-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 14l4-4 4 4 5-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
             <div class="mi-text"><div class="mi-name">Investor Relations</div><div class="mi-desc">Growth opportunity & financials</div></div>
           </a>
-          <a href="http://careers.solarmason.com/" class="mega-item">
+          <a href="https://careers.solarmason.com/" class="mega-item">
             <div class="mi-icon"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="7" width="14" height="10" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.4"/></svg></div>
             <div class="mi-text"><div class="mi-name">Job Openings</div><div class="mi-desc">Build your solar career with us</div></div>
           </a>
@@ -3990,7 +3991,7 @@ html { scroll-behavior: smooth; }
       </div>
       <div class="sidebar-links">
         <a href="https://pro.solarmason.com/" class="sidebar-link"><svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="4.5" r="2.5" stroke="currentColor" stroke-width="1.3"/><path d="M2 12c0-2.2 2.2-4 5-4s5 1.8 5 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Find a Pro Installer</a>
-        <a href="http://careers.solarmason.com/" class="sidebar-link"><svg viewBox="0 0 14 14" fill="none"><rect x="2" y="5.5" width="10" height="7" rx="1" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 5.5V4a2.5 2.5 0 015 0v1.5" stroke="currentColor" stroke-width="1.3"/></svg>Join Our Team</a>
+        <a href="https://careers.solarmason.com/" class="sidebar-link"><svg viewBox="0 0 14 14" fill="none"><rect x="2" y="5.5" width="10" height="7" rx="1" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 5.5V4a2.5 2.5 0 015 0v1.5" stroke="currentColor" stroke-width="1.3"/></svg>Join Our Team</a>
       </div>
     </div>
   </div>
@@ -5852,9 +5853,31 @@ body.ds-mode-ground .ds-ground-only{display:block}
       </div>
       <div id="ds-rate-src" style="font-size:.68rem;line-height:1.45;margin:.1rem 0 .45rem"></div>
       <div class="ds-row">
-        <div class="ds-field"><label>Escalation %</label><input type="number" id="ds-esc" value="3" min="0" max="15" step="0.5" title="Default 3%: Pennsylvania residential prices rose about 3.1%/yr 2005–2024 and 2.9%/yr 2014–2024 (EIA state data)"></div>
-        <div class="ds-field" style="visibility:hidden"><label>—</label><input type="number" disabled></div>
+        <div class="ds-field"><label>Escalation %</label><input type="number" id="ds-esc" value="8.1" min="0" max="20" step="0.1" oninput="onEscManualEdit()"></div>
+        <div class="ds-field"><label>Upkeep $/kW·yr</label><input type="number" id="ds-om" value="30" min="0" max="60" step="1" oninput="DS_STATE._omManual=true" title="Yearly reserve for insurance, cleaning, repairs and component failure. National lab benchmark (NLR Annual Technology Baseline 2024): about $30 per kW per year residential, $19 commercial. Set 0 to leave upkeep out."></div>
       </div>
+      <div id="ds-esc-src" style="font-size:.68rem;line-height:1.45;margin:.1rem 0 .45rem;color:#475569"></div>
+
+      <details id="ds-fin-box" style="margin:.2rem 0 .55rem;border:1px solid #e2e8f0;border-radius:9px;padding:.4rem .6rem;background:#f8fafc">
+        <summary style="cursor:pointer;font-size:.76rem;font-weight:700;color:#0B2545">Ways to pay — loan, lease, PPA (optional)</summary>
+        <div style="font-size:.68rem;color:#64748b;margin:.3rem 0">Enter the real terms from the lender or provider. Blank options are left out — nothing is assumed.</div>
+        <div class="ds-row">
+          <div class="ds-field"><label>Loan APR %</label><input type="number" id="ds-fin-loan-apr" min="0" max="30" step="0.01" placeholder="e.g. 7.99" oninput="renderFinancing()"></div>
+          <div class="ds-field"><label>Loan years</label><input type="number" id="ds-fin-loan-term" min="1" max="25" step="1" placeholder="e.g. 15" oninput="renderFinancing()"></div>
+        </div>
+        <div class="ds-row">
+          <div class="ds-field"><label>Down payment $</label><input type="number" id="ds-fin-loan-down" min="0" step="100" placeholder="0" oninput="renderFinancing()"></div>
+          <div class="ds-field"><label>Lease/PPA years</label><input type="number" id="ds-fin-term" min="1" max="25" step="1" value="25" oninput="renderFinancing()"></div>
+        </div>
+        <div class="ds-row">
+          <div class="ds-field"><label>Lease $/month</label><input type="number" id="ds-fin-lease-pmt" min="0" step="1" placeholder="blank = none" oninput="renderFinancing()"></div>
+          <div class="ds-field"><label>Lease rise %/yr</label><input type="number" id="ds-fin-lease-esc" min="0" max="10" step="0.1" placeholder="0" oninput="renderFinancing()"></div>
+        </div>
+        <div class="ds-row">
+          <div class="ds-field"><label>PPA $/kWh</label><input type="number" id="ds-fin-ppa-rate" min="0" max="1" step="0.001" placeholder="blank = none" oninput="renderFinancing()"></div>
+          <div class="ds-field"><label>PPA rise %/yr</label><input type="number" id="ds-fin-ppa-esc" min="0" max="10" step="0.1" placeholder="0" oninput="renderFinancing()"></div>
+        </div>
+      </details>
 
       <!-- Single canonical ITC hidden input (updateItcDisplay() writes here) -->
       <input type="hidden" id="ds-itc" value="30">
@@ -5957,12 +5980,16 @@ body.ds-mode-ground .ds-ground-only{display:block}
         <div class="ds-result"><div class="ds-result-label">Net Cost</div><div class="ds-result-value" id="r-net">—</div><div class="ds-result-sub">after ITC</div></div>
         <div class="ds-result"><div class="ds-result-label">Year 1 Savings</div><div class="ds-result-value" id="r-save">—</div><div class="ds-result-sub">at current rate</div></div>
         <div class="ds-result"><div class="ds-result-label">Payback</div><div class="ds-result-value" id="r-pb">—</div><div class="ds-result-sub">years</div></div>
-        <div class="ds-result"><div class="ds-result-label">25-Year Savings</div><div class="ds-result-value" id="r-25">—</div><div class="ds-result-sub">with escalation</div></div>
+        <div class="ds-result"><div class="ds-result-label">25-Year Savings</div><div class="ds-result-value" id="r-25">—</div><div class="ds-result-sub">gross, before cost</div></div>
+        <div class="ds-result"><div class="ds-result-label">25-Year Net Benefit</div><div class="ds-result-value" id="r-netben">—</div><div class="ds-result-sub">after cost + upkeep</div></div>
+        <div class="ds-result"><div class="ds-result-label">Rate of Return</div><div class="ds-result-value" id="r-irr">—</div><div class="ds-result-sub">per year (IRR)</div></div>
         <div class="ds-result" id="r-offset-card" style="display:none"><div class="ds-result-label">Annual Offset</div><div class="ds-result-value" id="r-offset">—</div><div class="ds-result-sub">vs. your bill</div></div>
         <div class="ds-result" id="r-srec-card" style="display:none"><div class="ds-result-label">SREC Income</div><div class="ds-result-value" id="r-srec">—</div><div class="ds-result-sub" id="r-srec-sub">year 1</div></div>
       </div>
 
       <div id="r-pricing-note" style="display:none;font-size:.74rem;line-height:1.5;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:.6rem .75rem;margin:.6rem 0"></div>
+
+      <div id="r-financing" style="display:none;font-size:.74rem;line-height:1.45;border:1px solid #e2e8f0;border-radius:9px;padding:.65rem .8rem;margin:.6rem 0;overflow-x:auto"></div>
 
       <div id="r-readiness" style="display:none;font-size:.76rem;line-height:1.45;border:1px solid #e2e8f0;border-radius:9px;padding:.65rem .8rem;margin:.6rem 0"></div>
 
@@ -6037,12 +6064,43 @@ body.ds-mode-ground .ds-ground-only{display:block}
 
 </div><!-- /.ds-studio-fullscreen -->
 
-<!-- pdf.js — MUST load before main script so pdfjsLib is available at runtime -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<!-- pdf.js is loaded on first use (bill / datasheet upload) by ensurePdfJs() — it no longer delays page start-up -->
+<script src="/calculators/rate-data.js?v=20261227"></script>
+<script src="/calculators/site-data.js?v=20261227" async></script>
 <script>
-  if (typeof pdfjsLib !== 'undefined') {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  }
+// Loads the PDF reader once, the first time a PDF is opened. The file is
+// pinned to an exact version and checked against its published hash, so a
+// tampered copy from the CDN will not run.
+// Text that comes from outside the program (uploaded PDFs, file names, map
+// services, saved browser data) is shown on screen and in proposals. Angle
+// brackets are removed on the way in so such text can never run as page code.
+function smClean(v, depth) {
+  if (typeof v === 'string') return v.replace(/[<>]/g, '');
+  if (!v || typeof v !== 'object' || (depth || 0) > 6) return v;
+  if (Array.isArray(v)) return v.map(x => smClean(x, (depth || 0) + 1));
+  if (Object.getPrototypeOf(v) !== Object.prototype) return v;
+  const o = {}; for (const k in v) o[k] = smClean(v[k], (depth || 0) + 1); return o;
+}
+let _pdfJsPromise = null;
+function ensurePdfJs() {
+  if (typeof pdfjsLib !== 'undefined') return Promise.resolve(pdfjsLib);
+  if (_pdfJsPromise) return _pdfJsPromise;
+  _pdfJsPromise = new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.integrity = 'sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==';
+    sc.crossOrigin = 'anonymous';
+    sc.referrerPolicy = 'no-referrer';
+    sc.onload = () => {
+      if (typeof pdfjsLib === 'undefined') { _pdfJsPromise = null; return reject(new Error('PDF reader did not start')); }
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      resolve(pdfjsLib);
+    };
+    sc.onerror = () => { _pdfJsPromise = null; reject(new Error('Could not load the PDF reader — check the internet connection and try again.')); };
+    document.head.appendChild(sc);
+  });
+  return _pdfJsPromise;
+}
 </script>
 
 <script>
@@ -6218,10 +6276,12 @@ async function manualGeocode() {
 
 // Reusable: load a project address — used by Places autocomplete AND by bill upload
 async function loadProjectAddress(formattedAddress, lat, lng) {
+  formattedAddress = smClean(String(formattedAddress || ''));
   DS_STATE.address = formattedAddress;
   DS_STATE.coords = { lat, lng };
   DS_STATE._calcYieldKwhPerKw = 0;      // modeled yield belongs to the previous address
   DS_STATE._utilityManual = null;       // so does a hand-picked utility
+  DS_STATE._escManual = false;          // escalation returns to the measured figure for the new location
   // Reflect in the address input
   const inp = document.getElementById('ds-addr-input');
   if (inp) inp.value = formattedAddress;
@@ -10112,27 +10172,58 @@ function updateSystemStats() {
 // ═════════════════════════════════════════════════════════════
 // NREL PVWATTS + UTILITY RATES
 // ═════════════════════════════════════════════════════════════
-async function fetchPVWatts(systemKw, tilt, azimuth, losses, arrayType) {
-  if (!DS_STATE.coords) {
-    return { ac_annual: systemKw * 1275, ac_monthly: null, source: 'regional_estimate' };
-  }
-  const params = new URLSearchParams({
-    api_key: DS_CONFIG.NREL_API_KEY,
-    lat: DS_STATE.coords.lat,
-    lon: DS_STATE.coords.lng,
-    system_capacity: systemKw,
-    azimuth: azimuth,
-    tilt: tilt,
-    array_type: arrayType,
-    module_type: DS_CONFIG.MODULE_TYPE,
-    losses: losses,
-    timeframe: 'monthly'
-  });
+// Stored solar table: NREL PVWatts v8 results for 1 kW (roof mount, 20° tilt,
+// due south, 14% losses) on a 1° grid over the Pennsylvania region, plus tilt ×
+// direction factors. Built 2026-12-27. Used only when the live NREL service
+// does not answer, and always labelled as an estimate.
+const SOLAR_TABLE = {"built":"2026-12-27","losses":14,"base":{"tilt":20,"az":180,"arrayType":1},"lat":[39,40,41,42],"lon":[-80,-79,-78,-77,-76,-75,-74],"grid":[[[63.1,71.6,105.7,117.7,130.8,131.5,129.9,127.7,118.2,90.8,74.8,53.7],[74.4,77.3,115.1,121.5,126,129,133.8,130.8,113.2,91.2,70.7,67.9],[75.2,81.4,110.4,125.4,136.7,134.5,137.9,129.7,104.8,97.9,81.2,68.1],[88.6,87.4,124.8,135.3,135.3,141.2,145.7,131.1,116.6,106,84.3,76.2],[84.3,94.6,135.1,141.3,145.9,145.7,148.7,132.1,121.2,110.6,88.8,78.4],[76.3,97.4,111.8,129,137.8,141.8,149.2,141.6,121,104.7,84.6,65.5],[82.4,99.8,134.2,128.6,150.6,149.7,155.2,143,130,109.6,82.3,70.1]],[[67,74.5,97.2,113.3,133.5,129.1,134.8,128.4,114.7,84.4,67.2,48.9],[67.7,72.6,110.1,116.2,123.4,123.4,137.2,128,106.8,87.4,76.3,59.9],[69.8,80.7,109.8,112.5,128.1,128.8,136.3,123.1,105.5,81.4,71.4,58],[75,89.8,116.6,124.6,141.2,135.3,144.9,128.2,111.8,99.5,79.2,66.8],[73.1,93.5,120.1,128.8,132.9,136,143.9,138.6,114.6,104.2,77.8,65.4],[80.9,92.1,122.1,130.9,129.8,133.8,142.2,125.6,117.9,98.9,85.4,61.4],[78.8,94.6,124.4,122.1,140.1,137.2,145.4,128.3,114.1,103.8,76.2,66.7]],[[58.1,68.3,102.4,114.5,126.1,128.5,137.6,131,115.8,86.4,63.6,47.8],[60.7,77.7,97.8,112.7,132.1,132.2,134.9,128.9,107.4,81.4,61.2,47.2],[69.2,81.6,103.2,116,123.6,127.2,143.9,119,105.4,88.5,68.6,52.5],[70.6,85.9,109,117,130.1,127,137.9,121.2,111.8,89.2,73.1,57.7],[70.7,84.1,108.7,110.7,132,124.2,138.6,127.3,107.4,90.5,67.1,53.6],[78.2,90.3,110.2,123.9,130,130.5,135.8,129.1,111.3,84.1,74.2,61.3],[75.5,93,114.6,113.1,130.5,133.1,140.7,136.1,114.7,94.4,74.2,60.8]],[[52.2,70.4,98.6,123.1,139,135.7,145.3,132.8,115.2,78.4,56.1,40],[54.2,75.4,107.8,113.2,122.1,123.8,137.5,126,106.9,84.1,53.3,45.3],[64.5,81.1,114.4,119.5,129.4,127.1,136.4,120.1,105,83.9,68.7,46.8],[63.8,80,113.1,113.4,129.3,132.7,132.9,124.5,103.9,86.4,64.2,56.3],[63.1,78.6,107.1,111.4,125.3,129.8,136,126.2,103.7,81.4,61.3,55],[60.5,87.4,113.9,117.2,126.3,127.1,133.1,122.1,106.1,85.1,61.7,56.7],[73.6,92.7,114.3,123.4,130.7,120.9,137.9,131.6,112.2,90.2,71.9,64.8]]],"tilts":[0,10,20,30,40,50,60],"azs":[0,30,60,90,120,150,180,210,240,270,300,330,360],"factor":[[0.876,0.876,0.876,0.876,0.876,0.876,0.876,0.876,0.876,0.876,0.876,0.876,0.876],[0.789,0.8,0.831,0.872,0.911,0.94,0.951,0.941,0.913,0.874,0.833,0.801,0.789],[0.686,0.711,0.775,0.855,0.928,0.98,1,0.982,0.931,0.858,0.778,0.712,0.686],[0.586,0.62,0.716,0.829,0.929,0.999,1.026,1.002,0.932,0.833,0.719,0.621,0.586],[0.497,0.537,0.658,0.796,0.914,0.997,1.028,1,0.919,0.801,0.661,0.537,0.497],[0.412,0.464,0.605,0.757,0.885,0.973,1.006,0.977,0.891,0.763,0.607,0.464,0.412],[0.339,0.405,0.555,0.712,0.842,0.931,0.962,0.934,0.848,0.718,0.557,0.406,0.339]],"openRack":1.008};
+function solarTableEstimate(lat, lng, tilt, az, losses, arrayType) {
+  const T = SOLAR_TABLE;
+  const span = (arr, v) => { if (v < arr[0] || v > arr[arr.length - 1]) return null; let i = 0; while (i < arr.length - 2 && v > arr[i + 1]) i++; return [i, (v - arr[i]) / (arr[i + 1] - arr[i])]; };
+  az = ((+az % 360) + 360) % 360; tilt = Math.max(0, Math.min(60, +tilt));   // table covers every direction, pitch 0–60°
+  const a = span(T.lat, lat), b = span(T.lon, lng), c = span(T.tilts, tilt), d = span(T.azs, az);
+  if (!a || !b || !c || !d) return null;
+  const f = T.factor[c[0]][d[0]] * (1 - c[1]) * (1 - d[1]) + T.factor[c[0] + 1][d[0]] * c[1] * (1 - d[1]) +
+            T.factor[c[0]][d[0] + 1] * (1 - c[1]) * d[1] + T.factor[c[0] + 1][d[0] + 1] * c[1] * d[1];
+  const k = f * ((1 - losses / 100) / (1 - T.losses / 100)) * (arrayType === 0 ? T.openRack : 1);
+  const g = T.grid;
+  return g[a[0]][b[0]].map((_, m) => k * (
+    g[a[0]][b[0]][m] * (1 - a[1]) * (1 - b[1]) + g[a[0] + 1][b[0]][m] * a[1] * (1 - b[1]) +
+    g[a[0]][b[0] + 1][m] * (1 - a[1]) * b[1] + g[a[0] + 1][b[0] + 1][m] * a[1] * b[1]));
+}
+
+// Production cache. PVWatts output scales in a straight line with system size,
+// so every request is made for 1 kW and multiplied. The 1 kW answer is kept
+// (in memory and in this browser for 30 days), so moving the panel slider,
+// re-running, or reopening the same address needs no new request — faster for
+// the user and far fewer hits on the shared NREL key.
+const PV_CACHE = { mem: new Map(), pending: new Map(), KEY: 'sm_pv_cache_v1', TTL: 30 * 864e5, MAX: 80 };
+function _pvCacheLoad() {
+  if (PV_CACHE.loaded) return; PV_CACHE.loaded = true;
   try {
+    const o = JSON.parse(localStorage.getItem(PV_CACHE.KEY) || '{}'), now = Date.now();
+    Object.keys(o).forEach(k => { if (o[k] && now - o[k].t < PV_CACHE.TTL && typeof o[k].a === 'number' && Array.isArray(o[k].m) && o[k].m.length === 12 && o[k].m.every(x => typeof x === 'number')) PV_CACHE.mem.set(k, { t: +o[k].t, a: o[k].a, m: o[k].m, s: +o[k].s || null, c: +o[k].c || null, st: o[k].st ? smClean(String(o[k].st)) : null }); });
+  } catch (e) { /* storage unavailable — memory cache only */ }
+}
+function _pvCacheSave() {
+  try {
+    const all = [...PV_CACHE.mem.entries()].sort((x, y) => y[1].t - x[1].t).slice(0, PV_CACHE.MAX);
+    localStorage.setItem(PV_CACHE.KEY, JSON.stringify(Object.fromEntries(all)));
+  } catch (e) { /* ignore */ }
+}
+async function _pvwattsPerKw(lat, lng, tilt, azimuth, losses, arrayType) {
+  _pvCacheLoad();
+  const key = [DS_CONFIG.PVWATTS_VERSION, (+lat).toFixed(3), (+lng).toFixed(3), tilt, azimuth, losses, arrayType, DS_CONFIG.MODULE_TYPE].join('|');
+  if (PV_CACHE.mem.has(key)) return Object.assign({ cached: true }, PV_CACHE.mem.get(key));
+  if (PV_CACHE.pending.has(key)) return PV_CACHE.pending.get(key);
+  const job = (async () => {
+    const params = new URLSearchParams({
+      api_key: DS_CONFIG.NREL_API_KEY, lat, lon: lng, system_capacity: 1, azimuth, tilt,
+      array_type: arrayType, module_type: DS_CONFIG.MODULE_TYPE, losses, timeframe: 'monthly'
+    });
     const url = `https://developer.nlr.gov/api/pvwatts/${DS_CONFIG.PVWATTS_VERSION}.json?${params}`;
     // The NREL service is rate-limited (shared key) and occasionally busy.
-    // Retry twice with a pause before giving up, so a brief limit does not
-    // silently turn the modeled production into a rough estimate.
+    // Retry twice with a pause before giving up.
     let data = null, lastErr = null;
     for (let attempt = 0; attempt < 3 && !data; attempt++) {
       if (attempt) await new Promise(r => setTimeout(r, attempt === 1 ? 1500 : 4000));
@@ -10141,21 +10232,43 @@ async function fetchPVWatts(systemKw, tilt, azimuth, losses, arrayType) {
         if (res.status === 429 || res.status >= 500) { lastErr = new Error('NREL PVWatts HTTP ' + res.status); continue; }
         const d = await res.json();
         if (d.errors && d.errors.length) throw new Error(d.errors[0]);   // bad input — retrying will not help
-        if (!d.outputs || typeof d.outputs.ac_annual !== 'number') { lastErr = new Error('NREL PVWatts returned no output'); continue; }
+        if (!d.outputs || typeof d.outputs.ac_annual !== 'number' || !Array.isArray(d.outputs.ac_monthly)) { lastErr = new Error('NREL PVWatts returned no output'); continue; }
         data = d;
       } catch (err) { lastErr = err; if (!/HTTP|fetch|network|Failed/i.test(String(err && err.message))) break; }
     }
     if (!data) throw lastErr || new Error('NREL PVWatts unavailable');
+    const rec = { t: Date.now(), a: data.outputs.ac_annual, m: data.outputs.ac_monthly, s: data.outputs.solrad_annual, c: data.outputs.capacity_factor,
+                  st: data.station_info && data.station_info.city ? smClean(data.station_info.city + ', ' + data.station_info.state) : null };
+    PV_CACHE.mem.set(key, rec); _pvCacheSave();
+    return rec;
+  })();
+  PV_CACHE.pending.set(key, job);
+  try { return await job; } finally { PV_CACHE.pending.delete(key); }
+}
+
+async function fetchPVWatts(systemKw, tilt, azimuth, losses, arrayType) {
+  if (!DS_STATE.coords) {
+    return { ac_annual: systemKw * 1275, ac_monthly: null, source: 'regional_estimate' };
+  }
+  const { lat, lng } = DS_STATE.coords;
+  try {
+    const rec = await _pvwattsPerKw(lat, lng, tilt, azimuth, losses, arrayType);
     return {
-      ac_annual: data.outputs.ac_annual,
-      ac_monthly: data.outputs.ac_monthly,
-      solrad_annual: data.outputs.solrad_annual,
-      capacity_factor: data.outputs.capacity_factor,
+      ac_annual: rec.a * systemKw,
+      ac_monthly: rec.m.map(v => v * systemKw),
+      solrad_annual: rec.s,
+      capacity_factor: rec.c,
       source: 'nrel_pvwatts',
-      station: data.station_info ? data.station_info.city + ', ' + data.station_info.state : null
+      cached: !!rec.cached,
+      station: rec.st
     };
   } catch (e) {
     console.error('[DS] PVWatts failed:', e);
+    // Live model unavailable: answer from the stored solar table when it covers
+    // this location and orientation (flagged as an estimate by the caller).
+    let tm = null;
+    try { tm = solarTableEstimate(lat, lng, tilt, azimuth, losses, arrayType); } catch (e2) { tm = null; }
+    if (tm) return { ac_annual: tm.reduce((a, v) => a + v, 0) * systemKw, ac_monthly: tm.map(v => v * systemKw), source: 'stored_table', error: String(e && e.message || e) };
     // ac_annual is filled in by the caller (it knows the yield of the groups that DID model)
     return { ac_annual: null, ac_monthly: null, source: 'failed', error: String(e && e.message || e) };
   }
@@ -10266,8 +10379,12 @@ async function runDesignStudio() {
       );
     }
     const groupResults = await Promise.all(groupPromises);
-    let okKw = 0, okKwh = 0, failedKw = 0;
+    let okKw = 0, okKwh = 0, failedKw = 0, tblKw = 0, tblKwh = 0, tblMonthly = null;
     for (const { res, kw } of groupResults) {
+      if (res.source === 'stored_table') {
+        tblKw += kw; tblKwh += res.ac_annual;
+        tblMonthly = tblMonthly ? tblMonthly.map((v, i) => v + res.ac_monthly[i]) : res.ac_monthly.slice();
+      }
       if (res.source === 'nrel_pvwatts' && typeof res.ac_annual === 'number') {
         okKw += kw; okKwh += res.ac_annual;
         if (res.ac_monthly) {
@@ -10299,15 +10416,19 @@ async function runDesignStudio() {
         googleYield = (gKwh * scale * (1 - losses / 100)) / systemKw;
       }
     }
-    const fallbackYield = okKw > 0 ? okKwh / okKw : (googleYield > 0 ? googleYield : 1275);
+    // Stored table is used only when it covers every plane that failed and
+    // nothing better (a modeled plane, or Google's shade-aware data) exists.
+    const useTable = okKw === 0 && !(googleYield > 0) && tblKw > 0 && Math.abs(tblKw - failedKw) < 1e-6;
+    const fallbackYield = okKw > 0 ? okKwh / okKw : (googleYield > 0 ? googleYield : (useTable ? tblKwh / tblKw : 1275));
     annualProd = okKwh + failedKw * fallbackYield;
+    if (useTable) acMonthly = tblMonthly;
     if (failedKw > 0 && acMonthly && okKwh > 0) acMonthly = acMonthly.map(v => v * (annualProd / okKwh));
     productionSource = failedKw === 0 ? 'nrel_pvwatts' : (okKw > 0 ? 'partial_estimate' : 'regional_estimate');
     const prodSub = document.getElementById('r-prod-sub');
     if (prodSub) {
       prodSub.textContent = productionSource === 'nrel_pvwatts' ? 'kWh/year (NREL PVWatts)'
         : productionSource === 'partial_estimate' ? 'kWh/year — PART ESTIMATED'
-        : (googleYield > 0 ? 'kWh/year — ESTIMATE (Google data)' : 'kWh/year — ROUGH ESTIMATE');
+        : (googleYield > 0 ? 'kWh/year — ESTIMATE (Google data)' : (useTable ? 'kWh/year — ESTIMATE (stored solar table)' : 'kWh/year — ROUGH ESTIMATE'));
       prodSub.style.color = productionSource === 'nrel_pvwatts' ? '' : '#b45309';
     }
     DS_STATE._productionWarning = productionSource === 'nrel_pvwatts' ? '' :
@@ -10315,7 +10436,9 @@ async function runDesignStudio() {
         ? `⚠ NREL's production service did not answer for ${Math.round(failedKw / (okKw + failedKw) * 100)}% of the array; those roof planes use the average yield of the planes that were modeled. Press Calculate again in a minute for a fully modeled figure.`
         : (googleYield > 0
           ? `⚠ NREL's production service did not answer, so annual production is estimated from Google's per-panel sunlight data for this roof instead of the NREL model. Press Calculate again in a minute before quoting.`
-          : `⚠ NREL's production service did not answer, so annual production is a rough estimate (1,275 kWh per kW, a Northeast Pennsylvania average) — NOT modeled for this location. Press Calculate again in a minute before quoting.`));
+          : (useTable
+            ? `⚠ NREL's live production service did not answer, so annual production comes from the solar table stored in this program (NREL model results for this region, adjusted for this roof's pitch and direction; shade is not included). Press Calculate again in a minute before quoting.`
+            : `⚠ NREL's production service did not answer, so annual production is a rough estimate (1,275 kWh per kW, a Northeast Pennsylvania average) — NOT modeled for this location. Press Calculate again in a minute before quoting.`)));
 
     const pv = {
       ac_annual: annualProd,
@@ -10366,25 +10489,22 @@ async function runDesignStudio() {
       return annualUseKwh * yearRate + (yearProd - annualUseKwh) * excessRate;
     };
 
-    let cumulativeSavings = 0;
-    let paybackYear = null;
-    const yearlyData = [];
-    for (let y = 1; y <= 25; y++) {
-      const yearProd = annualProd * Math.pow(0.995, y - 1);
-      const yearEnergySavings = energyValueForYear(yearProd, y);
-      // SRECs / fixed-term incentives / recurring charges for this year
-      const yearSrecIncome = (ongoingByYear.length ? (ongoingByYear[y - 1] || 0) : incentiveOngoingAnnual * Math.pow(0.995, y - 1));
-      const yearSavings = yearEnergySavings + yearSrecIncome;
-      cumulativeSavings += yearSavings;
-      yearlyData.push({ year: y, prod: yearProd, savings: yearSavings, cumulative: cumulativeSavings, srecIncome: yearSrecIncome });
-      if (paybackYear === null && cumulativeSavings >= netCost && yearSavings > 0) {
-        paybackYear = y - 1 + (netCost - (cumulativeSavings - yearSavings)) / yearSavings;
-      }
-    }
-
-    const year1EnergySavings = energyValueForYear(annualProd, 1);
+    // One model for everything (results, proposal, scenarios)
+    const _omEl = document.getElementById('ds-om');
+    const omPerKwYr = Math.max(0, parseFloat(_omEl && _omEl.value) || 0);
+    const _sr = DS_STATE.siteRate;
+    const finInputs = {
+      annualProd, annualUseKwh, rate, esc, systemKw, netCost,
+      excessRate: excessPricing ? excessPricing.rate : null,
+      fixedMonthly: (_sr && _sr.kind === 'utility' && _sr.fixed > 0) ? _sr.fixed : 0,
+      ongoingByYear: ongoingByYear.slice(), incentiveOngoingAnnual, omPerKwYr
+    };
+    const fin = buildFinancialModel(finInputs);
+    const yearlyData = fin.rows;
+    const paybackYear = fin.payback;
+    const year1EnergySavings = fin.year1.energy;
     const year1Savings = year1EnergySavings + incentiveOngoingAnnual;
-    const totalSavings25 = cumulativeSavings;
+    const totalSavings25 = fin.totalGross;
     const excessKwhYr1 = (annualUseKwh && annualProd > annualUseKwh) ? annualProd - annualUseKwh : 0;
 
     // Plain-language note on how the numbers were priced
@@ -10411,8 +10531,12 @@ async function runDesignStudio() {
     document.getElementById('r-cost').textContent = '$' + Math.round(grossCost).toLocaleString();
     document.getElementById('r-net').textContent = '$' + Math.round(netCost).toLocaleString();
     document.getElementById('r-save').textContent = '$' + Math.round(year1Savings).toLocaleString();
-    document.getElementById('r-pb').textContent = paybackYear ? paybackYear.toFixed(1) : '25+';
+    document.getElementById('r-pb').textContent = paybackYear != null ? paybackYear.toFixed(1) : '25+';
     document.getElementById('r-25').textContent = '$' + Math.round(totalSavings25).toLocaleString();
+    const _nb = document.getElementById('r-netben');
+    _nb.textContent = (fin.netBenefit < 0 ? '−$' : '$') + Math.abs(Math.round(fin.netBenefit)).toLocaleString();
+    _nb.style.color = fin.netBenefit < 0 ? '#dc2626' : '';
+    document.getElementById('r-irr').textContent = fin.irr != null ? (fin.irr * 100).toFixed(1) + '%' : '—';
 
     // Update sub-labels to reflect what's included
     const netSub = document.querySelector('#r-net').closest('.ds-result').querySelector('.ds-result-sub');
@@ -10475,6 +10599,10 @@ async function runDesignStudio() {
       inverterSelection: { ...DS_STATE.inverterSelection },
       incentiveUpfront, incentiveOngoingAnnual,
       annualUseKwh, excessKwhYr1, excessRate: excessPricing ? excessPricing.rate : null,
+      finInputs, omPerKwYr,
+      netBenefit: fin.netBenefit, irr: fin.irr, roi: fin.roi, costPerKwh: fin.costPerKwh,
+      totalUpkeep: fin.totalUpkeep, rateYear25: fin.rateYear25,
+      escInfo: DS_STATE.escInfo ? { ...DS_STATE.escInfo } : null,
       rateInfo: DS_STATE.rateInfo ? { ...DS_STATE.rateInfo } : null,
       site: DS_STATE.site ? { state: DS_STATE.site.state, county: DS_STATE.site.county, utility: DS_STATE.site.utility ? DS_STATE.site.utility.name : null, utilitySource: DS_STATE.site.utility ? DS_STATE.site.utility.source : null } : null,
       incentive25yr: DS_STATE.incentive25yr || 0,
@@ -10483,6 +10611,7 @@ async function runDesignStudio() {
     DS_STATE._readinessAck = false;
     DS_STATE._readinessPrompt = false;
     renderReadiness();
+    try { renderFinancing(); } catch (e) { console.warn('[FIN] ways-to-pay failed', e); }
   } catch (e) {
     console.error('[DS] Calc error:', e);
     alert('Calculation error: ' + e.message);
@@ -10675,6 +10804,315 @@ function renderMonthlyTable(monthly, rate) {
 }
 
 // ═════════════════════════════════════════════════════════════
+// RATE ESCALATION BASELINE — measured, last four years, by state + class
+// ═════════════════════════════════════════════════════════════
+// Baseline = the average yearly increase in the state's average price for the
+// customer class over the last four years (EIA utility survey, same months
+// compared). Data lives in /calculators/rate-data.js (window.SM_RATE_DATA) so
+// every calculator on the site uses the same figures. Next to it the tool
+// shows the customer's own utility's supply-price history (PA Price to
+// Compare) because one utility can differ a lot from the state average.
+function lookupSiteEscalation(site, cls) {
+  const D = window.SM_RATE_DATA;
+  if (!D) return { kind: 'default', value: 3, label: 'default — rate history file did not load', short: 'default (rate history unavailable)' };
+  const c = cls === 'commercial' ? 'com' : 'res';
+  const clsName = cls === 'commercial' ? 'commercial' : 'residential';
+  const st = site && site.state && D.states[site.state] ? site.state : null;
+  const key = st || 'PA';
+  const s = D.states[key][c];
+  const where = st ? (site.stateName || st) : 'Pennsylvania (no address yet)';
+  const out = {
+    kind: 'state4', state: key, cls: clsName, value: s.y4, then: s.then, now: s.now, hist: s.hist,
+    label: `${where} ${clsName} average price, last 4 years: ${s.then.toFixed(2)}¢ → ${s.now.toFixed(2)}¢ per kWh (EIA, ${D.period.from} vs ${D.period.to})`,
+    short: `${st || 'PA'} ${clsName} 4-year measured increase`,
+    stale: D.isStale(), longRun: D.longRun[key] ? D.longRun[key].res : null, longRunPeriod: D.longRun[key] ? D.longRun[key].period : null,
+    forecast: D.forecast.usRes2027
+  };
+  out.stateValue = s.y4; out.stateLabel = out.label; out.basis = 'state';
+  out.basisNote = `${s.then.toFixed(2)}¢ → ${s.now.toFixed(2)}¢/kWh, EIA`;
+  const uKey = site && site.utility && site.utility.key;
+  const p = uKey && D.paPriceToCompare.utilities[uKey];
+  if (p) out.utility = { name: site.utility.name, first: p.first, last: p.last, low: p.low, cagr: p.cagr, years: p.years };
+  // The utility's own 4-year total-bill history (PA PUC), when on file, is
+  // more specific than the statewide average and becomes the baseline.
+  const tb = uKey && key === 'PA' && D.paTotalBill && D.paTotalBill.utilities[uKey];
+  if (tb && tb[c]) {
+    const b = tb[c];
+    out.bill = { name: tb.name, kwh: b.kwh, first: b.first, mid: b.mid, last: b.last, cagr: b.cagr };
+    out.basis = 'utility'; out.value = b.cagr;
+    out.label = `${tb.name} total monthly bill for the same ${b.kwh.toLocaleString()} kWh ${c === 'com' ? 'small business' : 'home'}, last 4 years: $${b.first[1].toFixed(2)} (${_ym(b.first[0])}) → $${b.last[1].toFixed(2)} (${_ym(b.last[0])}) — PA PUC Rate Comparison Reports`;
+    out.short = `${tb.name} 4-year measured bill increase`;
+    out.basisNote = `$${b.first[1].toFixed(2)} → $${b.last[1].toFixed(2)} a month at ${b.kwh.toLocaleString()} kWh, PA PUC`;
+  }
+  // A 4-year surge is not projected at face value for 25 years: the baseline
+  // is capped (the measured figure is still shown everywhere).
+  out.measured = out.value;
+  out.cap = D.escCap || 10;
+  if (out.value > out.cap) { out.value = out.cap; out.capped = true; out.basisNote += `; measured ${out.measured.toFixed(1)}%, capped at ${out.cap}%`; }
+  return out;
+}
+
+function _ym(s) { const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return M[+s.slice(5) - 1] + ' ' + s.slice(0, 4); }
+
+function utilitySupplySentence(u) {
+  if (!u) return '';
+  return `${u.name}${/s$/i.test(u.name) ? "'" : "'s"} own supply price (Price to Compare) went from ${u.first[1].toFixed(2)}¢ in ${_ym(u.first[0])} to ${u.last[1].toFixed(2)}¢ in ${_ym(u.last[0])} (${u.cagr >= 0 ? '+' : ''}${u.cagr.toFixed(1)}% per year), with a low of ${u.low[1].toFixed(2)}¢ in ${_ym(u.low[0])}.`;
+}
+
+function applyEscDefault() {
+  const field = document.getElementById('ds-esc');
+  if (!field) return;
+  const found = lookupSiteEscalation(DS_STATE.site, DS_STATE.customerClass || 'residential');
+  DS_STATE.siteEsc = found;
+  if (DS_STATE._escManual) { renderEscSource(); return; }
+  // Negative 4-year changes (a few states) are floored at 0 — the tool does not project falling rates.
+  field.value = Math.max(0, found.value).toFixed(1);
+  DS_STATE.escInfo = { kind: found.kind, value: Math.max(0, found.value), label: found.short };
+  renderEscSource();
+}
+function onEscManualEdit() {
+  DS_STATE._escManual = true;
+  DS_STATE.escInfo = { kind: 'manual', value: parseFloat(document.getElementById('ds-esc').value) || 0, label: 'entered by hand' };
+  renderEscSource();
+}
+function resetEscToSite() { DS_STATE._escManual = false; applyEscDefault(); }
+
+function renderEscSource() {
+  const el = document.getElementById('ds-esc-src');
+  if (!el) return;
+  const f = DS_STATE.siteEsc, manual = DS_STATE._escManual;
+  if (!f) { el.innerHTML = ''; return; }
+  let h = '';
+  if (f.kind === 'default') h = `<span style="color:#92400e">⚠ Rate history could not be loaded — escalation is a 3% placeholder.</span>`;
+  else {
+    h = `<strong>Escalation baseline ${Math.max(0, f.value).toFixed(1)}%/yr</strong> — ${f.label}.`;
+    if (f.capped) h += ` <span style="color:#92400e">Measured ${f.measured.toFixed(1)}%/yr — capped at ${f.cap}% for the 25-year projection.</span>`;
+    if (f.bill) h += ` In ${_ym(f.bill.mid[0])} that bill was $${f.bill.mid[1].toFixed(2)}. Statewide ${f.cls} average: ${f.then.toFixed(2)}¢ → ${f.now.toFixed(2)}¢ (${f.stateValue >= 0 ? '+' : ''}${f.stateValue.toFixed(1)}%/yr, EIA).`;
+    if (f.value < 0) h += ` Prices fell over the period; 0% is used.`;
+    if (f.utility) h += ` ${utilitySupplySentence(f.utility)}`;
+    if (f.longRun) h += ` Long-run ${f.longRunPeriod}: about ${f.longRun}%/yr.`;
+    if (f.stale) h += ` <span style="color:#92400e">⚠ This history is past its review date.</span>`;
+    if (manual) h += ` <span style="color:#92400e">You typed ${(+document.getElementById('ds-esc').value).toFixed(1)}%.</span> <a href="#" onclick="resetEscToSite();return false">use the measured figure</a>`;
+  }
+  el.innerHTML = h;
+}
+
+// Show the measured baseline as soon as the page opens (before any address)
+window.addEventListener('load', () => { try { applyEscDefault(); } catch (e) { console.warn('[ESC] default failed', e); } });
+
+// Upkeep default follows the customer class unless typed by hand
+function applyUpkeepDefault() {
+  const el = document.getElementById('ds-om');
+  if (!el || DS_STATE._omManual) return;
+  el.value = (DS_STATE.customerClass === 'commercial') ? '19' : '30';
+}
+
+// Scenario rows for the proposal: the same model at slower growth rates
+function escalationScenarios(r) {
+  const f = lookupSiteEscalation(DS_STATE.site, DS_STATE.customerClass || 'residential');
+  const list = [{ name: 'stop rising (no further increases)', esc: 0, color: '#64748B' }];
+  if (f.forecast != null) list.push({ name: `rise at EIA's U.S. forecast for 2027`, esc: f.forecast / 100, color: '#64748B' });
+  if (f.longRun != null) list.push({ name: `rise at the ${f.longRunPeriod} state average`, esc: f.longRun / 100, color: '#0B2545' });
+  const base = { name: (r.escInfo && r.escInfo.kind === 'state4') ? 'keep rising as in the last 4 years — baseline used in this proposal' : 'rise at the rate used in this proposal', esc: r.esc, color: '#2D82BE' };
+  list.push(base);
+  const seen = new Set();
+  return list.filter(s => { const k = s.esc.toFixed(4); if (seen.has(k) && s !== base) return false; seen.add(k); return true; })
+             .sort((a, b) => a.esc - b.esc);
+}
+
+// Proposal paragraph: where the escalation figure comes from
+function proposalEscalationHtml(r) {
+  const f = lookupSiteEscalation(DS_STATE.site, DS_STATE.customerClass || 'residential');
+  const D = window.SM_RATE_DATA;
+  if (!D || f.kind === 'default') return `<p style="font-size:.78rem;color:#64748B">Future utility rate increases are not guaranteed. This proposal uses ${(r.esc*100).toFixed(1)}% per year.</p>`;
+  const yrs = ['2021', '2022', '2023', '2024', '2025'];
+  let h = `<p style="font-size:.8rem">Average ${f.cls} electricity price in ${f.state}, cents per kWh (U.S. Energy Information Administration utility survey):</p>
+  <table style="font-size:.76rem"><thead><tr>${yrs.map(y => `<th class="num">${y}</th>`).join('')}<th class="num">${D.period.from}</th><th class="num">${D.period.to}</th><th class="num">Average yearly change, last 4 years</th></tr></thead>
+  <tbody><tr>${f.hist.map(v => `<td class="num">${v.toFixed(2)}</td>`).join('')}<td class="num">${f.then.toFixed(2)}</td><td class="num">${f.now.toFixed(2)}</td><td class="num"><strong>${f.value >= 0 ? '+' : ''}${f.value.toFixed(1)}% per year</strong></td></tr></tbody></table>
+  <p style="font-size:.78rem;color:#334155">`;
+  if (f.bill) h += `<strong>Your utility:</strong> ${f.bill.name}'s total monthly bill for a ${f.bill.kwh.toLocaleString()} kWh ${f.cls === 'commercial' ? 'small business' : 'home'} on default service (every charge included) was $${f.bill.first[1].toFixed(2)} in ${_ym(f.bill.first[0])}, $${f.bill.mid[1].toFixed(2)} in ${_ym(f.bill.mid[0])} and $${f.bill.last[1].toFixed(2)} in ${_ym(f.bill.last[0])} — an average change of <strong>${f.bill.cagr >= 0 ? '+' : ''}${f.bill.cagr.toFixed(1)}% per year</strong> over four years (Pennsylvania PUC Rate Comparison Reports). `;
+  h += (r.escInfo && r.escInfo.kind === 'manual')
+    ? `This proposal uses <strong>${(r.esc*100).toFixed(1)}% per year</strong>, entered by the designer. `
+    : f.capped
+      ? `The measured pace is ${f.measured.toFixed(1)}% per year. Because a four-year surge should not be projected for 25 years, this proposal's baseline is capped at <strong>${(r.esc*100).toFixed(1)}% per year</strong>. `
+      : `This proposal's baseline assumes prices keep rising at ${f.bill ? "your utility's" : 'that'} measured pace, <strong>${(r.esc*100).toFixed(1)}% per year</strong>, for 25 years. `;
+  h += `At that pace today's $${r.rate.toFixed(3)}/kWh becomes <strong>$${(r.rate * Math.pow(1 + r.esc, 24)).toFixed(2)}/kWh in year 25</strong>. `;
+  if (f.utility) h += utilitySupplySentence(f.utility) + ' ';
+  if (f.longRun) h += `Over the longer run (${f.longRunPeriod}) the state average rose about ${f.longRun}% per year. `;
+  if (f.forecast != null) h += `EIA's current forecast for the U.S. residential price in 2027 is +${f.forecast}%. `;
+  h += `No one can promise future rates; the table below shows what this system is worth if increases are slower.</p>`;
+  return h;
+}
+
+
+// ═════════════════════════════════════════════════════════════
+// WAYS TO PAY — cash, loan, lease, PPA on the same year-by-year model
+// ═════════════════════════════════════════════════════════════
+// Cash and loan: the customer owns the system (all savings, incentives, upkeep).
+// Lease and PPA: a third party owns it — the customer gets only the bill
+// savings and pays the lease / per-kWh price; incentives and upkeep are the
+// owner's. Only options whose terms were typed in are shown.
+function readFinancingInputs() {
+  const v = id => { const e = document.getElementById(id); const x = e ? parseFloat(e.value) : NaN; return isFinite(x) ? x : null; };
+  return {
+    loanApr: v('ds-fin-loan-apr'), loanTerm: v('ds-fin-loan-term'), loanDown: Math.max(0, v('ds-fin-loan-down') || 0),
+    leasePmt: v('ds-fin-lease-pmt'), leaseEsc: Math.max(0, v('ds-fin-lease-esc') || 0) / 100,
+    ppaRate: v('ds-fin-ppa-rate'), ppaEsc: Math.max(0, v('ds-fin-ppa-esc') || 0) / 100,
+    term: Math.min(25, Math.max(1, Math.round(v('ds-fin-term') || 25)))
+  };
+}
+function buildFinancingOptions(r, inp) {
+  if (!r || !r.finInputs) return [];
+  const fin = buildFinancialModel(r.finInputs), rows = fin.rows, netCost = r.finInputs.netCost;
+  const firstPos = arr => { const i = arr.findIndex(x => x >= 0); return i < 0 ? null : i + 1; };
+  const opts = [{ key: 'cash', name: 'Cash purchase', upfront: netCost, pay1: 0, net1: rows[0].net, net25: fin.netBenefit,
+    totalPaid: netCost, years: null, note: 'You own the system and keep every incentive. Payback ' + (fin.payback != null ? fin.payback.toFixed(1) + ' years.' : 'is longer than 25 years.') }];
+  if (inp.loanApr != null && inp.loanTerm > 0 && netCost > 0) {
+    const n = Math.min(25, Math.round(inp.loanTerm)) * 12, i = inp.loanApr / 100 / 12;
+    const down = Math.min(inp.loanDown, netCost), P = netCost - down;
+    const pmt = i > 0 ? P * i / (1 - Math.pow(1 + i, -n)) : P / n;
+    const yearly = rows.map(x => x.net - (x.year <= n / 12 ? pmt * 12 : 0));
+    const fp = firstPos(yearly);
+    opts.push({ key: 'loan', name: `Loan — ${inp.loanApr}% for ${n / 12} years`, upfront: down, pay1: pmt, net1: yearly[0],
+      net25: yearly.reduce((a, b) => a + b, 0) - down, totalPaid: down + pmt * n, interest: pmt * n - P, years: n / 12,
+      note: `You own the system. Borrowed $${Math.round(P).toLocaleString()} (price after up-front incentives${down ? ', less the down payment' : ''}); interest over the loan $${Math.round(pmt * n - P).toLocaleString()}. ` +
+            (fp === 1 ? 'Savings cover the payment from year 1.' : fp ? `Savings are less than the payment until year ${fp}.` : 'Savings do not cover the payment in any year of the loan.') });
+  }
+  const third = (key, name, payOf, extra) => {
+    const yearly = rows.map(x => x.year <= inp.term ? x.energy - payOf(x) : 0);
+    const paid = rows.reduce((a, x) => a + (x.year <= inp.term ? payOf(x) : 0), 0);
+    const fp = firstPos(yearly.slice(0, inp.term));
+    opts.push({ key, name, upfront: 0, pay1: payOf(rows[0]) / 12, net1: yearly[0], net25: yearly.reduce((a, b) => a + b, 0), totalPaid: paid, years: inp.term,
+      note: `A third party owns the system, keeps the incentives and pays for upkeep. ${extra} ` +
+            (fp === 1 ? 'Cheaper than the utility from year 1.' : fp ? `Costs more than the utility until year ${fp}.` : 'Costs more than the utility in every year of the contract.') +
+            (inp.term < 25 ? ` Nothing is counted after year ${inp.term}.` : '') });
+  };
+  if (inp.leasePmt > 0) third('lease', `Lease — $${inp.leasePmt.toFixed(0)}/month${inp.leaseEsc ? ', rising ' + (inp.leaseEsc * 100).toFixed(1) + '%/yr' : ''}`,
+    x => inp.leasePmt * 12 * Math.pow(1 + inp.leaseEsc, x.year - 1), `${inp.term}-year lease.`);
+  if (inp.ppaRate > 0) third('ppa', `PPA — $${inp.ppaRate.toFixed(3)}/kWh${inp.ppaEsc ? ', rising ' + (inp.ppaEsc * 100).toFixed(1) + '%/yr' : ''}`,
+    x => x.prod * inp.ppaRate * Math.pow(1 + inp.ppaEsc, x.year - 1),
+    `${inp.term}-year agreement; you pay for every kWh the system makes${inp.ppaRate >= r.rate ? ' — and the starting price is NOT below your utility rate of $' + r.rate.toFixed(3) : ''}.`);
+  return opts;
+}
+function financingTableHtml(opts, compact) {
+  const m = v => (v < 0 ? '−' : '') + '$' + Math.round(Math.abs(v)).toLocaleString();
+  const td = compact ? 'style="padding:.25rem .4rem;border-top:1px solid #e2e8f0;text-align:right;white-space:nowrap"' : 'class="num"';
+  const tl = compact ? 'style="padding:.25rem .4rem;border-top:1px solid #e2e8f0;text-align:left"' : '';
+  const th = compact ? 'style="padding:.25rem .4rem;text-align:right;color:#64748b;font-weight:600"' : 'class="num"';
+  const thl = compact ? 'style="padding:.25rem .4rem;text-align:left;color:#64748b;font-weight:600"' : '';
+  return `<table${compact ? ' style="width:100%;border-collapse:collapse;font-size:.72rem"' : ''}><thead><tr><th ${thl}>Way to pay</th><th ${th}>Up front</th><th ${th}>Payment, year 1 (per month)</th><th ${th}>Net result, year 1</th><th ${th}>25-year net benefit</th></tr></thead><tbody>` +
+    opts.map(o => `<tr><td ${tl}><strong>${o.name}</strong><div style="font-weight:400;color:#64748b;font-size:.92em">${o.note}</div></td><td ${td}>${m(o.upfront)}</td><td ${td}>${o.pay1 ? m(o.pay1) : '—'}</td><td ${td}>${m(o.net1)}</td><td ${td}><strong>${m(o.net25)}</strong></td></tr>`).join('') +
+    `</tbody></table>`;
+}
+function renderFinancing() {
+  const el = document.getElementById('r-financing');
+  if (!el) return;
+  const r = DS_STATE.results;
+  if (!r || !r.finInputs) { el.style.display = 'none'; return; }
+  const opts = buildFinancingOptions(r, readFinancingInputs());
+  r.financing = opts;
+  el.style.display = '';
+  let h = '<div style="font-weight:800;color:#0B2545;margin-bottom:.3rem">Ways to pay</div>';
+  if (opts.length < 2) {
+    h += `<div style="color:#475569">Cash purchase: ${opts[0] ? opts[0].note : ''} To compare a loan, lease or PPA, open <a href="#" onclick="var d=document.getElementById('ds-fin-box');d.open=true;d.scrollIntoView({block:'center'});return false">Ways to pay</a> and enter the lender's or provider's terms.</div>`;
+  } else {
+    h += financingTableHtml(opts, true) + `<div style="color:#64748b;margin-top:.35rem">"Net result, year 1" is bill savings plus incentives, minus upkeep and that year's payments. All four use the same production, rate and escalation as the results above.</div>`;
+  }
+  el.innerHTML = h;
+}
+function proposalFinancingHtml(r) {
+  const opts = buildFinancingOptions(r, readFinancingInputs());
+  if (opts.length < 2) return '';
+  return `<h3>Ways to Pay — Side by Side</h3>
+  <p style="font-size:.8rem">Every row uses the same system, the same production and the same utility-rate assumptions as the rest of this proposal. The terms shown are the ones entered for this quote; the lender's or provider's written offer governs.</p>
+  ${financingTableHtml(opts, false)}
+  <p style="font-size:.76rem;color:#64748B">"Net result, year 1" = bill savings plus incentives, minus upkeep and that year's payments. With a lease or PPA a third party owns the system and receives the incentives.</p>`;
+}
+
+// ═════════════════════════════════════════════════════════════
+// FINANCIAL MODEL — one function, used by the results AND the proposal
+// ═════════════════════════════════════════════════════════════
+// Year by year for 25 years:
+//   bill without solar = usage × that year's rate + fixed monthly charge
+//   bill with solar    = (usage − solar, never below 0) × rate + fixed charge
+//   energy savings     = the difference, plus any credit paid for production
+//                        beyond annual usage (at the excess rate, not retail)
+//   incentive income   = SRECs / fixed-term incentives / recurring charges
+//   upkeep             = $/kW-yr reserve (insurance, cleaning, repairs,
+//                        component failure — NLR Annual Technology Baseline)
+//   net benefit        = energy savings + incentives − upkeep
+// Nothing here assumes solar wipes out the whole bill: a system that covers
+// 60% of usage is credited with 60%.
+function buildFinancialModel(o) {
+  const years = 25, degr = 0.005;
+  const esc = +o.esc || 0;
+  const rows = [];
+  let cumGross = 0, cumNet = -o.netCost, payback = null;
+  let totNoSolar = 0, totWithSolar = 0, totEnergy = 0, totInc = 0, totOm = 0, totKwh = 0;
+  const flows = [-o.netCost];
+  for (let y = 1; y <= years; y++) {
+    const f = Math.pow(1 + esc, y - 1);
+    const rateY = o.rate * f;
+    const prod = o.annualProd * Math.pow(1 - degr, y - 1);
+    // Usage: the customer's, when known; otherwise treated as equal to
+    // year-1 production (flagged everywhere as "no usage provided").
+    const use = o.annualUseKwh > 0 ? o.annualUseKwh : o.annualProd;
+    const fixed = (o.fixedMonthly || 0) * 12 * f;
+    const selfKwh = Math.min(prod, use);
+    const excessKwh = o.annualUseKwh > 0 ? Math.max(0, prod - use) : 0;
+    const excessRateY = (o.excessRate != null ? o.excessRate : o.rate) * f;
+    const billNoSolar = use * rateY + fixed;
+    const billWithSolar = (use - selfKwh) * rateY + fixed;
+    const excessCredit = excessKwh * excessRateY;
+    const energy = selfKwh * rateY + excessCredit;
+    const inc = (o.ongoingByYear && o.ongoingByYear.length) ? (o.ongoingByYear[y - 1] || 0) : (o.incentiveOngoingAnnual || 0) * Math.pow(1 - degr, y - 1);
+    const om = (o.omPerKwYr || 0) * o.systemKw;
+    const gross = energy + inc;
+    const net = gross - om;
+    cumGross += gross;
+    const before = cumNet;
+    cumNet += net;
+    if (payback === null && before < 0 && cumNet >= 0 && net > 0) payback = y - 1 + (-before) / net;
+    totNoSolar += billNoSolar; totWithSolar += billWithSolar; totEnergy += energy; totInc += inc; totOm += om; totKwh += prod;
+    flows.push(net);
+    rows.push({ year: y, prod, rate: rateY, billNoSolar, billWithSolar, excessCredit, energy, srecIncome: inc, om, net,
+                savings: gross, cumulative: cumGross, cumNet });
+  }
+  if (o.netCost <= 0) payback = 0;
+  const npvAt = d => flows.reduce((a, v, i) => a + v / Math.pow(1 + d, i), 0);
+  // Internal rate of return by bisection (null when the system never pays back)
+  let irr = null;
+  if (o.netCost > 0 && npvAt(0) > 0) {
+    let lo = 0, hi = 1;
+    while (npvAt(hi) > 0 && hi < 64) hi *= 2;
+    for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if (npvAt(mid) > 0) lo = mid; else hi = mid; }
+    irr = (lo + hi) / 2;
+  }
+  return {
+    rows, esc, payback,
+    year1: rows[0],
+    totalGross: cumGross,                     // energy + incentives, before upkeep and before the investment
+    totalEnergy: totEnergy, totalIncentives: totInc, totalUpkeep: totOm, lifetimeKwh: totKwh,
+    totalBillNoSolar: totNoSolar, totalBillWithSolar: totWithSolar,
+    netBenefit: cumNet,                       // everything in, minus everything out, over 25 years
+    roi: o.netCost > 0 ? cumNet / o.netCost : null,
+    irr, npv5: npvAt(0.05),
+    // Average cost of each solar kWh over 25 years (investment + upkeep − incentive income)
+    costPerKwh: totKwh > 0 ? (o.netCost + totOm - totInc) / totKwh : null,
+    avgUtilityRate: o.rate * (esc > 0 ? (Math.pow(1 + esc, years) - 1) / esc / years : 1),
+    rateYear25: o.rate * Math.pow(1 + esc, years - 1),
+    usageKnown: o.annualUseKwh > 0
+  };
+}
+
+// Re-run the stored model at a different escalation rate (proposal scenarios)
+function financialModelAt(esc) {
+  const r = DS_STATE.results;
+  if (!r || !r.finInputs) return null;
+  return buildFinancialModel(Object.assign({}, r.finInputs, { esc }));
+}
+
+// ═════════════════════════════════════════════════════════════
 // MONTHLY BILL — BEFORE vs AFTER SOLAR (net metering with carry-forward)
 // ═════════════════════════════════════════════════════════════
 // Month by month: solar first covers that month's usage; any extra is carried
@@ -10811,6 +11249,19 @@ function quoteReadiness() {
   if (r.specificYield && (r.specificYield < 650 || r.specificYield > 1900))
     add('note', `Production per kW (${Math.round(r.specificYield).toLocaleString()} kWh/kW) is outside the usual range.`, 'Check shading, panel selection and the losses setting.');
 
+  // ── Escalation
+  const se = DS_STATE.siteEsc, escPct = (+r.esc) * 100;
+  if (se && se.kind === 'default') add('warn', 'The rate history file did not load, so escalation is a 3% placeholder rather than the measured figure.', 'Reload the page.');
+  if (se && se.kind === 'state4') {
+    if (escPct > Math.max(0, se.value) + 0.05) add('warn', `Escalation is set to ${escPct.toFixed(1)}%/yr, above the measured 4-year figure of ${Math.max(0, se.value).toFixed(1)}%.`, 'Use the measured figure unless you can document the higher one.');
+    add('note', `Savings assume rates keep rising ${escPct.toFixed(1)}% a year for 25 years, which takes today's $${(+r.rate).toFixed(3)}/kWh to $${(r.rate * Math.pow(1 + r.esc, 24)).toFixed(2)} in year 25. The proposal also shows slower-growth cases.`, 'Walk the customer through the slower-growth rows, not just the baseline.');
+    if (se.capped) add('note', `The measured 4-year increase here is ${se.measured.toFixed(1)}%/yr. The baseline is capped at ${se.cap}% because a short surge should not be projected for 25 years.`, 'Leave the cap in place unless the owner decides otherwise.');
+    if (se.basis !== 'utility' && se.utility && se.utility.cagr < se.value - 3 && escPct > se.utility.cagr + 3)
+      add('note', `${se.utility.name}${/s$/i.test(se.utility.name) ? "'" : "'s"} own supply price changed ${se.utility.cagr.toFixed(1)}%/yr over the same period (${se.utility.first[1].toFixed(2)}¢ → ${se.utility.last[1].toFixed(2)}¢), well below the ${se.value.toFixed(1)}% statewide figure used as the baseline.`, 'Point this out to the customer; the proposal prints both figures.');
+    if (se.stale) add('warn', 'The rate history behind the escalation figure is past its review date.', 'Update /calculators/rate-data.js.');
+  }
+  if (!(r.omPerKwYr > 0)) add('note', 'No upkeep cost is included (insurance, cleaning, repairs).', 'The national lab benchmark is about $30 per kW per year residential, $19 commercial.');
+
   // ── Incentives
   if (site.state && typeof INCENTIVE_DB !== 'undefined' && !INCENTIVE_DB[site.state])
     add('warn', `No state incentive data is on file for ${site.stateName || site.state}; only federal items are counted.`, 'Look up that state\'s programs and enter any that apply as a manual adjustment.');
@@ -10875,7 +11326,8 @@ function proposalBasisHtml(r) {
   row('Annual usage', r.annualUseKwh > 0 ? `${Math.round(r.annualUseKwh).toLocaleString()} kWh — ${DS_STATE.billData && DS_STATE.billData.manual ? 'entered by hand' : 'from the uploaded bill'}${(DS_STATE.evLoad && DS_STATE.evLoad.annualKwh) || (DS_STATE.fleetLoad && DS_STATE.fleetLoad.totalAnnualKwh) ? ', plus planned EV charging' : ''}` : 'Not provided — all production valued at the retail rate');
   if (r.excessKwhYr1 > 1) row('Production beyond usage', `${Math.round(r.excessKwhYr1).toLocaleString()} kWh/yr valued at ${r.excessRate ? '$' + (+r.excessRate).toFixed(4) + '/kWh (Price to Compare, paid at the annual true-up)' : 'the retail rate (utility rule not on file)'}`);
   row('Production model', r.productionSource === 'nrel_pvwatts' ? 'NREL PVWatts v8, typical-year weather for this location, modeled per roof plane' : (r.productionSource === 'partial_estimate' ? 'NREL PVWatts v8 for most roof planes; the rest estimated from their average' : 'Estimate — the NREL model was unavailable when this proposal was generated'));
-  row('Rate escalation', `${(+r.esc * 100).toFixed(1)}% per year (assumption)`);
+  row('Rate escalation', `${(+r.esc * 100).toFixed(1)}% per year — ${r.escInfo && r.escInfo.label ? r.escInfo.label : 'assumption'}${DS_STATE.siteEsc && DS_STATE.siteEsc.kind === 'state4' && !(r.escInfo && r.escInfo.kind === 'manual') ? ' (' + DS_STATE.siteEsc.basisNote + ')' : ''}; assumed to continue for 25 years`);
+  row('Upkeep', r.omPerKwYr > 0 ? `$${(+r.omPerKwYr).toFixed(0)} per kW per year (national lab benchmark for insurance, cleaning, repairs)` : 'None included');
   if (typeof INCENTIVE_DATA_REVIEWED !== 'undefined') row('Incentive data', `Reviewed ${fmt(INCENTIVE_DATA_REVIEWED)}; programs and prices change — confirm before contract`);
   const warns = quoteReadiness().filter(i => i.level === 'warn');
   const open = warns.length
@@ -10958,6 +11410,7 @@ async function processBillFile(file) {
     result.innerHTML = '❌ Please upload a PDF file. (Got: ' + (file.type || 'unknown type') + ')';
     return;
   }
+  try { await ensurePdfJs(); } catch (e) { console.error('[DS] PDF reader failed to load', e); }
   if (typeof pdfjsLib === 'undefined') {
     result.className = 'ds-bill-result error';
     result.innerHTML = '❌ PDF.js library not loaded. Check your internet connection and refresh the page.';
@@ -10967,7 +11420,7 @@ async function processBillFile(file) {
 
   try {
     const ab = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
+    const pdf = await (await ensurePdfJs()).getDocument({ data: ab }).promise;
     let text = '';
     for (let i = 1; i <= pdf.numPages; i++) {
       const pg = await pdf.getPage(i);
@@ -10975,7 +11428,7 @@ async function processBillFile(file) {
       text += tc.items.map(x => x.str).join(' ') + '\n';
     }
     result.innerHTML = '⏳ Parsing bill data…';
-    const billData = parseUtilityBill(text);
+    const billData = smClean(parseUtilityBill(text));
 
     if (!billData.annualKwh) {
       result.className = 'ds-bill-result error';
@@ -11714,17 +12167,28 @@ async function resolveSiteContext() {
   if (!DS_STATE.coords) return null;
   const { lat, lng } = DS_STATE.coords;
   const token = (DS_STATE._siteToken = (DS_STATE._siteToken || 0) + 1);
-  const site = {
+  const mkSite = () => ({
     lat, lng, resolving: true, checkedAt: new Date().toISOString(),
     state: null, stateName: null, county: null, stateSource: null,
     utility: null,            // { key, name, type, source, known }
     utilityCandidates: [],    // every utility whose mapped territory covers the point
     notes: [], sources: {}
-  };
-  DS_STATE.site = site;
+  });
+  DS_STATE.site = mkSite();
   renderSiteCard();
 
   const addrState = detectStateFromAddress(DS_STATE.address || '');
+
+  // Instant answer from the data built into the app (utility territories and
+  // counties for the Pennsylvania region — /calculators/site-data.js). No
+  // outside service is needed for this step; the live services below still
+  // run and their answer replaces this one when it arrives.
+  let local = null;
+  try { local = (window.SM_SITE_DATA && window.SM_SITE_DATA.lookup) ? window.SM_SITE_DATA.lookup(lat, lng) : null; }
+  catch (e) { console.warn('[SITE] built-in lookup failed', e); }
+  const localFcc = (local && local.state)
+    ? { state_code: local.state, state_name: local.stateName, county_name: local.county, _src: 'built-in county map' } : null;
+  if (localFcc) _finishSiteContext(mkSite(), localFcc, local.utilities, null, addrState, { phase: 'local', local, liveMap: false, liveState: false });
 
   // State + county: Census Bureau TIGERweb first (fast); the FCC census API
   // (slow, ~10 s) only if TIGERweb does not answer.
@@ -11759,8 +12223,16 @@ async function resolveSiteContext() {
     .then(d => (d && d.outputs && d.outputs.utility_name && d.outputs.utility_name !== 'no data') ? d.outputs.utility_name : null)
     .catch(e => { console.warn('[SITE] NLR utility cross-check failed', e); return null; });
 
-  const [fcc, hifld, nlrName] = await Promise.all([pFcc, pHifld, pNlr]);
+  const [fcc0, hifld0, nlrName] = await Promise.all([pFcc, pHifld, pNlr]);
   if (token !== DS_STATE._siteToken) return null;   // a newer address superseded this lookup
+  // Live answers win; where a live service did not answer, the built-in data stands.
+  return _finishSiteContext(mkSite(), fcc0 || localFcc, hifld0 || (local ? local.utilities : null), nlrName, addrState,
+    { phase: 'final', local, liveMap: !!hifld0, liveState: !!fcc0 });
+}
+
+function _finishSiteContext(site, fcc, hifld, nlrName, addrState, meta) {
+  fcc = smClean(fcc); hifld = smClean(hifld); nlrName = smClean(nlrName);
+  const mapLabel = meta.liveMap ? 'territory map' : 'built-in territory map';
 
   // ── State + county ──
   if (fcc && fcc.state_code) {
@@ -11781,7 +12253,7 @@ async function resolveSiteContext() {
   (hifld || []).forEach(a => {
     if (!a || !a.NAME) return;
     const c = canonicalUtility(a.NAME);
-    cands.push({ raw: a.NAME, key: c ? c.key : null, name: c ? c.name : prettyUtilityName(a.NAME), type: a.TYPE || '', known: !!c, source: 'territory map' });
+    cands.push({ raw: a.NAME, key: c ? c.key : null, name: c ? c.name : prettyUtilityName(a.NAME), type: a.TYPE || '', known: !!c, source: mapLabel });
   });
   const nlrCanon = canonicalUtility(nlrName);
   // Same utility under two spellings ("BOROUGH OF OLYPHANT - (PA)" vs "Olyphant Pa (Borough of)")
@@ -11793,7 +12265,7 @@ async function resolveSiteContext() {
     cands.push({ raw: nlrName, key: nlrCanon ? nlrCanon.key : null, name: nlrCanon ? nlrCanon.name : prettyUtilityName(nlrName), type: '', known: !!nlrCanon, source: 'NREL territory data' });
   }
   site.utilityCandidates = cands;
-  site.sources.utilityMap = hifld ? 'ok' : 'failed';
+  site.sources.utilityMap = meta.liveMap ? 'ok' : (hifld ? 'built-in' : 'failed');
   site.sources.utilityNlr = nlrName ? 'ok' : 'none';
 
   const billCanon = canonicalUtility(DS_STATE.billData && DS_STATE.billData.utility);
@@ -11810,13 +12282,13 @@ async function resolveSiteContext() {
   } else if (cands.length > 1) {
     // Several territories overlap here (common around borough-owned systems).
     // Prefer the one NREL's independent data also names; otherwise the investor-owned one.
-    const agree = cands.find(c => c.alsoNlr && c.source === 'territory map');
+    const agree = cands.find(c => c.alsoNlr && c.source === mapLabel);
     site.utility = agree || cands.find(c => /INVESTOR/i.test(c.type)) || cands[0];
     site.notes.push(`${cands.length} utility territories overlap at this location (${cands.map(c => c.name).join(', ')}). Confirm the utility on the customer's bill.`);
   } else {
     site.notes.push('No electric utility could be identified from the map location. Upload a bill or enter the rate by hand.');
   }
-  if (site.utility && site.utility.alsoNlr && site.utility.source === 'territory map') {
+  if (site.utility && site.utility.alsoNlr && site.utility.source === mapLabel) {
     site.utility.confirmed = true;   // two independent sources agree
   }
   const _publicPower = site.utility && !site.utility.key && (
@@ -11826,7 +12298,14 @@ async function resolveSiteContext() {
     site.notes.push(`${site.utility.name} appears to be a borough-owned or co-op utility. Borough-owned and co-op systems set their own rates and solar buy-back rules — state net-metering rules for investor-owned utilities may not apply. Confirm with the utility.`);
   }
 
+  if (meta.phase === 'final' && !meta.liveMap && hifld && meta.local) {
+    if (meta.local.utilityEdgeM < 150) {
+      site.notes.push(`This location is about ${Math.max(10, Math.round(meta.local.utilityEdgeM / 10) * 10)} m from a utility territory boundary on the built-in map, and the live territory map did not answer. Confirm the utility on the customer's bill.`);
+    }
+  }
   site.resolving = false;
+  site.verifying = meta.phase === 'local';     // live services still checking
+  site.builtIn = meta.local ? meta.local.built : null;
   DS_STATE.site = site;
   applySiteDefaults();
   renderSiteCard();
@@ -11882,7 +12361,7 @@ const UTILITY_RATE_DB = {
   },
   METED: {
     effective: '2026-12-01', validThrough: '2027-05-31', source: 'FirstEnergy PA tariff Supp. 41 (eff. 12/1/2026)', url: 'https://www.puc.pa.gov/pcdocs/1954190.pdf',
-    res: { schedule: 'RS', supply: 0.14422, delivery: 0.0736, allIn: 0.2179, fixed: 11.25, note: 'Supply is from the filed tariff. Delivery (base + riders) is backed out of a published 1,000 kWh bill, so the total is approximate (±0.5¢).' },
+    res: { schedule: 'RS', supply: 0.14442, delivery: 0.0736, allIn: 0.2180, fixed: 11.25, note: 'Supply is from the filed tariff. Delivery (base + riders) is backed out of a published 1,000 kWh bill, so the total is approximate (±0.5¢).' },
     com: { schedule: 'GS-Small', supply: 0.13882, allIn: 0.1388, note: 'Supply price only — per-kWh delivery for GS-Small is not on file (conservative).' }
   },
   PENELEC: {
@@ -11931,10 +12410,10 @@ const UTILITY_RATE_DB = {
 // (fixed charges included), used ONLY when the utility is not in the table
 // above, and always labelled as a state average.
 const STATE_RATE_DB = {
-  asOf: 'October 2026', source: 'EIA Electric Power Monthly Table 5.6.A (via fedratecalc.com mirror)',
-  url: 'https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=epmt_5_6_a',
+  asOf: 'January–October 2026 average', source: 'EIA Form 861M monthly utility sales and revenue (state average price)',
+  url: 'https://www.eia.gov/electricity/data/eia861m/',
   validThrough: '2027-06-30',
-  rates: {"AL":[16.8,16.24],"AK":[28.54,23.61],"AZ":[15.46,11.66],"AR":[13.84,11.22],"CA":[32.78,27.6],"CO":[17.04,12.76],"CT":[25.26,19.91],"DE":[19.9,13.62],"DC":[26.66,24.28],"FL":[15.38,11.79],"GA":[15.11,11.26],"HI":[49.68,45.92],"ID":[13.25,9.55],"IL":[19.95,14.76],"IN":[18.14,13.73],"IA":[14.45,10.72],"KS":[15.45,11.42],"KY":[14.17,12.33],"LA":[13.5,11.72],"ME":[30.44,20.62],"MD":[22.2,16.71],"MA":[30.94,23.66],"MI":[22.84,15.97],"MN":[15.8,11.25],"MS":[15.34,13.96],"MO":[13.46,10.13],"MT":[15.12,13.59],"NE":[13.73,8.9],"NV":[13.77,9.05],"NH":[29.24,20.95],"NJ":[23.36,16.89],"NM":[16.15,10.94],"NY":[28.59,22.02],"NC":[16.77,11.37],"ND":[13.42,7.41],"OH":[19.77,12.95],"OK":[14.66,9.2],"OR":[16.37,10.11],"PA":[22.14,14.12],"RI":[34.22,24.64],"SC":[16.95,11.98],"SD":[15.75,11.48],"TN":[13.21,12.65],"TX":[16.17,9.2],"UT":[12.78,11.34],"VT":[25.77,22.02],"VA":[17.89,11.85],"WA":[15.04,12.3],"WV":[16.76,12.12],"WI":[18.94,13.06],"WY":[15.75,9.79]}
+  rates: {"AK":[27.48,23.12],"AL":[16.55,14.94],"AR":[13.85,11.49],"AZ":[15.32,12.19],"CA":[32.4,27.41],"CO":[16.93,13.41],"CT":[27.27,21.44],"DC":[25.09,23.69],"DE":[18.21,13.9],"FL":[15.26,11.73],"GA":[15.54,11.96],"HI":[46.97,43.09],"IA":[14.58,11.56],"ID":[13.15,9.77],"IL":[19.28,14.18],"IN":[17.13,13.89],"KS":[15.34,11.77],"KY":[14.12,12.55],"LA":[13.3,11.71],"MA":[30.33,24.47],"MD":[21.4,17.07],"ME":[30.34,22.36],"MI":[21.95,15.81],"MN":[16.48,12.6],"MO":[14.41,11.22],"MS":[15.01,13.92],"MT":[14.35,13.05],"NC":[15.14,10.72],"ND":[12.68,7.69],"NE":[13.08,9.03],"NH":[27.28,21.32],"NJ":[24.09,17.8],"NM":[15.59,11.14],"NV":[13.38,9.38],"NY":[29.12,22.86],"OH":[18.91,13.46],"OK":[14.06,9.52],"OR":[15.56,10.42],"PA":[21.31,13.9],"RI":[29.54,23.69],"SC":[16.05,11.89],"SD":[14.83,11.71],"TN":[13.68,13.43],"TX":[16.03,8.7],"UT":[13.18,10.49],"VA":[17.09,11.3],"VT":[24.17,21.02],"WA":[14.52,11.88],"WI":[19.08,13.67],"WV":[15.72,11.69],"WY":[14.22,9.82]}
 };
 
 function _isPast(isoDate) {
@@ -11979,6 +12458,11 @@ function lookupSiteRate(site, cls) {
 // Priority: typed by the user  >  read from an uploaded bill  >  this utility's
 // verified tariff  >  statewide average  >  untouched default (flagged).
 function applySiteDefaults() {
+  _applySiteRateDefault();
+  applyEscDefault();
+  applyUpkeepDefault();
+}
+function _applySiteRateDefault() {
   const field = document.getElementById('ds-rate');
   if (!field) return;
   const site = DS_STATE.site;
@@ -12072,7 +12556,7 @@ function renderSiteCard() {
       v = u.name;
     }
     html += row('Electric utility', v);
-    html += row('Identified by', u.source + (u.confirmed ? ' ✓ confirmed by a second source' : ''));
+    html += row('Identified by', u.source + (u.confirmed ? ' ✓ confirmed by a second source' : '') + (site.verifying ? ' <span style="font-weight:500;color:#94a3b8">· checking live map…</span>' : ''));
     if (!u.known) html += `<div style="color:#92400e">No verified tariff on file for ${u.name} — the statewide average is used unless a bill is uploaded.</div>`;
   } else {
     html += row('Electric utility', '<span style="color:#92400e">not identified</span>');
@@ -12812,36 +13296,24 @@ async function exportProposal() {
   // --- Utility-without-solar scenario (25 years at escalating rate) ---
   // Total consumption includes EV + fleet because without solar the
   // customer would still pay the utility for all EV charging.
-  const utilityOnly25 = [];
-  let cumUtility = 0;
-  const pdfEvKwh = (DS_STATE.evLoad && DS_STATE.evLoad.annualKwh) || 0;
-  const pdfFleetKwh = (DS_STATE.fleetLoad && DS_STATE.fleetLoad.totalAnnualKwh) || 0;
-  const annualKwh = (DS_STATE.billData?.annualKwh || r.annualProd) + pdfEvKwh + pdfFleetKwh;
-  for (let y = 1; y <= 25; y++) {
-    const yearRate = r.rate * Math.pow(1 + r.esc, y - 1);
-    const yearCost = annualKwh * yearRate;
-    cumUtility += yearCost;
-    utilityOnly25.push({ year: y, cost: yearCost, cumulative: cumUtility });
-  }
-  const totalUtilityBill25 = cumUtility;
-  const solarNetLifetime = r.netCost;  // one-time
-  const lifetimeSavings = totalUtilityBill25 - solarNetLifetime;
+  const fin = financialModelAt(r.esc);
+  const annualKwh = r.annualUseKwh > 0 ? r.annualUseKwh : r.annualProd;
+  const totalUtilityBill25 = fin.totalBillNoSolar;
+  const lifetimeSavings = fin.netBenefit;          // savings + incentives − upkeep − investment
+  const money = v => (v < 0 ? '−$' : '$') + Math.abs(Math.round(v)).toLocaleString();
 
-  // --- Rate escalation scenarios: conservative (3%), baseline (current), aggressive (7%) ---
-  const scenarios = [
-    { name: 'Conservative', esc: 0.02, color: '#64748B' },
-    { name: 'Baseline',     esc: r.esc, color: '#2D82BE' },
-    { name: 'Aggressive',   esc: 0.05, color: '#dc2626' }
-  ];
+  // --- Rate escalation scenarios: the SAME model re-run at each rate ---
+  const scenarios = (typeof escalationScenarios === 'function' ? escalationScenarios(r) : [
+    { name: 'No further increases', esc: 0, color: '#64748B' },
+    { name: 'Baseline', esc: r.esc, color: '#2D82BE' }
+  ]);
   for (const s of scenarios) {
-    let cum = 0;
-    for (let y = 1; y <= 25; y++) {
-      const yearRate = r.rate * Math.pow(1 + s.esc, y - 1);
-      const yearSavings = (annualKwh * Math.pow(0.995, y - 1)) * yearRate;
-      cum += yearSavings;
-    }
-    s.total25 = cum;
-    s.vsSolar = cum - r.netCost;
+    const m = financialModelAt(s.esc);
+    s.total25 = m.totalBillNoSolar;
+    s.vsSolar = m.netBenefit;
+    s.payback = m.payback;
+    s.rate25 = m.rateYear25;
+    s.irr = m.irr;
   }
 
   // --- SVG builders ---
@@ -13035,17 +13507,17 @@ async function exportProposal() {
     return `<tr><td>${months[i]}</td><td class="num">${Math.round(m).toLocaleString()}</td><td class="num">${avgDay}</td><td class="num">$${revenue.toFixed(0)}</td></tr>`;
   }).join('') : '';
 
-  const year25Rows = r.yearlyData.map(y => {
-    const util = utilityOnly25.find(u => u.year === y.year);
-    return `<tr>
+  const year25Rows = fin.rows.map(y => `<tr>
       <td class="num">${y.year}</td>
       <td class="num">${Math.round(y.prod).toLocaleString()}</td>
-      <td class="num">$${Math.round(y.savings).toLocaleString()}</td>
-      <td class="num">$${Math.round(y.cumulative).toLocaleString()}</td>
-      <td class="num">$${Math.round(util.cost).toLocaleString()}</td>
-      <td class="num">$${Math.round(util.cumulative).toLocaleString()}</td>
-    </tr>`;
-  }).join('');
+      <td class="num">$${y.rate.toFixed(3)}</td>
+      <td class="num">$${Math.round(y.billNoSolar).toLocaleString()}</td>
+      <td class="num">$${Math.round(y.billWithSolar).toLocaleString()}</td>
+      <td class="num">${money(y.srecIncome + y.excessCredit)}</td>
+      <td class="num">${y.om ? '−$' + Math.round(y.om).toLocaleString() : '—'}</td>
+      <td class="num">${money(y.net)}</td>
+      <td class="num" style="font-weight:700;color:${y.cumNet >= 0 ? '#047857' : '#b91c1c'}">${money(y.cumNet)}</td>
+    </tr>`).join('');
 
   const bomRows = bom.map(it => `
     <tr>
@@ -13068,8 +13540,10 @@ async function exportProposal() {
   const scenarioRows = scenarios.map(s => `
     <tr>
       <td><strong style="color:${s.color}">${s.name}</strong> (${(s.esc*100).toFixed(1)}% annual)</td>
+      <td class="num">$${s.rate25.toFixed(2)}</td>
       <td class="num">$${Math.round(s.total25).toLocaleString()}</td>
-      <td class="num">$${Math.round(s.vsSolar).toLocaleString()}</td>
+      <td class="num">${s.payback != null ? s.payback.toFixed(1) + ' yr' : 'over 25 yr'}</td>
+      <td class="num"><strong>${money(s.vsSolar)}</strong></td>
     </tr>`).join('');
 
   // Inverter description for the PDF proposal. Handles all four paths:
@@ -13332,7 +13806,7 @@ async function exportProposal() {
           <tr><td>Valid Through</td><td>${new Date(today.getFullYear(), today.getMonth()+1, today.getDate()).toLocaleDateString('en-US', {year:'numeric', month:'long', day:'numeric'})}</td></tr>
           <tr><td>System Size</td><td>${r.systemKw.toFixed(2)} kW DC · ${r.count} modules</td></tr>
           <tr><td>Annual Production</td><td>${Math.round(r.annualProd).toLocaleString()} kWh</td></tr>
-          <tr><td>25-Year Savings</td><td>$${Math.round(r.totalSavings25).toLocaleString()}</td></tr>
+          <tr><td>25-Year Net Benefit</td><td>${(r.netBenefit < 0 ? '−$' : '$') + Math.abs(Math.round(r.netBenefit)).toLocaleString()}</td></tr>
           <tr><td>Project Class</td><td>${r.projectType === 'commercial' ? 'Commercial (§48E ITC)' : 'Residential'}</td></tr>
           ${DS_STATE.servicePhase ? `<tr><td>Service</td><td>${DS_STATE.servicePhase === '3ph' ? 'Three-Phase' : 'Single-Phase (split)'}</td></tr>` : ''}
         </table>
@@ -13374,13 +13848,13 @@ async function exportProposal() {
     <div class="big-box"><strong>System Size</strong><span>${r.systemKw.toFixed(1)}</span><span class="sub">kW DC · ${r.count} modules</span></div>
     <div class="big-box"><strong>Year 1 Production</strong><span>${Math.round(r.annualProd/1000)}k</span><span class="sub">kWh · ${Math.round(r.specificYield)} kWh/kW</span></div>
     <div class="big-box"><strong>Net Investment</strong><span>$${Math.round(r.netCost/1000)}k</span><span class="sub">after ${r.projectType==='commercial'?'ITC + MACRS':'incentives'}</span></div>
-    <div class="big-box"><strong>25-Year Savings</strong><span>$${Math.round(r.totalSavings25/1000)}k</span><span class="sub">total lifetime value</span></div>
+    <div class="big-box"><strong>25-Year Net Benefit</strong><span>${r.netBenefit < 0 ? '−' : ''}$${Math.abs(Math.round(r.netBenefit/1000))}k</span><span class="sub">after investment + upkeep</span></div>
   </div>
 
   <h3>Key Findings</h3>
   <ul style="font-size:.82rem;line-height:1.75;padding-left:1.2rem">
-    <li><strong>Payback in ${r.paybackYear ? r.paybackYear.toFixed(1) + ' years' : 'over 25 years'}</strong> based on current utility rate of $${r.rate.toFixed(4)}/kWh and a ${(r.esc*100).toFixed(1)}% annual escalation assumption.</li>
-    <li><strong>Lifetime ROI of ${(((r.totalSavings25 - r.netCost) / r.netCost) * 100).toFixed(0)}%</strong> over the 25-year production warranty period.</li>
+    <li><strong>Payback in ${r.paybackYear != null ? r.paybackYear.toFixed(1) + ' years' : 'over 25 years'}</strong> based on today's utility rate of $${r.rate.toFixed(4)}/kWh rising ${(r.esc*100).toFixed(1)}% per year${r.escInfo && r.escInfo.label ? ' (' + r.escInfo.label + ')' : ''}, after upkeep costs.</li>
+    <li><strong>${r.irr != null ? 'Rate of return of ' + (r.irr*100).toFixed(1) + '% per year' : 'The system does not pay back within 25 years at these assumptions'}</strong>${r.roi != null && r.irr != null ? ' — a 25-year net benefit of ' + (r.roi*100).toFixed(0) + '% of the net investment' : ''}.</li>
     ${shade ? `<li><strong>Shade profile:</strong> ${shade.buckets[0].count} of ${shade.panelCount} panels (${Math.round(shade.buckets[0].count/shade.panelCount*100)}%) are in the unshaded tier. Average annual sunshine: <strong>${Math.round(shade.avgSunshineHours).toLocaleString()} hours</strong>. Shade-induced production loss vs best-case: <strong>${shade.shadeLossPct.toFixed(1)}%</strong>.</li>` : ''}
     <li><strong>Environmental impact:</strong> Offsets approximately <strong>${co2OffsetTons.toFixed(1)} metric tons of CO₂</strong> over 25 years — equivalent to planting ${treesPlanted.toLocaleString()} trees or removing ${carsOffRoad} cars from the road for a year.</li>
   </ul>
@@ -13481,44 +13955,55 @@ async function exportProposal() {
   ${r.projectType === 'residential' ? `<div class="warn"><strong>Note on residential federal credits:</strong> The §25D Residential Clean Energy Credit was terminated for systems placed in service after December 31, 2025 by the One Big Beautiful Bill Act (Public Law 119-21). Residential customers purchasing with cash or loan in 2026+ are no longer eligible for federal tax credits. State incentives, SRECs, and net metering where applicable still apply. Lease / PPA structures retain access to the commercial §48E credit through 2027 via the third-party owner.</div>` : `<div class="callout"><strong>Commercial §48E ITC deadline:</strong> To qualify for the full 30% base credit (plus any adders), projects starting now must be placed in service by December 31, 2027 (the July 4, 2026 construction-start window has closed). We recommend safe-harboring a 5% equipment deposit before the deadline to lock in the current incentive structure.</div>`}
 
   <h3>25-Year Cash Flow Projection</h3>
-  <p style="font-size:.78rem;color:#64748B">Production degrades at 0.5%/year (industry standard). Savings shown at ${(r.esc*100).toFixed(1)}% annual rate escalation. The utility-only columns show what you would pay to your utility for the same ${Math.round(annualKwh).toLocaleString()} kWh annual consumption if you did not install solar.</p>
-  ${svgCumulativeSavings(r.yearlyData)}
+  <p style="font-size:.78rem;color:#64748B">Each row is one year. <strong>Bill without solar</strong> is ${Math.round(annualKwh).toLocaleString()} kWh${r.annualUseKwh > 0 ? ' of annual usage' : ' (no usage was provided, so usage is taken as equal to the system\'s first-year production)'} at that year's rate${r.finInputs.fixedMonthly > 0 ? ' plus the utility\'s fixed monthly charge' : ''}. <strong>Bill with solar</strong> is what is still owed to the utility after solar covers its share. Rates rise ${(r.esc*100).toFixed(1)}% per year; production declines 0.5% per year; upkeep is $${(r.omPerKwYr || 0).toFixed(0)} per kW per year${r.omPerKwYr > 0 ? ' (insurance, cleaning, repairs, component failure)' : ' (none included)'}. The last column starts at the net investment of ${money(-r.netCost)} and turns positive in the payback year.</p>
+  ${svgCumulativeSavings(fin.rows.map(x => ({ cumulative: x.cumNet + r.netCost })))}
 
-  <table style="font-size:.68rem">
+  <table style="font-size:.64rem">
     <thead>
-      <tr><th class="num">Year</th><th class="num">Production (kWh)</th><th class="num">Solar Savings</th><th class="num">Cumulative Solar</th><th class="num">Utility-Only Cost</th><th class="num">Cumulative Utility</th></tr>
+      <tr><th class="num">Year</th><th class="num">Solar kWh</th><th class="num">Rate</th><th class="num">Bill without solar</th><th class="num">Bill with solar</th><th class="num">Incentives + excess credit</th><th class="num">Upkeep</th><th class="num">Net benefit</th><th class="num">Running total</th></tr>
     </thead>
     <tbody>
       ${year25Rows}
       <tr style="border-top:2px solid #2D82BE;font-weight:800;background:#f8fbff">
-        <td><strong>Totals</strong></td>
-        <td class="num"><strong>${Math.round(lifetimeKwh).toLocaleString()}</strong></td>
-        <td class="num"><strong>$${Math.round(r.totalSavings25).toLocaleString()}</strong></td>
-        <td class="num"><strong>$${Math.round(r.totalSavings25).toLocaleString()}</strong></td>
-        <td class="num"><strong>$${Math.round(totalUtilityBill25).toLocaleString()}</strong></td>
-        <td class="num"><strong>$${Math.round(totalUtilityBill25).toLocaleString()}</strong></td>
+        <td><strong>Total</strong></td>
+        <td class="num"><strong>${Math.round(fin.lifetimeKwh).toLocaleString()}</strong></td>
+        <td class="num"></td>
+        <td class="num"><strong>$${Math.round(fin.totalBillNoSolar).toLocaleString()}</strong></td>
+        <td class="num"><strong>$${Math.round(fin.totalBillWithSolar).toLocaleString()}</strong></td>
+        <td class="num"><strong>${money(fin.totalGross - (fin.totalBillNoSolar - fin.totalBillWithSolar))}</strong></td>
+        <td class="num"><strong>${fin.totalUpkeep ? '−$' + Math.round(fin.totalUpkeep).toLocaleString() : '—'}</strong></td>
+        <td class="num"><strong>${money(fin.netBenefit + r.netCost)}</strong></td>
+        <td class="num"><strong>${money(fin.netBenefit)}</strong></td>
       </tr>
     </tbody>
   </table>
 
   <!-- ========== UTILITY VS SOLAR COMPARISON ========== -->
   <h2>Utility vs. Solar Comparison</h2>
-  <p>The table below compares <strong>doing nothing (paying the utility)</strong> against <strong>installing this solar system</strong> over 25 years. Assumes current utility rate of <strong>$${r.rate.toFixed(4)}/kWh</strong> with ${(r.esc*100).toFixed(1)}% annual escalation${r.rateInfo && r.rateInfo.label ? ' — rate source: ' + r.rateInfo.label + (r.rateInfo.effective ? ' (' + r.rateInfo.effective + ')' : '') : ''}${r.site && r.site.utility ? '; utility: ' + r.site.utility : ''}.</p>
+  <p>The table below compares <strong>doing nothing (paying the utility)</strong> against <strong>installing this solar system</strong> over 25 years. Uses today's utility rate of <strong>$${r.rate.toFixed(4)}/kWh</strong> rising ${(r.esc*100).toFixed(1)}% per year${r.escInfo && r.escInfo.label ? ' (' + r.escInfo.label + ')' : ''}${r.rateInfo && r.rateInfo.label ? ' — rate source: ' + r.rateInfo.label + (r.rateInfo.effective ? ' (' + r.rateInfo.effective + ')' : '') : ''}${r.site && r.site.utility ? '; utility: ' + r.site.utility : ''}.</p>
 
   <div class="grid-3">
-    <div class="big-box" style="background:linear-gradient(135deg,#dc2626,#991b1b)"><strong>25-Year Utility Bills</strong><span>$${Math.round(totalUtilityBill25/1000)}k</span><span class="sub">without solar</span></div>
-    <div class="big-box"><strong>Net Solar Investment</strong><span>$${Math.round(r.netCost/1000)}k</span><span class="sub">one-time, after incentives</span></div>
-    <div class="big-box" style="background:linear-gradient(135deg,#059669,#047857)"><strong>Net Lifetime Savings</strong><span>$${Math.round(lifetimeSavings/1000)}k</span><span class="sub">solar vs no solar</span></div>
+    <div class="big-box" style="background:linear-gradient(135deg,#dc2626,#991b1b)"><strong>25 Years Without Solar</strong><span>$${Math.round(fin.totalBillNoSolar/1000)}k</span><span class="sub">utility bills</span></div>
+    <div class="big-box"><strong>25 Years With Solar</strong><span>$${Math.round((fin.totalBillNoSolar - fin.netBenefit)/1000)}k</span><span class="sub">remaining bills + investment + upkeep − incentives</span></div>
+    <div class="big-box" style="background:linear-gradient(135deg,${fin.netBenefit >= 0 ? '#059669,#047857' : '#b45309,#92400e'})"><strong>Net Lifetime ${fin.netBenefit >= 0 ? 'Savings' : 'Cost'}</strong><span>${fin.netBenefit < 0 ? '−' : ''}$${Math.abs(Math.round(fin.netBenefit/1000))}k</span><span class="sub">the difference</span></div>
   </div>
+  <table style="font-size:.78rem;margin-top:.6rem"><tbody>
+    <tr><td>Rate of return on the net investment (IRR)</td><td class="num"><strong>${fin.irr != null ? (fin.irr*100).toFixed(1) + '% per year' : 'does not pay back within 25 years'}</strong></td></tr>
+    <tr><td>Average cost of each solar kWh over 25 years (investment + upkeep − incentives)</td><td class="num"><strong>${fin.costPerKwh != null ? '$' + fin.costPerKwh.toFixed(3) + '/kWh' : '—'}</strong></td></tr>
+    <tr><td>Utility rate today → average over 25 years at ${(r.esc*100).toFixed(1)}%/yr</td><td class="num"><strong>$${r.rate.toFixed(3)} → $${fin.avgUtilityRate.toFixed(3)}/kWh</strong></td></tr>
+    <tr><td>Value today of the 25-year result, discounted at 5% per year (NPV)</td><td class="num"><strong>${money(fin.npv5)}</strong></td></tr>
+  </tbody></table>
 
-  <h3>Rate Escalation Scenarios</h3>
-  <p style="font-size:.78rem;color:#64748B">Future utility rate increases are not guaranteed. The baseline scenario uses the rate escalation factor you selected. The conservative (2%/yr) and aggressive (5%/yr) bands bracket slower and faster growth than the long-run average.</p>
+  ${proposalFinancingHtml(r)}
+
+  <h3>How Fast Are Rates Rising — and What If They Slow Down?</h3>
+  ${proposalEscalationHtml(r)}
   <table>
-    <thead><tr><th>Scenario</th><th class="num">25-Yr Utility Total</th><th class="num">Net Savings vs Solar</th></tr></thead>
+    <thead><tr><th>If utility rates…</th><th class="num">Rate in year 25 ($/kWh)</th><th class="num">25-yr bills without solar</th><th class="num">Payback</th><th class="num">25-yr net benefit of solar</th></tr></thead>
     <tbody>${scenarioRows}</tbody>
   </table>
 
-  <div class="callout"><strong>Risk commentary:</strong> ${(!r.site || !r.site.state || r.site.state === 'PA') ? "Pennsylvania's average residential electricity price rose about 2.9% per year from 2014 to 2024 and about 3.1% per year from 2005 to 2024 (EIA state data). Utility price-to-compare changes vary by season and supplier." : 'Electricity prices have risen over the long run, but the pace differs by state and utility and is not guaranteed.'} Solar locks in your rate for 25+ years — a form of self-insurance against rising rates.</div>
+  <div class="callout"><strong>What this means:</strong> the faster utility rates rise, the more this system saves; if rates rise slowly or stop rising, it still produces the same electricity but takes longer to pay back. The system's own cost per kWh is fixed on the day it is paid for.</div>
 
   <!-- ========== ENVIRONMENTAL IMPACT ========== -->
   <h2>Environmental Impact</h2>
@@ -15549,7 +16034,7 @@ function renderPanelSpecs(brand, p) {
     <div class="row"><span><strong>${brand}</strong> · ${p.w} W</span><span>${p.cells}-cell</span></div>
     <div class="row"><span>${p.voc}V Voc · ${p.vmp}V Vmp</span><span>${p.isc}A Isc · ${p.imp}A Imp</span></div>
     <div class="row"><span>${p.length_mm}×${p.width_mm}×${p.thick_mm} mm</span><span>${lengthIn}"×${widthIn}" · ${p.weight_kg} kg</span></div>
-    <div class="tech">${p.tech}${p.datasheet ? ' · <a href="' + p.datasheet + '" target="_blank" style="color:var(--brand)">Datasheet PDF</a>' : ''}</div>
+    <div class="tech">${p.tech}${p.datasheet ? ' · <a href="' + p.datasheet + '" target="_blank" style="color:var(--brand)" rel="noopener">Datasheet PDF</a>' : ''}</div>
   `;
 }
 
@@ -15572,14 +16057,14 @@ async function processDatasheetFile(file) {
   show('Parsing datasheet…');
   try {
     const ab = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
+    const pdf = await (await ensurePdfJs()).getDocument({ data: ab }).promise;
     let text = '';
     for (let i = 1; i <= Math.min(pdf.numPages, 4); i++) {
       const page = await pdf.getPage(i);
       const content = await page.getTextContent();
       text += ' ' + content.items.map(it => it.str).join(' ');
     }
-    const spec = extractPanelSpecsFromText(text, file.name);
+    const spec = smClean(extractPanelSpecsFromText(text, smClean(file.name)));
     if (!spec) {
       show('❌ Could not extract panel specs. Email the datasheet to <a href="mailto:engineering@solarmason.com" style="color:#2D82BE">engineering@solarmason.com</a> for manual addition.', '#dc2626');
       return;
@@ -15689,14 +16174,14 @@ async function processInverterDatasheetFile(file) {
   show('Parsing inverter datasheet…');
   try {
     const ab = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
+    const pdf = await (await ensurePdfJs()).getDocument({ data: ab }).promise;
     let text = '';
     for (let i = 1; i <= Math.min(pdf.numPages, 4); i++) {
       const page = await pdf.getPage(i);
       const content = await page.getTextContent();
       text += ' ' + content.items.map(it => it.str).join(' ');
     }
-    const spec = extractInverterSpecsFromText(text, file.name);
+    const spec = smClean(extractInverterSpecsFromText(text, smClean(file.name)));
     if (!spec) {
       show('❌ Could not extract inverter specs. Email the datasheet to <a href="mailto:engineering@solarmason.com" style="color:#2D82BE">engineering@solarmason.com</a> for manual addition.', '#dc2626');
       return;
@@ -15936,14 +16421,14 @@ async function processBatteryDatasheetFile(file) {
   show('Parsing battery datasheet…');
   try {
     const ab = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
+    const pdf = await (await ensurePdfJs()).getDocument({ data: ab }).promise;
     let text = '';
     for (let i = 1; i <= Math.min(pdf.numPages, 4); i++) {
       const page = await pdf.getPage(i);
       const content = await page.getTextContent();
       text += ' ' + content.items.map(it => it.str).join(' ');
     }
-    const spec = extractBatterySpecsFromText(text, file.name);
+    const spec = smClean(extractBatterySpecsFromText(text, smClean(file.name)));
     if (!spec) {
       show('❌ Could not extract battery specs. Email the datasheet to <a href="mailto:engineering@solarmason.com" style="color:#2D82BE">engineering@solarmason.com</a> for manual addition.', '#dc2626');
       return;
@@ -16039,14 +16524,14 @@ async function processEvChargerDatasheetFile(file) {
   show('Parsing charger datasheet…');
   try {
     const ab = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
+    const pdf = await (await ensurePdfJs()).getDocument({ data: ab }).promise;
     let text = '';
     for (let i = 1; i <= Math.min(pdf.numPages, 4); i++) {
       const page = await pdf.getPage(i);
       const content = await page.getTextContent();
       text += ' ' + content.items.map(it => it.str).join(' ');
     }
-    const spec = extractEvChargerSpecsFromText(text, file.name);
+    const spec = smClean(extractEvChargerSpecsFromText(text, smClean(file.name)));
     if (!spec) {
       show('❌ Could not extract charger specs. Email the datasheet to <a href="mailto:engineering@solarmason.com" style="color:#2D82BE">engineering@solarmason.com</a> for manual addition.', '#dc2626');
       return;
@@ -18190,10 +18675,10 @@ window.initGoogleMaps = function() {
       <div class="fb-addr">800 James Ave, Suite 209<br>Scranton, Pennsylvania 18510<br><a href="mailto:engineering@solarmason.com">engineering@solarmason.com</a><br><a href="tel:570-MY-SOLAR" style="color:var(--brand-light);font-weight:600">570-MY-SOLAR</a></div>
       <div class="footer-socials">
         <a href="https://www.instagram.com/solarmasons/" class="fsoc"><img src="https://static.wixstatic.com/media/fdcfaba150fc427da298a00cb09d91c1.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/fdcfaba150fc427da298a00cb09d91c1.png" alt="Instagram"></a>
-        <a href="https://www.facebook.com/solarmasons/" class="fsoc"><img src="https://static.wixstatic.com/media/ce6ec7c11b174c0581e20f42bb865ce3.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/ce6ec7c11b174c0581e20f42bb865ce3.png" alt="Facebook"></a>
-        <a href="https://twitter.com/SolarMasons" class="fsoc"><img src="https://static.wixstatic.com/media/444f49eac2e348f89128293b0c6432fd.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/444f49eac2e348f89128293b0c6432fd.png" alt="Twitter"></a>
-        <a href="https://www.linkedin.com/company/solar-mason" class="fsoc"><img src="https://static.wixstatic.com/media/8efda6398c724b5ea342287bfe3f5ed0.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/8efda6398c724b5ea342287bfe3f5ed0.png" alt="LinkedIn"></a>
-        <a href="https://www.youtube.com/watch?v=opADDyL9o1Q" class="fsoc"><img src="https://static.wixstatic.com/media/71ac09a5a92848cc943bf2ca2a09a6d0.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/71ac09a5a92848cc943bf2ca2a09a6d0.png" alt="YouTube"></a>
+        <a href="https://www.facebook.com/solarmasons/" class="fsoc"><img src="https://static.wixstatic.com/media/ce6ec7c11b174c0581e20f42bb865ce3.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/ce6ec7c11b174c0581e20f42bb865ce3.png" alt="Facebook" loading="lazy" decoding="async"></a>
+        <a href="https://twitter.com/SolarMasons" class="fsoc"><img src="https://static.wixstatic.com/media/444f49eac2e348f89128293b0c6432fd.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/444f49eac2e348f89128293b0c6432fd.png" alt="Twitter" loading="lazy" decoding="async"></a>
+        <a href="https://www.linkedin.com/company/solar-mason" class="fsoc"><img src="https://static.wixstatic.com/media/8efda6398c724b5ea342287bfe3f5ed0.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/8efda6398c724b5ea342287bfe3f5ed0.png" alt="LinkedIn" loading="lazy" decoding="async"></a>
+        <a href="https://www.youtube.com/watch?v=opADDyL9o1Q" class="fsoc"><img src="https://static.wixstatic.com/media/71ac09a5a92848cc943bf2ca2a09a6d0.png/v1/fill/w_39,h_39,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/71ac09a5a92848cc943bf2ca2a09a6d0.png" alt="YouTube" loading="lazy" decoding="async"></a>
       </div>
     </div>
 
@@ -18214,7 +18699,7 @@ window.initGoogleMaps = function() {
       </ul>
     </div>
 
-    <div><div class="fc-head">Company</div><ul class="fc-links"><li><a href="/about-us">About Us</a></li><li><a href="/faq">FAQ</a></li><li><a href="/news">News</a></li><li><a href="/partner-program">Partner Program</a></li><li><a href="/investor-relations">Investor Relations</a></li><li><a href="/general-counsel">General Counsel</a></li><li><a href="http://careers.solarmason.com/">Job Openings</a></li><li><a href="https://client.solarmason.com">Energy Advisor</a></li><li><a href="https://form.solarmason.com/forms/referral-submittal-k6sp38">Referral Program</a></li><li><a href="https://pro.solarmason.com/">Pro Finder</a></li></ul></div>
+    <div><div class="fc-head">Company</div><ul class="fc-links"><li><a href="/about-us">About Us</a></li><li><a href="/faq">FAQ</a></li><li><a href="/news">News</a></li><li><a href="/partner-program">Partner Program</a></li><li><a href="/investor-relations">Investor Relations</a></li><li><a href="/general-counsel">General Counsel</a></li><li><a href="https://careers.solarmason.com/">Job Openings</a></li><li><a href="https://client.solarmason.com">Energy Advisor</a></li><li><a href="https://form.solarmason.com/forms/referral-submittal-k6sp38">Referral Program</a></li><li><a href="https://pro.solarmason.com/">Pro Finder</a></li></ul></div>
   
   </div>
   <div class="footer-bar">

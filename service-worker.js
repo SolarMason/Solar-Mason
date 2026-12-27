@@ -1,11 +1,11 @@
 /* ============================================================
    Solar Mason — Service Worker
-   Strategy: stale-while-revalidate for HTML, cache-first for
-   static assets (icons, OG images, fonts). Offline fallback
+   Strategy: network-first for HTML, cached-then-refreshed for
+   code and data files, cache-first for images, icons and fonts. Offline fallback
    serves the homepage.
    ============================================================ */
 
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.1.0';
 const STATIC_CACHE = `sm-static-${VERSION}`;
 const RUNTIME_CACHE = `sm-runtime-${VERSION}`;
 
@@ -72,10 +72,29 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets (icons, images, css, js, fonts): cache-first
+  // Code and data files (js, css): answer from the cache at once, and fetch a
+  // fresh copy in the background for next time. Rate and location data files
+  // change twice a year — cache-first would keep an old copy forever.
+  if (/\.(js|css)$/i.test(url.pathname)) {
+    event.respondWith(
+      caches.open(RUNTIME_CACHE).then((cache) =>
+        cache.match(req).then((cached) => {
+          const fresh = fetch(req).then((networkRes) => {
+            if (networkRes.ok) cache.put(req, networkRes.clone());
+            return networkRes;
+          });
+          if (cached) { event.waitUntil(fresh.catch(() => {})); return cached; }
+          return fresh;
+        })
+      )
+    );
+    return;
+  }
+
+  // Images, icons and fonts: cache-first
   const isStatic =
     url.pathname.startsWith('/assets/') ||
-    /\.(png|jpg|jpeg|gif|svg|webp|ico|css|js|woff2?)$/i.test(url.pathname);
+    /\.(png|jpg|jpeg|gif|svg|webp|ico|woff2?)$/i.test(url.pathname);
 
   if (isStatic) {
     event.respondWith(
