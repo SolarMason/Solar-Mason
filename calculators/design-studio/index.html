@@ -5144,6 +5144,7 @@ body.ds-mode-ground .ds-ground-only{display:block}
               <button class="ds-btn" id="ds-addr-go" onclick="manualGeocode()" style="white-space:nowrap;padding:.55rem 1rem;font-size:.82rem">Go</button>
             </div>
             <div id="ds-addr-status" style="font-size:.78rem;color:#94a3b8;margin-top:.35rem;display:none"></div>
+            <div id="ds-site-card" style="display:none;margin-top:.5rem;padding:.6rem .7rem;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;font-size:.72rem;line-height:1.5"></div>
           </div>
           <div class="ds-row" style="margin-bottom:0;margin-top:.55rem">
             <div class="ds-field"><label>Or enter annual kWh</label><input type="number" id="ds-manual-kwh" placeholder="12000" min="0" max="500000" step="100"></div>
@@ -5847,10 +5848,11 @@ body.ds-mode-ground .ds-ground-only{display:block}
 
       <div class="ds-row" style="margin-top:.5rem">
         <div class="ds-field"><label>$/W</label><input type="number" id="ds-cpw" value="3.00" min="1" max="6" step="0.05"></div>
-        <div class="ds-field"><label>$/kWh</label><input type="number" id="ds-rate" value="0.17" min="0.05" max="0.60" step="0.0001"></div>
+        <div class="ds-field"><label>$/kWh</label><input type="number" id="ds-rate" value="0.17" min="0.05" max="0.60" step="0.0001" oninput="onRateManualEdit()"></div>
       </div>
+      <div id="ds-rate-src" style="font-size:.68rem;line-height:1.45;margin:.1rem 0 .45rem"></div>
       <div class="ds-row">
-        <div class="ds-field"><label>Escalation %</label><input type="number" id="ds-esc" value="5" min="0" max="15" step="0.5"></div>
+        <div class="ds-field"><label>Escalation %</label><input type="number" id="ds-esc" value="3" min="0" max="15" step="0.5" title="Default 3%: Pennsylvania residential prices rose about 3.1%/yr 2005–2024 and 2.9%/yr 2014–2024 (EIA state data)"></div>
         <div class="ds-field" style="visibility:hidden"><label>—</label><input type="number" disabled></div>
       </div>
 
@@ -5872,7 +5874,7 @@ body.ds-mode-ground .ds-ground-only{display:block}
       <!-- COMMERCIAL: full ITC + adders + MACRS -->
       <div class="ds-itc-block" id="ds-itc-commercial" style="display:none">
         <div class="ds-deadline-warning-compact">
-          ⏳ §48E: begin construction by <strong>Jul 4 2026</strong> or place in service by <strong>Dec 31 2027</strong>.
+          ⏳ §48E: the Jul 4 2026 construction-start window has closed. A project starting now must be <strong>placed in service by Dec 31 2027</strong> or the credit is 0% (IRS Notice 2025-42). Starts after 2025 must also meet the foreign-entity (FEOC) sourcing rules.
         </div>
         <div class="ds-itc-adders">
           <label class="ds-adder ds-adder-locked">
@@ -5904,7 +5906,7 @@ body.ds-mode-ground .ds-ground-only{display:block}
         </div>
         <label class="ds-adder">
           <input type="checkbox" id="ds-macrs" checked onchange="updateItcDisplay()">
-          <div class="ds-adder-name">5-Yr MACRS Depreciation <span class="ds-adder-amt">~22% NPV</span></div>
+          <div class="ds-adder-name">5-Yr MACRS Depreciation <span class="ds-adder-amt">~21% of basis</span></div>
         </label>
       </div>
       </div>
@@ -5949,7 +5951,7 @@ body.ds-mode-ground .ds-ground-only{display:block}
       <h3 style="margin-top:1.5rem"><span class="step"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M3 17h14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><rect x="5" y="9" width="2.5" height="7" rx=".5" fill="currentColor" opacity=".5"/><rect x="9" y="5" width="2.5" height="11" rx=".5" fill="currentColor" opacity=".65"/><rect x="13" y="7" width="2.5" height="9" rx=".5" fill="currentColor" opacity=".8"/></svg></span> Modeling Results</h3>
       <div class="ds-results-grid">
         <div class="ds-result"><div class="ds-result-label">System Size</div><div class="ds-result-value" id="r-kw">—</div><div class="ds-result-sub">kW DC</div></div>
-        <div class="ds-result"><div class="ds-result-label">Annual Production</div><div class="ds-result-value" id="r-prod">—</div><div class="ds-result-sub">kWh/year (NREL)</div></div>
+        <div class="ds-result"><div class="ds-result-label">Annual Production</div><div class="ds-result-value" id="r-prod">—</div><div class="ds-result-sub" id="r-prod-sub">kWh/year (NREL)</div></div>
         <div class="ds-result"><div class="ds-result-label">Specific Yield</div><div class="ds-result-value" id="r-yield">—</div><div class="ds-result-sub">kWh/kW/year</div></div>
         <div class="ds-result"><div class="ds-result-label">System Cost</div><div class="ds-result-value" id="r-cost">—</div><div class="ds-result-sub">before incentives</div></div>
         <div class="ds-result"><div class="ds-result-label">Net Cost</div><div class="ds-result-value" id="r-net">—</div><div class="ds-result-sub">after ITC</div></div>
@@ -5959,6 +5961,8 @@ body.ds-mode-ground .ds-ground-only{display:block}
         <div class="ds-result" id="r-offset-card" style="display:none"><div class="ds-result-label">Annual Offset</div><div class="ds-result-value" id="r-offset">—</div><div class="ds-result-sub">vs. your bill</div></div>
         <div class="ds-result" id="r-srec-card" style="display:none"><div class="ds-result-label">SREC Income</div><div class="ds-result-value" id="r-srec">—</div><div class="ds-result-sub" id="r-srec-sub">year 1</div></div>
       </div>
+
+      <div id="r-pricing-note" style="display:none;font-size:.74rem;line-height:1.5;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:.6rem .75rem;margin:.6rem 0"></div>
 
       <div class="ds-chart-wrap">
         <div class="ds-chart-title"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M3 15l4-5 4 3 6-8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 5h3v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg> Monthly Production Breakdown (PVWatts)</div>
@@ -6054,7 +6058,7 @@ const DS_CONFIG = {
   PVWATTS_VERSION: 'v8',
   MODULE_TYPE: 1,
   ITC_RATE: 0.30,
-  MACRS_NET_BENEFIT_PCT: 0.22
+  MACRS_NET_BENEFIT_PCT: 0.21   // 100% bonus depreciation × 21% federal corporate rate
 };
 
 const DS_STATE = {
@@ -6214,6 +6218,8 @@ async function manualGeocode() {
 async function loadProjectAddress(formattedAddress, lat, lng) {
   DS_STATE.address = formattedAddress;
   DS_STATE.coords = { lat, lng };
+  DS_STATE._calcYieldKwhPerKw = 0;      // modeled yield belongs to the previous address
+  DS_STATE._utilityManual = null;       // so does a hand-picked utility
   // Reflect in the address input
   const inp = document.getElementById('ds-addr-input');
   if (inp) inp.value = formattedAddress;
@@ -6225,8 +6231,12 @@ async function loadProjectAddress(formattedAddress, lat, lng) {
 
   setStatus('waiting', 'Loading satellite + roof analysis...');
   initMap();
+  // State / county / utility lookup runs alongside the roof analysis. It sets
+  // the $/kWh from this utility's tariff (unless a bill or the user set it)
+  // and re-detects incentives for the real state.
+  const sitePromise = resolveSiteContext().catch(e => { console.warn('[SITE] lookup failed', e); });
   await fetchSolarInsights();
-  await fetchUtilityRate();
+  await sitePromise;
   if (DS_STATE.userViewPreference !== '2d') {
     enterCesium3D({ silent: true }).catch((e) => {
       console.warn('[DS] Auto 3D failed, staying in 2D:', e);
@@ -10118,9 +10128,22 @@ async function fetchPVWatts(systemKw, tilt, azimuth, losses, arrayType) {
   });
   try {
     const url = `https://developer.nlr.gov/api/pvwatts/${DS_CONFIG.PVWATTS_VERSION}.json?${params}`;
-    const res = await fetch(url);
-    const data = await res.json();
-    if (data.errors && data.errors.length) throw new Error(data.errors[0]);
+    // The NREL service is rate-limited (shared key) and occasionally busy.
+    // Retry twice with a pause before giving up, so a brief limit does not
+    // silently turn the modeled production into a rough estimate.
+    let data = null, lastErr = null;
+    for (let attempt = 0; attempt < 3 && !data; attempt++) {
+      if (attempt) await new Promise(r => setTimeout(r, attempt === 1 ? 1500 : 4000));
+      try {
+        const res = await fetch(url);
+        if (res.status === 429 || res.status >= 500) { lastErr = new Error('NREL PVWatts HTTP ' + res.status); continue; }
+        const d = await res.json();
+        if (d.errors && d.errors.length) throw new Error(d.errors[0]);   // bad input — retrying will not help
+        if (!d.outputs || typeof d.outputs.ac_annual !== 'number') { lastErr = new Error('NREL PVWatts returned no output'); continue; }
+        data = d;
+      } catch (err) { lastErr = err; if (!/HTTP|fetch|network|Failed/i.test(String(err && err.message))) break; }
+    }
+    if (!data) throw lastErr || new Error('NREL PVWatts unavailable');
     return {
       ac_annual: data.outputs.ac_annual,
       ac_monthly: data.outputs.ac_monthly,
@@ -10131,7 +10154,8 @@ async function fetchPVWatts(systemKw, tilt, azimuth, losses, arrayType) {
     };
   } catch (e) {
     console.error('[DS] PVWatts failed:', e);
-    return { ac_annual: systemKw * 1275, ac_monthly: null, source: 'regional_estimate_fallback' };
+    // ac_annual is filled in by the caller (it knows the yield of the groups that DID model)
+    return { ac_annual: null, ac_monthly: null, source: 'failed', error: String(e && e.message || e) };
   }
 }
 
@@ -10196,11 +10220,24 @@ async function runDesignStudio() {
         if (!DS_STATE.activePanels.has(p.idx)) continue;
         if (!panelInCurrentMode(p)) continue;
         const angles = getPanelAngles(p);
-        const key = `${Math.round(angles.tilt)}_${Math.round(angles.azimuth)}`;
+        // Bucket roof planes to the nearest 5° of tilt and 10° of azimuth and
+        // model each bucket at its average angles. This keeps the number of
+        // NREL requests small (the key is shared and limited to 1,000/hour —
+        // a large building used to fire one request per roof plane) with a
+        // negligible effect on annual production.
+        const key = `${Math.round(angles.tilt / 5) * 5}_${(Math.round(angles.azimuth / 10) * 10) % 360}`;
         if (!groups.has(key)) {
-          groups.set(key, { tilt: angles.tilt, azimuth: angles.azimuth, count: 0 });
+          groups.set(key, { tilt: 0, azimuth: 0, count: 0, _t: 0, _sin: 0, _cos: 0 });
         }
-        groups.get(key).count++;
+        const g = groups.get(key);
+        g.count++;
+        g._t += angles.tilt;
+        g._sin += Math.sin(angles.azimuth * Math.PI / 180);
+        g._cos += Math.cos(angles.azimuth * Math.PI / 180);
+      }
+      for (const g of groups.values()) {
+        g.tilt = +(g._t / g.count).toFixed(1);
+        g.azimuth = +(((Math.atan2(g._sin, g._cos) * 180 / Math.PI) + 360) % 360).toFixed(1);
       }
       // Use the dominant group's angles as representative for DS_STATE.results
       let maxCount = 0;
@@ -10227,15 +10264,56 @@ async function runDesignStudio() {
       );
     }
     const groupResults = await Promise.all(groupPromises);
-    for (const { res } of groupResults) {
-      annualProd += res.ac_annual || 0;
-      if (res.ac_monthly) {
-        if (!acMonthly) acMonthly = res.ac_monthly.slice();
-        else acMonthly = acMonthly.map((v, i) => v + res.ac_monthly[i]);
+    let okKw = 0, okKwh = 0, failedKw = 0;
+    for (const { res, kw } of groupResults) {
+      if (res.source === 'nrel_pvwatts' && typeof res.ac_annual === 'number') {
+        okKw += kw; okKwh += res.ac_annual;
+        if (res.ac_monthly) {
+          if (!acMonthly) acMonthly = res.ac_monthly.slice();
+          else acMonthly = acMonthly.map((v, i) => v + res.ac_monthly[i]);
+        }
+        if (res.station) stationInfo = res.station;
+      } else if (res.source === 'regional_estimate') {
+        failedKw += kw;          // no coordinates yet
+      } else {
+        failedKw += kw;          // NREL did not answer for this roof plane
       }
-      if (res.station) stationInfo = res.station;
-      if (res.source === 'nrel_pvwatts') productionSource = 'nrel_pvwatts';
     }
+    // Planes NREL could not model: use the average yield of the planes it DID
+    // model for this site; if none modeled, a rough 1,275 kWh/kW (NE PA) figure.
+    // Either way the result is flagged as an estimate — never labelled "NREL".
+    // Site-specific fallback for roof arrays: Google Solar's per-panel yearly
+    // energy (already reflects this roof's pitch, direction and shade), scaled
+    // to the selected module wattage and the losses setting.
+    let googleYield = 0;
+    if (okKw === 0 && failedKw > 0) {
+      let gKwh = 0, gN = 0;
+      for (const p of DS_STATE.allPanels) {
+        if (p.isGround || !DS_STATE.activePanels.has(p.idx) || !panelInCurrentMode(p) || !(p.yearlyEnergyDcKwh > 0)) continue;
+        gKwh += p.yearlyEnergyDcKwh; gN++;
+      }
+      if (gN > 0 && gN === count) {
+        const scale = panelW / (DS_STATE.googlePanelW || 400);
+        googleYield = (gKwh * scale * (1 - losses / 100)) / systemKw;
+      }
+    }
+    const fallbackYield = okKw > 0 ? okKwh / okKw : (googleYield > 0 ? googleYield : 1275);
+    annualProd = okKwh + failedKw * fallbackYield;
+    if (failedKw > 0 && acMonthly && okKwh > 0) acMonthly = acMonthly.map(v => v * (annualProd / okKwh));
+    productionSource = failedKw === 0 ? 'nrel_pvwatts' : (okKw > 0 ? 'partial_estimate' : 'regional_estimate');
+    const prodSub = document.getElementById('r-prod-sub');
+    if (prodSub) {
+      prodSub.textContent = productionSource === 'nrel_pvwatts' ? 'kWh/year (NREL PVWatts)'
+        : productionSource === 'partial_estimate' ? 'kWh/year — PART ESTIMATED'
+        : (googleYield > 0 ? 'kWh/year — ESTIMATE (Google data)' : 'kWh/year — ROUGH ESTIMATE');
+      prodSub.style.color = productionSource === 'nrel_pvwatts' ? '' : '#b45309';
+    }
+    DS_STATE._productionWarning = productionSource === 'nrel_pvwatts' ? '' :
+      (productionSource === 'partial_estimate'
+        ? `⚠ NREL's production service did not answer for ${Math.round(failedKw / (okKw + failedKw) * 100)}% of the array; those roof planes use the average yield of the planes that were modeled. Press Calculate again in a minute for a fully modeled figure.`
+        : (googleYield > 0
+          ? `⚠ NREL's production service did not answer, so annual production is estimated from Google's per-panel sunlight data for this roof instead of the NREL model. Press Calculate again in a minute before quoting.`
+          : `⚠ NREL's production service did not answer, so annual production is a rough estimate (1,275 kWh per kW, a Northeast Pennsylvania average) — NOT modeled for this location. Press Calculate again in a minute before quoting.`));
 
     const pv = {
       ac_annual: annualProd,
@@ -10253,38 +10331,77 @@ async function runDesignStudio() {
     let macrsBenefit = 0;
     // Commercial projects can claim 5-year MACRS accelerated depreciation in addition to ITC.
     // Depreciable basis = cost × (1 − ½ × ITC rate), per IRC §50(c)(3) half-basis reduction.
-    // NPV benefit ≈ basis × 0.22 (5-yr MACRS, ~21% effective corp rate, modest discount).
+    // Benefit ≈ basis × 21%: 100% bonus depreciation (property acquired after Jan 19 2025)
+    // at the 21% federal corporate rate. Pass-through owners may differ — tax advisor.
     if (isMacrsActive()) {
       const depBasis = grossCost * (1 - 0.5 * itcPct);
-      macrsBenefit = depBasis * 0.22;
+      macrsBenefit = depBasis * DS_CONFIG.MACRS_NET_BENEFIT_PCT;
       netCost -= macrsBenefit;
     }
 
     // ── Incentives: refresh with real production data, then apply ──
+    DS_STATE._calcYieldKwhPerKw = specificYield;
     renderIncentives();
     const incentiveUpfront = DS_STATE.incentiveUpfront || 0;      // rebates, tax exemptions
     const incentiveOngoingAnnual = DS_STATE.incentiveOngoingAnnual || 0;  // SRECs per year
     netCost -= incentiveUpfront;
+
+    // Annual usage (bill + EV + fleet), when known. Production beyond a year's
+    // usage is NOT worth full retail: in PA it is paid at the Price to Compare
+    // at the annual true-up. siteExcessRate() returns that price when the
+    // utility's supply rate is on file; otherwise the excess is still shown at
+    // retail but the results carry a warning.
+    const _evKwhFin = (DS_STATE.evLoad && DS_STATE.evLoad.annualKwh) || 0;
+    const _fleetKwhFin = (DS_STATE.fleetLoad && DS_STATE.fleetLoad.totalAnnualKwh) || 0;
+    const annualUseKwh = (DS_STATE.billData && DS_STATE.billData.annualKwh)
+      ? DS_STATE.billData.annualKwh + _evKwhFin + _fleetKwhFin : null;
+    const excessPricing = siteExcessRate();
+    const ongoingByYear = DS_STATE.incentiveOngoingByYear || [];
+    const energyValueForYear = (yearProd, y) => {
+      const yearRate = rate * Math.pow(1 + esc, y - 1);
+      if (!annualUseKwh || yearProd <= annualUseKwh) return yearProd * yearRate;
+      const excessRate = excessPricing ? excessPricing.rate * Math.pow(1 + esc, y - 1) : yearRate;
+      return annualUseKwh * yearRate + (yearProd - annualUseKwh) * excessRate;
+    };
 
     let cumulativeSavings = 0;
     let paybackYear = null;
     const yearlyData = [];
     for (let y = 1; y <= 25; y++) {
       const yearProd = annualProd * Math.pow(0.995, y - 1);
-      const yearRate = rate * Math.pow(1 + esc, y - 1);
-      const yearEnergySavings = yearProd * yearRate;
-      // SRECs degrade with production (0.5%/yr)
-      const yearSrecIncome = incentiveOngoingAnnual * Math.pow(0.995, y - 1);
+      const yearEnergySavings = energyValueForYear(yearProd, y);
+      // SRECs / fixed-term incentives / recurring charges for this year
+      const yearSrecIncome = (ongoingByYear.length ? (ongoingByYear[y - 1] || 0) : incentiveOngoingAnnual * Math.pow(0.995, y - 1));
       const yearSavings = yearEnergySavings + yearSrecIncome;
       cumulativeSavings += yearSavings;
       yearlyData.push({ year: y, prod: yearProd, savings: yearSavings, cumulative: cumulativeSavings, srecIncome: yearSrecIncome });
-      if (paybackYear === null && cumulativeSavings >= netCost) {
+      if (paybackYear === null && cumulativeSavings >= netCost && yearSavings > 0) {
         paybackYear = y - 1 + (netCost - (cumulativeSavings - yearSavings)) / yearSavings;
       }
     }
 
-    const year1Savings = annualProd * rate + incentiveOngoingAnnual;
+    const year1EnergySavings = energyValueForYear(annualProd, 1);
+    const year1Savings = year1EnergySavings + incentiveOngoingAnnual;
     const totalSavings25 = cumulativeSavings;
+    const excessKwhYr1 = (annualUseKwh && annualProd > annualUseKwh) ? annualProd - annualUseKwh : 0;
+
+    // Plain-language note on how the numbers were priced
+    const exNote = document.getElementById('r-pricing-note');
+    if (exNote) {
+      const ri = DS_STATE.rateInfo || {};
+      let n = `Energy valued at <strong>$${rate.toFixed(4)}/kWh</strong> — ${ri.label || 'rate entered in Financial Inputs'}.`;
+      if (excessKwhYr1 > 0 && excessPricing) {
+        n += ` Production exceeds annual usage by <strong>${Math.round(excessKwhYr1).toLocaleString()} kWh</strong>; that excess is valued at $${excessPricing.rate.toFixed(4)}/kWh (${excessPricing.basis}), not full retail.`;
+      } else if (excessKwhYr1 > 0) {
+        n += ` <span style="color:#92400e">⚠ Production exceeds annual usage by ${Math.round(excessKwhYr1).toLocaleString()} kWh. The pay-out price for annual excess at this utility is not on file, so it is shown at the full rate — actual credit is usually lower.</span>`;
+      } else if (!annualUseKwh) {
+        n += ` <span style="color:#64748b">No usage entered, so all production is valued at this rate; savings are overstated if the system makes more than the site uses in a year.</span>`;
+      }
+      if (ri.stale || ri.kind === 'default') n += ` <span style="color:#92400e">⚠ ${ri.kind === 'default' ? 'This is an unverified default rate.' : 'The rate on file is past its valid-through date.'}</span>`;
+      if (DS_STATE._productionWarning) n = `<span style="color:#b45309;font-weight:700">${DS_STATE._productionWarning}</span><br>` + n;
+      exNote.innerHTML = n;
+      exNote.style.display = '';
+    }
 
     document.getElementById('r-kw').textContent = systemKw.toFixed(2);
     document.getElementById('r-prod').textContent = Math.round(annualProd).toLocaleString();
@@ -10299,7 +10416,7 @@ async function runDesignStudio() {
     const netSub = document.querySelector('#r-net').closest('.ds-result').querySelector('.ds-result-sub');
     if (netSub) netSub.textContent = incentiveUpfront > 0 ? 'after ITC + incentives' : 'after ITC';
     const saveSub = document.querySelector('#r-save').closest('.ds-result').querySelector('.ds-result-sub');
-    if (saveSub) saveSub.textContent = incentiveOngoingAnnual > 0 ? 'energy + SRECs' : 'at current rate';
+    if (saveSub) saveSub.textContent = incentiveOngoingAnnual > 0 ? 'energy + incentives' : (incentiveOngoingAnnual < 0 ? 'energy − utility solar charge' : 'at current rate');
 
     // Annual offset card — only shown when a bill has been uploaded/entered
     const offsetCard = document.getElementById('r-offset-card');
@@ -10355,6 +10472,9 @@ async function runDesignStudio() {
       inverterType: DS_STATE.inverterType,
       inverterSelection: { ...DS_STATE.inverterSelection },
       incentiveUpfront, incentiveOngoingAnnual,
+      annualUseKwh, excessKwhYr1, excessRate: excessPricing ? excessPricing.rate : null,
+      rateInfo: DS_STATE.rateInfo ? { ...DS_STATE.rateInfo } : null,
+      site: DS_STATE.site ? { state: DS_STATE.site.state, county: DS_STATE.site.county, utility: DS_STATE.site.utility ? DS_STATE.site.utility.name : null, utilitySource: DS_STATE.site.utility ? DS_STATE.site.utility.source : null } : null,
       incentive25yr: DS_STATE.incentive25yr || 0,
       incentives: (DS_STATE.incentives || []).filter(i => i.enabled).map(i => ({ id: i.id, name: i.name, type: i.type, value: i.value, valueType: i.valueType }))
     };
@@ -10655,6 +10775,12 @@ async function processBillFile(file) {
     // Auto-fill rate (keep 4 decimals of precision — matches bill-analyzer approach)
     if (billData.ratePerKwh && billData.ratePerKwh > 0.04 && billData.ratePerKwh < 0.60) {
       document.getElementById('ds-rate').value = billData.ratePerKwh.toFixed(4);
+      billData.rateFromBill = true;
+      DS_STATE.rateInfo = { kind: 'bill', value: billData.ratePerKwh, label: 'Read from the uploaded bill' };
+    } else {
+      // Rate did not parse from the bill — fall back to this utility's tariff
+      billData.ratePerKwh = null;
+      if (DS_STATE.rateInfo && DS_STATE.rateInfo.kind === 'bill') DS_STATE.rateInfo = null;
     }
 
     // ── Auto-load the project address extracted from the bill ──
@@ -10679,38 +10805,12 @@ async function processBillFile(file) {
       }
     }
 
-    // ── Cross-validate / fallback against NREL residential rate for the location ──
+    // The bill's rate is cross-checked against this utility's current tariff
+    // in the "$/kWh source" line under Financial Inputs once the location
+    // lookup finishes (renderRateSource). The old check against NREL's 2012
+    // regional figure was removed — it flagged every modern bill as "high".
     let validation = '';
-    let nrelRate = null;
-    try {
-      // NREL/NLR no longer accepts 'address' — use the project coordinates
-      // (set by loadProjectAddress above, or by an address entered earlier).
-      if (!DS_STATE.coords) throw new Error('no project coordinates yet');
-      const params = new URLSearchParams({
-        api_key: DS_CONFIG.NREL_API_KEY,
-        lat: DS_STATE.coords.lat,
-        lon: DS_STATE.coords.lng
-      });
-      const r = await fetch(`https://developer.nlr.gov/api/utility_rates/v3.json?${params}`);
-      const d = await r.json();
-      nrelRate = d.outputs && d.outputs.residential;
-    } catch (e) {
-      console.warn('[DS] NREL rate lookup failed', e);
-    }
-
-    // If bill rate didn't parse cleanly, FALL BACK to NREL
-    if (!billData.ratePerKwh && nrelRate && nrelRate > 0.04 && nrelRate < 0.60) {
-      billData.ratePerKwh = +nrelRate.toFixed(4);
-      document.getElementById('ds-rate').value = billData.ratePerKwh.toFixed(4);
-      validation = `<div class="row" style="color:#1e40af"><span>ℹ Rate source</span><span><strong>NREL fallback</strong> $${nrelRate.toFixed(4)}/kWh</span></div>`;
-    } else if (billData.ratePerKwh && nrelRate) {
-      const diff = Math.abs(billData.ratePerKwh - nrelRate) / nrelRate;
-      if (diff > 0.30) {
-        validation = `<div class="row" style="color:#92400e"><span><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M10 3L2 17h16z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 8v4M10 14v1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Rate vs NREL</span><span><strong>$${billData.ratePerKwh.toFixed(4)}</strong> bill vs $${nrelRate.toFixed(4)} regional</span></div>`;
-      } else {
-        validation = `<div class="row"><span>✓ Validated vs NREL</span><span>within ${(diff*100).toFixed(0)}% of $${nrelRate.toFixed(4)} regional avg</span></div>`;
-      }
-    }
+    if (typeof applySiteDefaults === 'function') applySiteDefaults();
 
     // Rate breakdown rows (show supply + delivery + blended when we have them)
     let breakdownRows = '';
@@ -10785,6 +10885,9 @@ function setCustomerClass(cls, auto = false) {
     }
   }
   updateItcDisplay();
+  // Residential and commercial tariffs differ — re-pick the rate and incentives
+  if (typeof applySiteDefaults === 'function') applySiteDefaults();
+  if (typeof renderIncentives === 'function' && DS_STATE.incentives) renderIncentives();
 
   // Auto-switch to recommended panel for the customer class
   // (only if user hasn't manually picked a different panel)
@@ -11315,12 +11418,481 @@ function parseUtilityBill(text) {
 // ═════════════════════════════════════════════════════════════
 // INCENTIVE DETECTION ENGINE
 // ═════════════════════════════════════════════════════════════
-// Master incentive database — keyed by state, with utility-specific overrides.
-// Each entry: { id, name, type, desc, valueType, value, unit, enabled, condition? }
-//   type:      'srec' | 'rebate' | 'credit' | 'exemption' | 'netmeter'
-//   valueType: 'per_mwh_annual' | 'per_watt' | 'fixed' | 'pct_cost' | 'info'
-//   value:     numeric dollar/pct value (info = 0)
-//   condition: optional fn(ctx) → bool for utility-specific items
+// ═════════════════════════════════════════════════════════════
+// SITE CONTEXT — state, county and electric utility FROM THE MAP LOCATION
+// ═════════════════════════════════════════════════════════════
+// Every location-dependent number in this tool (rate, incentives, net
+// metering rule) hangs off DS_STATE.site. It is resolved from the project
+// coordinates using three independent public sources and cross-checked:
+//   1. U.S. Census Bureau TIGERweb → state + county      (FCC census API as backup)
+//   2. HIFLD / ORNL Electric Retail Service Territories → utility (ArcGIS)
+//   3. NREL/NLR utility_rates → utility name (cross-check only; its PRICES
+//      are 2012 data and are never used)
+// A utility read from an uploaded bill always wins over the map lookup.
+// Nothing here guesses: when a source fails or sources disagree, the card
+// says so and the user can pick the utility by hand.
+
+const SITE_SOURCES = {
+  tiger: 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer',
+  fcc:   'https://geo.fcc.gov/api/census/area',
+  hifld: 'https://services3.arcgis.com/OYP7N6mAJJCyH6hd/arcgis/rest/services/Electric_Retail_Service_Territories_HIFLD/FeatureServer/0/query'
+};
+
+// Canonical utility keys. `re` matches the names used by HIFLD, NLR and bills.
+const UTILITY_ALIASES = [
+  { key: 'PPL',       name: 'PPL Electric Utilities',            state: 'PA', re: /\bPPL\b/i },
+  { key: 'PECO',      name: 'PECO Energy',                       state: 'PA', re: /\bPECO\b/i },
+  { key: 'METED',     name: 'Met-Ed (FirstEnergy PA)',           state: 'PA', re: /METROPOLITAN EDISON|MET-?ED\b/i },
+  { key: 'PENELEC',   name: 'Penelec (FirstEnergy PA)',          state: 'PA', re: /PENNSYLVANIA ELECTRIC CO|PENELEC/i },
+  { key: 'PENNPOWER', name: 'Penn Power (FirstEnergy PA)',       state: 'PA', re: /PENNSYLVANIA POWER CO|PENN POWER/i },
+  { key: 'WESTPENN',  name: 'West Penn Power (FirstEnergy PA)',  state: 'PA', re: /WEST PENN/i },
+  { key: 'DUQUESNE',  name: 'Duquesne Light',                    state: 'PA', re: /DUQUESNE/i },
+  { key: 'UGI',       name: 'UGI Utilities (Electric)',          state: 'PA', re: /\bUGI\b/i },
+  { key: 'PIKE',      name: 'Pike County Light & Power',         state: 'PA', re: /PIKE COUNTY L/i },
+  { key: 'CITIZENS',  name: "Citizens' Electric of Lewisburg",   state: 'PA', re: /CITIZENS'? ?ELECTRIC/i },
+  { key: 'WELLSBORO', name: 'Wellsboro Electric',                state: 'PA', re: /WELLSBORO/i },
+  { key: 'PSEG',      name: 'PSE&G',                             state: 'NJ', re: /PUBLIC SERVICE ELEC|PSE ?& ?G\b/i },
+  { key: 'JCPL',      name: 'Jersey Central Power & Light',      state: 'NJ', re: /JERSEY CENTRAL|JCP ?& ?L/i },
+  { key: 'ACE',       name: 'Atlantic City Electric',            state: 'NJ', re: /ATLANTIC CITY ELEC/i },
+  { key: 'RECO',      name: 'Rockland Electric',                 state: 'NJ', re: /ROCKLAND ELECTRIC/i },
+  { key: 'CONED',     name: 'Con Edison',                        state: 'NY', re: /CONSOLIDATED EDISON|CON ?ED/i },
+  { key: 'NATGRID',   name: 'National Grid (Niagara Mohawk)',    state: 'NY', re: /NIAGARA MOHAWK|NATIONAL GRID/i },
+  { key: 'NYSEG',     name: 'NYSEG',                             state: 'NY', re: /NEW YORK STATE ELEC|NYSEG/i },
+  { key: 'RGE',       name: 'Rochester Gas & Electric',          state: 'NY', re: /ROCHESTER GAS/i },
+  { key: 'CENHUD',    name: 'Central Hudson',                    state: 'NY', re: /CENTRAL HUDSON/i },
+  { key: 'ORU',       name: 'Orange & Rockland',                 state: 'NY', re: /ORANGE (&|AND) ROCKLAND/i },
+  { key: 'PSEGLI',    name: 'PSEG Long Island (LIPA)',           state: 'NY', re: /LONG ISLAND POWER|LIPA|PSEG LONG ISLAND/i }
+];
+
+function canonicalUtility(rawName) {
+  if (!rawName) return null;
+  for (const u of UTILITY_ALIASES) if (u.re.test(rawName)) return u;
+  return null;
+}
+
+// "BOROUGH OF OLYPHANT - (PA)" → "Borough of Olyphant"
+function prettyUtilityName(raw) {
+  return String(raw || '').replace(/\s*-\s*\([A-Z]{2}\)\s*$/, '').toLowerCase()
+    .replace(/\b([a-z])/g, (m, c) => c.toUpperCase())
+    .replace(/\b(Of|And)\b/g, m => m.toLowerCase())
+    .replace(/\b(Ppl|Peco|Ugi|Pse|Nyseg|Co|Corp|Inc)\b/g, m => m.length <= 4 && !/^(Co|Corp|Inc)$/.test(m) ? m.toUpperCase() : m);
+}
+
+async function _siteFetchJson(url, ms) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms || 9000);
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+// Resolve state / county / utility for the current project coordinates.
+// Safe to call repeatedly; a newer call supersedes an older one.
+async function resolveSiteContext() {
+  if (!DS_STATE.coords) return null;
+  const { lat, lng } = DS_STATE.coords;
+  const token = (DS_STATE._siteToken = (DS_STATE._siteToken || 0) + 1);
+  const site = {
+    lat, lng, resolving: true, checkedAt: new Date().toISOString(),
+    state: null, stateName: null, county: null, stateSource: null,
+    utility: null,            // { key, name, type, source, known }
+    utilityCandidates: [],    // every utility whose mapped territory covers the point
+    notes: [], sources: {}
+  };
+  DS_STATE.site = site;
+  renderSiteCard();
+
+  const addrState = detectStateFromAddress(DS_STATE.address || '');
+
+  // State + county: Census Bureau TIGERweb first (fast); the FCC census API
+  // (slow, ~10 s) only if TIGERweb does not answer.
+  const tq = new URLSearchParams({
+    geometry: `${lng},${lat}`, geometryType: 'esriGeometryPoint', inSR: '4326',
+    spatialRel: 'esriSpatialRelIntersects', outFields: 'NAME,STUSAB', returnGeometry: 'false', f: 'json'
+  });
+  const tigerLayer = (id) => { tq.set('outFields', id === 0 ? 'NAME,STUSAB' : 'NAME'); return _siteFetchJson(`${SITE_SOURCES.tiger}/${id}/query?${tq}`, 8000)
+    .then(d => (d && d.features && d.features[0] && d.features[0].attributes) || null); };
+  const pFcc = Promise.all([tigerLayer(0), tigerLayer(1).catch(() => null)])
+    .then(([st, co]) => {
+      if (!st || !st.STUSAB) throw new Error('no state in TIGERweb answer');
+      return { state_code: st.STUSAB, state_name: st.NAME, county_name: co ? co.NAME : null, _src: 'U.S. Census Bureau' };
+    })
+    .catch(e => {
+      console.warn('[SITE] Census TIGERweb lookup failed, trying FCC', e);
+      return _siteFetchJson(`${SITE_SOURCES.fcc}?lat=${lat}&lon=${lng}&censusYear=2020&format=json`, 15000)
+        .then(d => { const r = d && d.results && d.results[0]; return r ? Object.assign(r, { _src: 'FCC census block' }) : null; })
+        .catch(e2 => { console.warn('[SITE] FCC lookup failed', e2); return null; });
+    });
+
+  const q = new URLSearchParams({
+    geometry: `${lng},${lat}`, geometryType: 'esriGeometryPoint', inSR: '4326',
+    spatialRel: 'esriSpatialRelIntersects', outFields: 'NAME,TYPE,STATE', returnGeometry: 'false', f: 'json'
+  });
+  const pHifld = _siteFetchJson(`${SITE_SOURCES.hifld}?${q}`)
+    .then(d => (d && Array.isArray(d.features)) ? d.features.map(f => f.attributes) : null)
+    .catch(e => { console.warn('[SITE] utility territory lookup failed', e); return null; });
+
+  const nlrParams = new URLSearchParams({ api_key: DS_CONFIG.NREL_API_KEY, lat, lon: lng });
+  const pNlr = _siteFetchJson(`https://developer.nlr.gov/api/utility_rates/v3.json?${nlrParams}`)
+    .then(d => (d && d.outputs && d.outputs.utility_name && d.outputs.utility_name !== 'no data') ? d.outputs.utility_name : null)
+    .catch(e => { console.warn('[SITE] NLR utility cross-check failed', e); return null; });
+
+  const [fcc, hifld, nlrName] = await Promise.all([pFcc, pHifld, pNlr]);
+  if (token !== DS_STATE._siteToken) return null;   // a newer address superseded this lookup
+
+  // ── State + county ──
+  if (fcc && fcc.state_code) {
+    site.state = fcc.state_code; site.stateName = fcc.state_name; site.county = fcc.county_name;
+    site.stateSource = fcc._src || 'census'; site.sources.state = 'census';
+    if (addrState && addrState !== fcc.state_code) {
+      site.notes.push(`The address text says ${addrState} but the map location is in ${fcc.state_code}. Using the map location.`);
+    }
+  } else if (addrState) {
+    site.state = addrState; site.stateSource = 'address text'; site.sources.state = 'address';
+    site.notes.push('State taken from the address text (the census lookup did not answer). County unknown.');
+  } else {
+    site.notes.push('Could not determine the state for this location. No state incentives are applied.');
+  }
+
+  // ── Utility ──
+  const cands = [];
+  (hifld || []).forEach(a => {
+    if (!a || !a.NAME) return;
+    const c = canonicalUtility(a.NAME);
+    cands.push({ raw: a.NAME, key: c ? c.key : null, name: c ? c.name : prettyUtilityName(a.NAME), type: a.TYPE || '', known: !!c, source: 'territory map' });
+  });
+  const nlrCanon = canonicalUtility(nlrName);
+  // Same utility under two spellings ("BOROUGH OF OLYPHANT - (PA)" vs "Olyphant Pa (Borough of)")
+  const _tok = (n) => String(n || '').toLowerCase().replace(/\([a-z]{2}\)|\b(pa|nj|ny|borough|city|town|village|of|the|co|corp|inc|company|electric|elec|dept|department|light|power|utilities|utility|and)\b|[^a-z ]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
+  const nlrTok = _tok(nlrName);
+  const nlrMatch = nlrName && cands.find(c => (nlrCanon && c.key === nlrCanon.key) || c.raw.toLowerCase() === nlrName.toLowerCase() || (nlrTok && _tok(c.raw) === nlrTok));
+  if (nlrMatch) nlrMatch.alsoNlr = true;
+  if (nlrName && !nlrMatch) {
+    cands.push({ raw: nlrName, key: nlrCanon ? nlrCanon.key : null, name: nlrCanon ? nlrCanon.name : prettyUtilityName(nlrName), type: '', known: !!nlrCanon, source: 'NREL territory data' });
+  }
+  site.utilityCandidates = cands;
+  site.sources.utilityMap = hifld ? 'ok' : 'failed';
+  site.sources.utilityNlr = nlrName ? 'ok' : 'none';
+
+  const billCanon = canonicalUtility(DS_STATE.billData && DS_STATE.billData.utility);
+  const manual = DS_STATE._utilityManual;   // set when the user picks from the list
+  if (manual && cands.some(c => c.raw === manual)) {
+    site.utility = Object.assign({}, cands.find(c => c.raw === manual), { source: 'you selected' });
+  } else if (billCanon) {
+    site.utility = { raw: DS_STATE.billData.utility, key: billCanon.key, name: billCanon.name, type: 'INVESTOR OWNED', known: true, source: 'uploaded bill' };
+    if (cands.length && !cands.some(c => c.key === billCanon.key)) {
+      site.notes.push(`The bill is from ${billCanon.name}, but the territory map shows ${cands.map(c => c.name).join(' / ')} at this location. Using the bill.`);
+    }
+  } else if (cands.length === 1) {
+    site.utility = cands[0];
+  } else if (cands.length > 1) {
+    // Several territories overlap here (common around borough-owned systems).
+    // Prefer the one NREL's independent data also names; otherwise the investor-owned one.
+    const agree = cands.find(c => c.alsoNlr && c.source === 'territory map');
+    site.utility = agree || cands.find(c => /INVESTOR/i.test(c.type)) || cands[0];
+    site.notes.push(`${cands.length} utility territories overlap at this location (${cands.map(c => c.name).join(', ')}). Confirm the utility on the customer's bill.`);
+  } else {
+    site.notes.push('No electric utility could be identified from the map location. Upload a bill or enter the rate by hand.');
+  }
+  if (site.utility && site.utility.alsoNlr && site.utility.source === 'territory map') {
+    site.utility.confirmed = true;   // two independent sources agree
+  }
+  const _publicPower = site.utility && !site.utility.key && (
+    /MUNICIPAL|COOPERATIVE|POLITICAL|STATE|FEDERAL/i.test(site.utility.type || '') ||
+    /\b(BOROUGH|CITY|TOWN|VILLAGE|MUNICIPAL|COOP|CO-OP|COOPERATIVE|RURAL ELECTRIC|PUBLIC UTILITY|PUBLIC POWER)\b/i.test(site.utility.raw || ''));
+  if (_publicPower) {
+    site.notes.push(`${site.utility.name} appears to be a borough-owned or co-op utility. Borough-owned and co-op systems set their own rates and solar buy-back rules — state net-metering rules for investor-owned utilities may not apply. Confirm with the utility.`);
+  }
+
+  site.resolving = false;
+  DS_STATE.site = site;
+  applySiteDefaults();
+  renderSiteCard();
+  if (typeof renderIncentives === 'function') renderIncentives();
+  return site;
+}
+
+function onSiteUtilityPick(raw) {
+  DS_STATE._utilityManual = raw || null;
+  const site = DS_STATE.site;
+  if (!site) return;
+  const c = site.utilityCandidates.find(x => x.raw === raw);
+  if (c) site.utility = Object.assign({}, c, { source: 'you selected' });
+  applySiteDefaults();
+  renderSiteCard();
+  if (typeof renderIncentives === 'function') renderIncentives();
+}
+
+// ═════════════════════════════════════════════════════════════
+// RATE DATA — every number carries its source and the date it stops being valid
+// ═════════════════════════════════════════════════════════════
+// HOW TO UPDATE: PA default-supply prices (Price to Compare) change every
+// June 1 and December 1. Update UTILITY_RATE_DB (values + effective +
+// validThrough + source) and RATE_DATA_REVIEWED. When today's date passes an
+// entry's validThrough, the tool keeps working but shows a "rates on file
+// are out of date" warning instead of silently using stale numbers.
+const RATE_DATA_REVIEWED = '2026-12-27';
+
+// Per-utility volumetric rates in $/kWh.
+//   supply  = Price to Compare (generation + transmission) — also what PA pays
+//             for ANNUAL excess generation at the net-metering true-up
+//   allIn   = supply + per-kWh delivery = what a self-used / net-metered kWh is worth
+//   fixed   = monthly customer charge (solar does NOT offset this)
+// Reviewed 2026-12-27. Supply (Price to Compare) figures are from the PA PUC
+// Dec 1 2026 price-change releases and each utility's filed tariff. Delivery
+// figures: PPL and PECO from the current tariff; FirstEnergy totals backed out
+// of published 1,000 kWh bills; Duquesne, UGI, Pike, Citizens', Wellsboro from
+// the PUC Rate Comparison Report (rates as of Jan 31 2026) — flagged below.
+// Commercial: small-commercial delivery is almost all demand ($/kW) and fixed
+// charges, which solar kWh do not offset, so the commercial value of a kWh is
+// the supply price plus the small per-kWh riders only.
+const _PUC_DEC2026 = 'https://www.puc.pa.gov/press-release/2026/consumer-reminder-december-1-electric-price-changes-puc-urges-customers-to-review-bills-and-assistance-options';
+const UTILITY_RATE_DB = {
+  PPL: {
+    effective: '2026-12-01', validThrough: '2027-05-31', source: 'PPL Electric Tariff 202 (posted 12/1/2026) + PUC Dec 1 2026 release', url: 'https://www.pplelectric.com/choice',
+    res: { schedule: 'RS', supply: 0.14428, delivery: 0.06175, allIn: 0.2060, fixed: 15.00 },
+    com: { schedule: 'GS-1', supply: 0.12335, delivery: 0.0015, allIn: 0.1249, fixed: 27.22, note: 'GS-1 delivery is mostly a $/kW demand charge that solar does not offset — only supply plus small per-kWh riders are counted.' }
+  },
+  PECO: {
+    effective: '2026-12-01', validThrough: '2027-05-31', source: 'PECO Rate R tariff (eff. 7/1/2026) + PECO Price to Compare table (11/13/2026)', url: 'https://www.peco.com/my-account/my-dashboard/rates-pricing',
+    res: { schedule: 'R', supply: 0.12965, delivery: 0.10236, allIn: 0.2320, fixed: 11.29 },
+    com: { schedule: 'GS', supply: 0.11693, delivery: 0.0006, allIn: 0.1175, note: 'Generation price from PECO\'s 10/16/2026 filing; transmission for GS could not be confirmed and is left out (conservative). GS delivery is mostly demand and fixed charges.' }
+  },
+  METED: {
+    effective: '2026-12-01', validThrough: '2027-05-31', source: 'FirstEnergy PA tariff Supp. 41 (eff. 12/1/2026)', url: 'https://www.puc.pa.gov/pcdocs/1954190.pdf',
+    res: { schedule: 'RS', supply: 0.14422, delivery: 0.0736, allIn: 0.2179, fixed: 11.25, note: 'Supply is from the filed tariff. Delivery (base + riders) is backed out of a published 1,000 kWh bill, so the total is approximate (±0.5¢).' },
+    com: { schedule: 'GS-Small', supply: 0.13882, allIn: 0.1388, note: 'Supply price only — per-kWh delivery for GS-Small is not on file (conservative).' }
+  },
+  PENELEC: {
+    effective: '2026-12-01', validThrough: '2027-05-31', source: 'FirstEnergy PA tariff Supp. 41 (eff. 12/1/2026)', url: 'https://www.puc.pa.gov/pcdocs/1954190.pdf',
+    res: { schedule: 'RS', supply: 0.13564, delivery: 0.0954, allIn: 0.2311, fixed: 11.25, note: 'Supply is from the filed tariff. Delivery (base + riders) is backed out of a published 1,000 kWh bill, so the total is approximate (±0.5¢).' },
+    com: { schedule: 'GS-Small', supply: 0.13140, allIn: 0.1314, note: 'Supply price only — per-kWh delivery for GS-Small is not on file (conservative).' }
+  },
+  PENNPOWER: {
+    effective: '2026-12-01', validThrough: '2027-05-31', source: 'FirstEnergy PA tariff Supp. 41 (eff. 12/1/2026)', url: 'https://www.puc.pa.gov/pcdocs/1954190.pdf',
+    res: { schedule: 'RS', supply: 0.13893, delivery: 0.0723, allIn: 0.2112, fixed: 11.00, note: 'Supply is from the filed tariff. Delivery (base + riders) is backed out of a published 1,000 kWh bill, so the total is approximate (±0.5¢).' },
+    com: { schedule: 'GS', supply: 0.18350, allIn: 0.1835, note: 'Supply price only — per-kWh delivery for GS is not on file (conservative).' }
+  },
+  WESTPENN: {
+    effective: '2026-12-01', validThrough: '2027-05-31', source: 'FirstEnergy PA tariff Supp. 41 (eff. 12/1/2026)', url: 'https://www.puc.pa.gov/pcdocs/1954190.pdf',
+    res: { schedule: 'RS', supply: 0.12386, delivery: 0.0626, allIn: 0.1864, fixed: 9.00, note: 'Supply is from the filed tariff. Delivery (base + riders) is backed out of a published 1,000 kWh bill, so the total is approximate (±0.5¢).' },
+    com: { schedule: 'GS', supply: 0.11964, allIn: 0.1196, note: 'Supply price only — per-kWh delivery for GS is not on file (conservative).' }
+  },
+  DUQUESNE: {
+    effective: '2026-12-01', validThrough: '2027-05-31', source: 'PUC Dec 1 2026 release (supply) + PUC Rate Comparison Report 2026 (delivery as of 1/31/2026)', url: _PUC_DEC2026,
+    res: { schedule: 'RS', supply: 0.1456, delivery: 0.1009, allIn: 0.2465, fixed: 13.00, note: 'Supply is current. The delivery part is from Jan 31 2026 and may have changed since — confirm on a bill.' }
+  },
+  UGI: {
+    effective: '2026-12-01', validThrough: '2027-05-31', source: 'UGI Electric Price to Compare page + PUC Rate Comparison Report 2026 (delivery as of 1/31/2026)', url: 'https://www.ugi.com/price-to-compare/ugi-electric/',
+    res: { schedule: 'R', supply: 0.1240, delivery: 0.0752, allIn: 0.1992, fixed: 10.75, note: 'Supply is current (12.401¢ from Jan 1 2027). The delivery part is from Jan 31 2026. UGI changed how excess generation is paid for solar customers in 2026 — check the tariff.' },
+    com: { schedule: 'GS', supply: 0.11885, allIn: 0.1189, note: 'Supply price only — per-kWh delivery is not on file (conservative).' }
+  },
+  PIKE: {
+    effective: '2026-12-01', validThrough: '2027-05-31', source: 'PUC Dec 1 2026 release (supply, marked "estimated") + PUC Rate Comparison Report 2026 (delivery as of 1/31/2026)', url: _PUC_DEC2026,
+    res: { schedule: 'Residential', supply: 0.1463, delivery: 0.1090, allIn: 0.2553, fixed: 9.55, note: 'The PUC lists this supply price as an estimate, and the delivery part is from Jan 31 2026 — confirm on a bill.' }
+  },
+  CITIZENS: {
+    effective: '2026-12-01', validThrough: '2027-05-31', source: 'PUC Dec 1 2026 release (supply) + PUC Rate Comparison Report 2026 (delivery as of 1/31/2026)', url: _PUC_DEC2026,
+    res: { schedule: 'Residential', supply: 0.14783, delivery: 0.0431, allIn: 0.1909, fixed: 15.00, note: 'A delivery rate increase was approved in Jan 2026, so the delivery part here is probably low — confirm on a bill.' }
+  },
+  WELLSBORO: {
+    effective: '2026-12-01', validThrough: '2027-05-31', source: 'PUC Dec 1 2026 release (supply) + PUC Rate Comparison Report 2026 (delivery as of 1/31/2026)', url: _PUC_DEC2026,
+    res: { schedule: 'Residential', supply: 0.13898, delivery: 0.0774, allIn: 0.2164, fixed: 15.00, note: 'A delivery rate increase was approved in Jan 2026, so the delivery part here is probably low — confirm on a bill.' }
+  }
+};
+
+
+// State average retail price, cents/kWh [residential, commercial].
+// Source: EIA Electric Power Monthly Table 5.6.A, data month October 2026
+// (preliminary), as republished by fedratecalc.com on 2026-12-24 — eia.gov
+// itself could not be reached to confirm. These are AVERAGE REVENUE per kWh
+// (fixed charges included), used ONLY when the utility is not in the table
+// above, and always labelled as a state average.
+const STATE_RATE_DB = {
+  asOf: 'October 2026', source: 'EIA Electric Power Monthly Table 5.6.A (via fedratecalc.com mirror)',
+  url: 'https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=epmt_5_6_a',
+  validThrough: '2027-06-30',
+  rates: {"AL":[16.8,16.24],"AK":[28.54,23.61],"AZ":[15.46,11.66],"AR":[13.84,11.22],"CA":[32.78,27.6],"CO":[17.04,12.76],"CT":[25.26,19.91],"DE":[19.9,13.62],"DC":[26.66,24.28],"FL":[15.38,11.79],"GA":[15.11,11.26],"HI":[49.68,45.92],"ID":[13.25,9.55],"IL":[19.95,14.76],"IN":[18.14,13.73],"IA":[14.45,10.72],"KS":[15.45,11.42],"KY":[14.17,12.33],"LA":[13.5,11.72],"ME":[30.44,20.62],"MD":[22.2,16.71],"MA":[30.94,23.66],"MI":[22.84,15.97],"MN":[15.8,11.25],"MS":[15.34,13.96],"MO":[13.46,10.13],"MT":[15.12,13.59],"NE":[13.73,8.9],"NV":[13.77,9.05],"NH":[29.24,20.95],"NJ":[23.36,16.89],"NM":[16.15,10.94],"NY":[28.59,22.02],"NC":[16.77,11.37],"ND":[13.42,7.41],"OH":[19.77,12.95],"OK":[14.66,9.2],"OR":[16.37,10.11],"PA":[22.14,14.12],"RI":[34.22,24.64],"SC":[16.95,11.98],"SD":[15.75,11.48],"TN":[13.21,12.65],"TX":[16.17,9.2],"UT":[12.78,11.34],"VT":[25.77,22.02],"VA":[17.89,11.85],"WA":[15.04,12.3],"WV":[16.76,12.12],"WI":[18.94,13.06],"WY":[15.75,9.79]}
+};
+
+function _isPast(isoDate) {
+  if (!isoDate) return false;
+  return new Date().toISOString().slice(0, 10) > isoDate;
+}
+function _fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T12:00:00');
+  return isNaN(d) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// Look up the best verified rate for the resolved site + customer class.
+// Returns null when nothing verified is on file (the caller keeps the field
+// as-is and says so) — it never invents a number.
+function lookupSiteRate(site, cls) {
+  if (!site) return null;
+  const c = cls === 'commercial' ? 'com' : 'res';
+  const u = site.utility && site.utility.key && UTILITY_RATE_DB[site.utility.key];
+  if (u && u[c] && u[c].allIn) {
+    return {
+      value: u[c].allIn, supply: u[c].supply || null, fixed: u[c].fixed || null,
+      kind: 'utility', label: `${site.utility.name} ${cls} rate${u[c].schedule ? ' (' + u[c].schedule + ')' : ''}`,
+      effective: u.effective, validThrough: u.validThrough, source: u.source, url: u.url,
+      stale: _isPast(u.validThrough), note: u[c].note || u.note || ''
+    };
+  }
+  const s = site.state && STATE_RATE_DB.rates[site.state];
+  if (s) {
+    return {
+      value: +(s[c === 'com' ? 1 : 0] / 100).toFixed(4), supply: null, fixed: null,
+      kind: 'state', label: `${site.state} statewide average ${cls} price`,
+      effective: STATE_RATE_DB.asOf, validThrough: STATE_RATE_DB.validThrough, source: STATE_RATE_DB.source, url: STATE_RATE_DB.url,
+      stale: _isPast(STATE_RATE_DB.validThrough),
+      note: 'Statewide average, not this utility\'s tariff — includes fixed charges. Use the rate from the customer\'s bill for a firm number.'
+    };
+  }
+  return null;
+}
+
+// Decide which $/kWh the model should use and remember WHY (DS_STATE.rateInfo).
+// Priority: typed by the user  >  read from an uploaded bill  >  this utility's
+// verified tariff  >  statewide average  >  untouched default (flagged).
+function applySiteDefaults() {
+  const field = document.getElementById('ds-rate');
+  if (!field) return;
+  const site = DS_STATE.site;
+  const cls = DS_STATE.customerClass || 'residential';
+  const found = lookupSiteRate(site, cls);
+  DS_STATE.siteRate = found;   // kept even when not applied — used for cross-checks + excess pricing
+  const cur = DS_STATE.rateInfo || {};
+
+  if (cur.kind === 'manual') { renderRateSource(); return; }
+  if (DS_STATE.billData && DS_STATE.billData.rateFromBill && DS_STATE.billData.ratePerKwh) {
+    if (cur.kind !== 'bill') field.value = DS_STATE.billData.ratePerKwh.toFixed(4);
+    DS_STATE.rateInfo = { kind: 'bill', value: DS_STATE.billData.ratePerKwh, label: 'Read from the uploaded bill' };
+    renderRateSource(); return;
+  }
+  if (found) {
+    field.value = found.value.toFixed(4);
+    DS_STATE.rateInfo = found;
+  } else if (site && !site.resolving) {
+    DS_STATE.rateInfo = { kind: 'default', value: parseFloat(field.value), label: 'Default — no verified rate on file for this location' };
+  }
+  renderRateSource();
+}
+
+// Called when the user edits the $/kWh field by hand.
+function onRateManualEdit() {
+  const v = parseFloat(document.getElementById('ds-rate').value);
+  DS_STATE.rateInfo = { kind: 'manual', value: v, label: 'Entered by hand' };
+  renderRateSource();
+}
+function resetRateToSite() {
+  DS_STATE.rateInfo = null;
+  applySiteDefaults();
+  renderSiteCard();
+}
+
+// What an ANNUAL excess kWh (production beyond the year's usage) is worth.
+// PA: paid at the Price to Compare at true-up (52 Pa. Code §75.13). Where the
+// supply price is not on file we return null and the model says it could not
+// price the excess rather than assuming full retail.
+function siteExcessRate() {
+  const sr = DS_STATE.siteRate;
+  const st = DS_STATE.site && DS_STATE.site.state;
+  if (st === 'PA' && sr && sr.kind === 'utility' && sr.supply) return { rate: sr.supply, basis: 'Price to Compare (PA annual true-up)' };
+  return null;
+}
+
+function renderRateSource() {
+  const el = document.getElementById('ds-rate-src');
+  if (!el) return;
+  const ri = DS_STATE.rateInfo;
+  if (!ri) { el.innerHTML = ''; return; }
+  const sr = DS_STATE.siteRate;
+  let html = '';
+  const color = ri.kind === 'default' || ri.stale ? '#92400e' : '#475569';
+  html += `<div style="color:${color}"><strong>$/kWh source:</strong> ${ri.label}`;
+  if (ri.kind === 'utility' || ri.kind === 'state') {
+    html += ` · ${ri.kind === 'utility' ? 'effective ' + _fmtDate(ri.effective) : 'data ' + ri.effective}`;
+    if (ri.url) html += ` · <a href="${ri.url}" target="_blank" rel="noopener" style="color:#2D82BE">source</a>`;
+  }
+  html += '</div>';
+  if (ri.stale) html += `<div style="color:#92400e">⚠ The rate on file was valid through ${_fmtDate(ri.validThrough)}. It has likely changed — check the current tariff or use the customer's bill.</div>`;
+  if (ri.note) html += `<div style="color:#64748b">${ri.note}</div>`;
+  if ((ri.kind === 'manual' || ri.kind === 'bill') && sr) {
+    const diff = Math.abs(ri.value - sr.value) / sr.value;
+    const ok = diff <= 0.25;
+    html += `<div style="color:${ok ? '#059669' : '#92400e'}">${ok ? '✓' : '⚠'} ${sr.label} on file: $${sr.value.toFixed(4)}/kWh (${ok ? 'within' : 'differs by'} ${(diff * 100).toFixed(0)}%)`;
+    if (ri.kind === 'manual') html += ` · <a href="#" onclick="resetRateToSite();return false" style="color:#2D82BE">use it</a>`;
+    html += '</div>';
+  }
+  el.innerHTML = html;
+}
+
+// The "Location & utility" card under the project address.
+function renderSiteCard() {
+  const el = document.getElementById('ds-site-card');
+  if (!el) return;
+  const site = DS_STATE.site;
+  if (!site) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  if (site.resolving) { el.innerHTML = '<div style="color:#64748b">Looking up state, county and electric utility for this location…</div>'; return; }
+  const row = (k, v) => `<div style="display:flex;gap:.5rem;justify-content:space-between;align-items:baseline"><span style="color:#64748b;white-space:nowrap">${k}</span><span style="text-align:right;font-weight:700;color:#0B2545">${v}</span></div>`;
+  let html = '<div style="font-weight:800;color:#0B2545;margin-bottom:.25rem">Location &amp; utility <span style="font-weight:500;color:#94a3b8">— from the map location</span></div>';
+  html += row('Location', site.state ? `${site.county ? site.county + ', ' : ''}${site.state}` : '<span style="color:#92400e">state not determined</span>');
+  if (site.utility) {
+    const u = site.utility;
+    let v;
+    if (site.utilityCandidates.length > 1 && u.source !== 'uploaded bill') {
+      v = `<select onchange="onSiteUtilityPick(this.value)" style="max-width:13rem;font-size:.72rem;padding:.15rem .25rem">` +
+        site.utilityCandidates.map(c => `<option value="${String(c.raw).replace(/"/g, '&quot;')}"${c.raw === u.raw ? ' selected' : ''}>${c.name}</option>`).join('') + `</select>`;
+    } else {
+      v = u.name;
+    }
+    html += row('Electric utility', v);
+    html += row('Identified by', u.source + (u.confirmed ? ' ✓ confirmed by a second source' : ''));
+    if (!u.known) html += `<div style="color:#92400e">No verified tariff on file for ${u.name} — the statewide average is used unless a bill is uploaded.</div>`;
+  } else {
+    html += row('Electric utility', '<span style="color:#92400e">not identified</span>');
+  }
+  site.notes.forEach(n => { html += `<div style="color:#92400e;margin-top:.2rem">⚠ ${n}</div>`; });
+  html += `<div style="color:#94a3b8;margin-top:.25rem">Rate &amp; incentive data last reviewed ${_fmtDate(RATE_DATA_REVIEWED)}.</div>`;
+  el.innerHTML = html;
+}
+
+// Master incentive database — keyed by state. Reviewed 2026-12-27 against
+// primary sources (state code, BPU order, NYS Tax, market postings); each
+// entry's desc carries the figure's date. Anything that could not be
+// confirmed from a current source is OFF by default and says so.
+// Each entry: { id, name, type, desc, valueType, value, unit, enabled, condition?, years?, noDegrade? }
+//   type:      'srec' | 'rebate' | 'credit' | 'exemption' | 'netmeter' | 'charge'
+//   valueType: 'per_mwh_annual' | 'per_watt' | 'fixed' | 'pct_cost' | 'pct_cost_cap'
+//              | 'per_kw_month_cost' | 'info'
+//   years:     how long an ongoing item runs (default 25)
+//   condition: optional fn(ctx) → bool; ctx = { state, county, utility, utilityKey, address, cls, mount, kw }
+
+const INCENTIVE_DATA_REVIEWED = '2026-12-27';
+
+// NY Customer Benefit Contribution, $ per kW-DC per month (net-metered solar).
+// 2026 statements: National Grid, PSEG-LI/LIPA, NYSEG. The other four are the
+// 2025 figures (2026 statements could not be opened) and are flagged in the UI.
+const NY_CBC = {
+  NATGRID: { res: 0.97, com: 1.38, year: 2026 },
+  PSEGLI:  { res: 1.13, com: 1.19, year: 2026 },
+  NYSEG:   { res: 1.19, com: null, year: 2026 },
+  CONED:   { res: 1.84, com: null, year: 2025 },
+  CENHUD:  { res: 1.72, com: null, year: 2025 },
+  ORU:     { res: 1.46, com: null, year: 2025 },
+  RGE:     { res: 1.27, com: null, year: 2025 }
+};
+function _nyCbc(ctx) {
+  const e = NY_CBC[ctx.utilityKey];
+  if (!e) return null;
+  const v = ctx.cls === 'commercial' ? e.com : e.res;
+  return v ? { v, year: e.year } : null;
+}
 
 const INCENTIVE_DB = {
   PA: [
@@ -11328,17 +11900,17 @@ const INCENTIVE_DB = {
       id: 'pa-srec',
       name: 'PA Solar Renewable Energy Credits (SRECs)',
       type: 'srec',
-      desc: 'Earn 1 SREC per MWh (1,000 kWh) produced. Sell on PJM-GATS market via SRECTrade or Flett Exchange. 3-year shelf life per vintage. PA AEPS 0.5% solar carve-out.',
+      desc: 'Earn 1 SREC per MWh (1,000 kWh) produced, sold on PJM-GATS through a broker. Market price, not a contract: Dec 2026 quotes were $22.00 (Flett Exchange settlement, 12/26/2026) to $24.80 (SRECTrade bid, 12/23/2026); the low end is used. Prices can fall — edit the $/MWh to test.',
       valueType: 'per_mwh_annual',
-      value: 28,        // 2026 avg $22–35, midpoint ~$28
+      value: 22,
       unit: '$/MWh',
       enabled: true
     },
     {
       id: 'pa-net-metering',
-      name: 'PA Net Metering (1:1 Retail Rate)',
+      name: 'PA Net Metering (full retail credit)',
       type: 'netmeter',
-      desc: 'All PA investor-owned utilities credit excess generation at the full retail rate. Credits roll over monthly. Annual true-up at the lower Price-to-Compare rate. Systems ≤ 50 kW.',
+      desc: 'PUC-regulated utilities credit monthly excess at the full retail rate and carry it forward; any excess left at year end is paid at the lower Price to Compare (52 Pa. Code §75.13). Caps: 50 kW residential, 3 MW other. 2026 note: UGI and PPL changed how excess generation is paid for some rate classes — check the current tariff before sizing above 100% of usage.',
       valueType: 'info',
       value: 0,
       unit: '',
@@ -11348,116 +11920,190 @@ const INCENTIVE_DB = {
       id: 'pa-sales-tax',
       name: 'PA Sales Tax on Solar Equipment',
       type: 'exemption',
-      desc: 'Pennsylvania charges 6% sales tax on solar equipment — there is NO sales tax exemption for solar in PA. This is factored as a cost, not a savings.',
+      desc: 'Pennsylvania charges 6% sales tax on solar equipment — there is NO sales tax exemption for solar in PA (PA Dept. of Revenue bulletin 2010-01). This is a cost, not a savings. No statewide solar rebate or state tax credit was found.',
       valueType: 'info',
       value: 0,
       unit: '',
-      enabled: false,   // info-only, not a benefit
+      enabled: false,
       isNote: true
     },
     {
       id: 'philly-solar-rebate',
-      name: 'Philadelphia Solar Rebate',
+      name: 'Philadelphia Solar Rebate — status NOT confirmed',
       type: 'rebate',
-      desc: 'One-time rebate of $0.20/watt through the Philadelphia Energy Authority. Must have PECO interconnection approval (Permission to Operate).',
+      desc: 'Philadelphia Energy Authority rebate ($0.20/W residential, $0.10/W commercial, per the 2020 program terms). The city page no longer lists it and it is reported closed with a waitlist. OFF by default — turn on only after confirming funding with SolarRebate@philaenergy.org.',
       valueType: 'per_watt',
-      value: 0.20,
+      value: (ctx) => ctx.cls === 'commercial' ? 0.10 : 0.20,
       unit: '$/W',
-      enabled: true,
-      condition: (ctx) => ctx.utility === 'PECO Energy' && /philadelphia|phila/i.test(ctx.address)
+      enabled: false,
+      condition: (ctx) => /philadelphia/i.test(ctx.county || '') || (!ctx.county && /philadelphia|phila\b/i.test(ctx.address))
     }
   ],
   NJ: [
     {
-      id: 'nj-srec-ii',
-      name: 'NJ SREC-II (Successor Program)',
+      id: 'nj-adi-res',
+      name: 'NJ SuSI ADI incentive (SREC-II) — residential',
       type: 'srec',
-      desc: 'Fixed-price SREC-II at $85.90/MWh for 15 years. Registered through NJ Clean Energy Program. Significantly higher than PA SRECs.',
-      valueType: 'per_mwh_annual',
-      value: 85.90,
-      unit: '$/MWh',
-      enabled: true
+      desc: 'Fixed $77/MWh for 15 years for net-metered residential systems registered on or after 7/27/2026 (NJ BPU order, 5/21/2026). Requires an open capacity block — confirm the residential block is still open before quoting.',
+      valueType: 'per_mwh_annual', value: 77, unit: '$/MWh', years: 15, enabled: true,
+      condition: (ctx) => ctx.cls !== 'commercial'
+    },
+    {
+      id: 'nj-adi-com-roof',
+      name: 'NJ SuSI ADI incentive (SREC-II) — non-residential rooftop/canopy',
+      type: 'srec',
+      desc: 'Fixed for 15 years (NJ BPU order, 5/21/2026): $110/MWh for net-metered non-residential rooftop, carport or canopy under 1 MW; $100/MWh from 1 to 5 MW. Confirm block availability.',
+      valueType: 'per_mwh_annual', value: (ctx) => ctx.kw >= 1000 ? 100 : 110, unit: '$/MWh', years: 15, enabled: true,
+      condition: (ctx) => ctx.cls === 'commercial' && ctx.mount !== 'ground'
+    },
+    {
+      id: 'nj-adi-com-ground',
+      name: 'NJ SuSI ADI incentive (SREC-II) — non-residential ground mount',
+      type: 'srec',
+      desc: 'Fixed for 15 years (NJ BPU order, 5/21/2026): $90/MWh for net-metered non-residential ground mount under 1 MW; $85/MWh from 1 to 5 MW. Confirm block availability.',
+      valueType: 'per_mwh_annual', value: (ctx) => ctx.kw >= 1000 ? 85 : 90, unit: '$/MWh', years: 15, enabled: true,
+      condition: (ctx) => ctx.cls === 'commercial' && ctx.mount === 'ground'
     },
     {
       id: 'nj-sales-tax-exempt',
       name: 'NJ Solar Sales Tax Exemption',
       type: 'exemption',
-      desc: 'Solar energy systems are fully exempt from NJ sales tax (6.625% savings on equipment cost).',
-      valueType: 'pct_cost',
-      value: 6.625,
-      unit: '% of cost',
-      enabled: true
+      desc: 'Solar energy devices are exempt from NJ sales tax (N.J.S.A. 54:32B-8.33; buyer gives Form ST-4). The $/W price in this tool is assumed to be quoted without sales tax, so no extra dollar savings are added here.',
+      valueType: 'info', value: 0, unit: '', enabled: true
     },
     {
       id: 'nj-property-tax-exempt',
       name: 'NJ Property Tax Exemption',
       type: 'exemption',
-      desc: 'Solar installations are exempt from property tax increases in New Jersey. Your assessment won\'t rise due to the added value of solar.',
-      valueType: 'info',
-      value: 0,
-      unit: '',
-      enabled: true
+      desc: 'Certified renewable energy systems are exempt from added property tax assessment (N.J.S.A. 54:4-3.113a); requires a certification filed with the local assessor.',
+      valueType: 'info', value: 0, unit: '', enabled: true
     },
     {
       id: 'nj-net-metering',
       name: 'NJ Net Metering',
       type: 'netmeter',
-      desc: 'NJ offers 1:1 retail-rate net metering for systems up to 100% of annual consumption.',
-      valueType: 'info',
-      value: 0,
-      unit: '',
-      enabled: true
+      desc: 'Full retail-rate net metering for systems sized up to 100% of annual usage. The BPU is studying a net-billing successor (Docket QO24090723) — not adopted as of this review.',
+      valueType: 'info', value: 0, unit: '', enabled: true
     }
   ],
   NY: [
     {
-      id: 'ny-vder',
-      name: 'NY Value of DER (VDER) Credits',
-      type: 'srec',
-      desc: 'NY uses Value of Distributed Energy Resources (VDER) instead of traditional SRECs. Value varies by utility and location.',
-      valueType: 'per_mwh_annual',
-      value: 30,
-      unit: '$/MWh',
-      enabled: true
+      id: 'ny-state-credit',
+      name: 'NY Solar Energy System Equipment Credit',
+      type: 'credit',
+      desc: 'State income tax credit of 25% of system cost, capped at $5,000, for a homeowner\'s principal residence. Non-refundable; unused credit carries forward 5 years (NYS Tax, page updated 10/28/2026).',
+      valueType: 'pct_cost_cap', value: 25, cap: 5000, unit: '% of cost', enabled: true,
+      condition: (ctx) => ctx.cls !== 'commercial'
+    },
+    {
+      id: 'ny-sun-nonres-coned',
+      name: 'NY-Sun incentive — non-residential (Con Edison)',
+      type: 'rebate',
+      desc: '$0.45/W for non-residential projects up to 7.5 MW in Con Edison territory; block reported open in Nov 2026 (about 54 MW left). Confirm the current block with NYSERDA before quoting.',
+      valueType: 'per_watt', value: 0.45, unit: '$/W', enabled: true,
+      condition: (ctx) => ctx.cls === 'commercial' && ctx.utilityKey === 'CONED'
+    },
+    {
+      id: 'ny-sun-nonres-other',
+      name: 'NY-Sun incentive — non-residential (Upstate / Long Island) — NOT confirmed open',
+      type: 'rebate',
+      desc: 'New blocks were announced in Nov 2026: $0.40/W Upstate (up to 1 MW) and $0.25/W Long Island (up to 5 MW), due to open around 12/15/2026. Whether they opened could not be confirmed — OFF by default.',
+      valueType: 'per_watt', value: (ctx) => ctx.utilityKey === 'PSEGLI' ? 0.25 : 0.40, unit: '$/W', enabled: false,
+      condition: (ctx) => ctx.cls === 'commercial' && ctx.utilityKey !== 'CONED'
+    },
+    {
+      id: 'ny-sun-res-note',
+      name: 'NY-Sun residential incentive — largely closed',
+      type: 'rebate',
+      desc: 'NYSERDA is adding no new market-rate residential funding: closed in Con Edison and Long Island; a final Upstate block remains only for Central Hudson and Orange & Rockland (amount not confirmed). Income-qualified blocks ($0.40–$0.60/W) take applications from about 1/19/2027. No dollar value is applied.',
+      valueType: 'info', value: 0, unit: '', enabled: false, isNote: true,
+      condition: (ctx) => ctx.cls !== 'commercial'
+    },
+    {
+      id: 'ny-cbc',
+      name: 'NY Customer Benefit Contribution (monthly charge)',
+      type: 'charge',
+      desc: 'Net-metered systems installed after 1/1/2022 pay a monthly charge per kW of solar. This is a COST and is subtracted from savings every year.',
+      valueType: 'per_kw_month_cost', value: (ctx) => { const c = _nyCbc(ctx); return c ? c.v : 0; }, unit: '$/kW-month', enabled: true, noDegrade: true,
+      descExtra: (ctx) => { const c = _nyCbc(ctx); return c ? ` Rate used: $${c.v.toFixed(2)}/kW-month (${c.year} statement${c.year < 2026 ? ' — 2026 figure not confirmed' : ''}).` : ' The rate for this utility is not on file — no charge is applied; add it from the utility\'s CBC statement.'; }
     },
     {
       id: 'ny-net-metering',
-      name: 'NY Net Metering',
+      name: 'NY Net Metering (Phase One)',
       type: 'netmeter',
-      desc: 'NY offers net metering for residential systems up to 25 kW and commercial up to 2 MW.',
-      valueType: 'info',
-      value: 0,
-      unit: '',
-      enabled: true
+      desc: 'Residential and small-commercial systems earn full retail kWh credits. There is no SREC-style payment for net-metered customers. Large, demand-metered and community projects are paid under the Value Stack instead, which this tool does not model.',
+      valueType: 'info', value: 0, unit: '', enabled: true
+    },
+    {
+      id: 'ny-tax-exemptions',
+      name: 'NY Sales & Property Tax Exemptions',
+      type: 'exemption',
+      desc: 'State sales tax exemption for residential and commercial solar (Tax Law §1115(ee), (ii)); local sales tax is exempt only where the county or city opted in. 15-year real property tax exemption (RPTL 487) unless the locality or school district opted out. No extra dollar savings are added here.',
+      valueType: 'info', value: 0, unit: '', enabled: true
     }
   ]
 };
 
-// Detect state from address string
+const STATE_NAMES_TO_CODE = { 'pennsylvania': 'PA', 'new jersey': 'NJ', 'new york': 'NY' };
+
+// Detect state from address string (fallback only — the map location wins)
 function detectStateFromAddress(addr) {
   if (!addr) return null;
   const m = addr.match(/\b([A-Z]{2})\s*\d{5}/);
   if (m) return m[1];
-  // Fallback: common state names
-  if (/Pennsylvania/i.test(addr)) return 'PA';
-  if (/New Jersey/i.test(addr)) return 'NJ';
-  if (/New York/i.test(addr)) return 'NY';
+  const lower = addr.toLowerCase();
+  for (const n in STATE_NAMES_TO_CODE) if (lower.includes(n)) return STATE_NAMES_TO_CODE[n];
   return null;
+}
+
+// The state used for incentives: map location first, then address text.
+// Before any address is entered we show Pennsylvania (home market).
+function currentProjectState() {
+  const site = DS_STATE.site;
+  if (site && !site.resolving && site.state) return site.state;
+  const fromAddr = detectStateFromAddress(DS_STATE.address || '');
+  if (fromAddr) return fromAddr;
+  return DS_STATE.address ? null : 'PA';
+}
+
+function incentiveContext() {
+  const site = DS_STATE.site || {};
+  const billCanon = canonicalUtility(DS_STATE.billData && DS_STATE.billData.utility);
+  const u = site.utility || null;
+  return {
+    state: currentProjectState(),
+    county: site.county || '',
+    utility: (u && u.name) || (billCanon && billCanon.name) || '',
+    utilityKey: (u && u.key) || (billCanon && billCanon.key) || null,
+    address: DS_STATE.address || '',
+    cls: DS_STATE.customerClass || 'residential',
+    mount: DS_STATE.mountMode || 'roof',
+    kw: (typeof getActiveSystemKw === 'function') ? getActiveSystemKw() : 0
+  };
 }
 
 // Get applicable incentives for the current project
 function getApplicableIncentives() {
-  const addr = DS_STATE.address || '';
-  const state = detectStateFromAddress(addr) || 'PA'; // default to PA (NEPA region)
-  const utilityName = (DS_STATE.billData && DS_STATE.billData.utility) || '';
-  const ctx = { state, utility: utilityName, address: addr };
-
-  const stateIncentives = INCENTIVE_DB[state] || INCENTIVE_DB['PA'];
-  // Filter by condition (if present)
-  return stateIncentives.filter(inc => {
-    if (inc.condition && !inc.condition(ctx)) return false;
-    return true;
-  }).map(inc => ({ ...inc })); // clone so we can mutate enabled independently
+  const ctx = incentiveContext();
+  const state = ctx.state;
+  if (!state || !INCENTIVE_DB[state]) {
+    // Never borrow another state's programs. Say plainly that nothing is on file.
+    return [{
+      id: 'no-state-data-' + (state || 'unknown'),
+      name: state ? `No state incentive data on file for ${state}` : 'State not determined for this address',
+      type: 'netmeter',
+      desc: state
+        ? `This tool carries verified state programs for PA, NJ and NY only. For ${state}, no SREC income, rebate or state credit is applied — only the federal rules above. Net-metering terms in ${state} may differ from full retail credit; verify with the utility before quoting savings.`
+        : 'The state could not be read from the map location or the address, so no state incentives are applied.',
+      valueType: 'info', value: 0, unit: '', enabled: false, isNote: true
+    }];
+  }
+  return INCENTIVE_DB[state].filter(inc => !(inc.condition && !inc.condition(ctx))).map(inc => {
+    const c = { ...inc };   // clone so we can mutate enabled / value independently
+    if (typeof c.value === 'function') c.value = c.value(ctx);
+    if (typeof c.descExtra === 'function') c.desc = c.desc + c.descExtra(ctx);
+    return c;
+  });
 }
 
 // Store active incentives in DS_STATE
@@ -11476,6 +12122,12 @@ function renderIncentives() {
       if (inc.id in DS_STATE._incentiveOverrides) {
         inc.enabled = DS_STATE._incentiveOverrides[inc.id];
       }
+    });
+  }
+
+  if (DS_STATE._incentivePriceOverrides) {
+    DS_STATE.incentives.forEach(inc => {
+      if (inc.valueType === 'per_mwh_annual' && inc.id in DS_STATE._incentivePriceOverrides) inc.value = DS_STATE._incentivePriceOverrides[inc.id];
     });
   }
 
@@ -11514,6 +12166,7 @@ function renderIncentives() {
 function formatTypeBadge(type) {
   switch(type) {
     case 'srec': return 'SREC';
+    case 'charge': return 'Charge';
     case 'rebate': return 'Rebate';
     case 'credit': return 'Tax Credit';
     case 'exemption': return 'Exemption';
@@ -11524,16 +12177,17 @@ function formatTypeBadge(type) {
 
 function getActiveSystemKw() {
   const count = activeCountForMode();
-  const wPerPanel = DS_STATE.panelCapacityW || 400;
+  // Same wattage Calculate uses (the selected module), not Google's 400 W placeholder
+  const wPerPanel = parseFloat(document.getElementById('ds-panel-w')?.value) || DS_STATE.panelCapacityW || 400;
   return (count * wPerPanel) / 1000;
 }
 
 function getAnnualProductionMwh() {
-  if (DS_STATE.results && DS_STATE.results.annualKwh) {
-    return DS_STATE.results.annualKwh / 1000;
-  }
-  // Estimate before calculate is run
   const kw = getActiveSystemKw();
+  // Once Calculate has run for this address, use the MODELED yield (PVWatts
+  // kWh per kW) so SREC income matches the production shown in the results.
+  if (DS_STATE._calcYieldKwhPerKw > 0) return (kw * DS_STATE._calcYieldKwhPerKw) / 1000;
+  // Estimate before Calculate is run
   return (kw * 1275) / 1000; // NEPA fallback: 1,275 kWh/kW
 }
 
@@ -11555,6 +12209,15 @@ function computeIncentiveValue(inc, sysKw, annualMwh) {
     }
     case 'fixed': {
       return { yr1: inc.value, display: '$' + inc.value.toLocaleString(), sublabel: 'one-time', ongoing: false };
+    }
+    case 'pct_cost_cap': {
+      const total = Math.round(Math.min(grossCost * inc.value / 100, inc.cap || Infinity));
+      return { yr1: total, display: '$' + total.toLocaleString(), sublabel: 'one-time', ongoing: false };
+    }
+    case 'per_kw_month_cost': {
+      // A recurring CHARGE (e.g. NY Customer Benefit Contribution) — negative.
+      const annual = -Math.round(sysKw * inc.value * 12);
+      return { yr1: annual, display: annual ? '−$' + Math.abs(annual).toLocaleString() : '', sublabel: '/year', ongoing: true };
     }
     default:
       return { yr1: 0, display: '', sublabel: '', ongoing: false };
@@ -11583,6 +12246,8 @@ function updateSrecPrice(idx, val) {
   const inc = DS_STATE.incentives[idx];
   if (!inc) return;
   inc.value = parseFloat(val) || 0;
+  if (!DS_STATE._incentivePriceOverrides) DS_STATE._incentivePriceOverrides = {};
+  DS_STATE._incentivePriceOverrides[inc.id] = inc.value;
   // Update displayed value
   const sysKw = getActiveSystemKw();
   const annualMwh = getAnnualProductionMwh();
@@ -11602,20 +12267,29 @@ function updateIncentiveTotals() {
   const sysKw = getActiveSystemKw();
   const annualMwh = getAnnualProductionMwh();
   let yr1 = 0, cumulative25 = 0;
+  // Ongoing items (SRECs, ADI payments, recurring charges) by year 1..25.
+  // Each runs only for its own term (inc.years, default 25) and follows
+  // production degradation (0.5%/yr) unless marked noDegrade.
+  const byYear = new Array(25).fill(0);
 
   DS_STATE.incentives.forEach(inc => {
     if (!inc.enabled) return;
     const v = computeIncentiveValue(inc, sysKw, annualMwh);
     yr1 += v.yr1;
     if (v.ongoing) {
-      // SRECs degrade with system (0.5%/yr) over 25 years
+      const term = Math.min(25, inc.years || 25);
       let sum = 0;
-      for (let y = 0; y < 25; y++) sum += v.yr1 * Math.pow(0.995, y);
+      for (let y = 0; y < term; y++) {
+        const amt = v.yr1 * (inc.noDegrade ? 1 : Math.pow(0.995, y));
+        byYear[y] += amt;
+        sum += amt;
+      }
       cumulative25 += Math.round(sum);
     } else {
       cumulative25 += v.yr1;
     }
   });
+  DS_STATE.incentiveOngoingByYear = byYear;
 
   if (yr1 > 0 || DS_STATE.incentives.some(i => i.enabled && i.valueType !== 'info')) {
     totalWrap.style.display = '';
@@ -11924,9 +12598,9 @@ async function exportProposal() {
 
   // --- Rate escalation scenarios: conservative (3%), baseline (current), aggressive (7%) ---
   const scenarios = [
-    { name: 'Conservative', esc: 0.03, color: '#64748B' },
+    { name: 'Conservative', esc: 0.02, color: '#64748B' },
     { name: 'Baseline',     esc: r.esc, color: '#2D82BE' },
-    { name: 'Aggressive',   esc: 0.07, color: '#dc2626' }
+    { name: 'Aggressive',   esc: 0.05, color: '#dc2626' }
   ];
   for (const s of scenarios) {
     let cum = 0;
@@ -12596,7 +13270,7 @@ async function exportProposal() {
 
   <!-- ========== UTILITY VS SOLAR COMPARISON ========== -->
   <h2>Utility vs. Solar Comparison</h2>
-  <p>The table below compares <strong>doing nothing (paying the utility)</strong> against <strong>installing this solar system</strong> over 25 years. Assumes current utility rate of <strong>$${r.rate.toFixed(4)}/kWh</strong> with ${(r.esc*100).toFixed(1)}% annual escalation (typical PPL / PECO territory).</p>
+  <p>The table below compares <strong>doing nothing (paying the utility)</strong> against <strong>installing this solar system</strong> over 25 years. Assumes current utility rate of <strong>$${r.rate.toFixed(4)}/kWh</strong> with ${(r.esc*100).toFixed(1)}% annual escalation${r.rateInfo && r.rateInfo.label ? ' — rate source: ' + r.rateInfo.label + (r.rateInfo.effective ? ' (' + r.rateInfo.effective + ')' : '') : ''}${r.site && r.site.utility ? '; utility: ' + r.site.utility : ''}.</p>
 
   <div class="grid-3">
     <div class="big-box" style="background:linear-gradient(135deg,#dc2626,#991b1b)"><strong>25-Year Utility Bills</strong><span>$${Math.round(totalUtilityBill25/1000)}k</span><span class="sub">without solar</span></div>
@@ -12605,13 +13279,13 @@ async function exportProposal() {
   </div>
 
   <h3>Rate Escalation Scenarios</h3>
-  <p style="font-size:.78rem;color:#64748B">Future utility rate increases are not guaranteed. The baseline scenario uses the rate escalation factor you selected. Conservative and aggressive bands bracket the historical range for Pennsylvania deregulated markets (3–7%/yr).</p>
+  <p style="font-size:.78rem;color:#64748B">Future utility rate increases are not guaranteed. The baseline scenario uses the rate escalation factor you selected. The conservative (2%/yr) and aggressive (5%/yr) bands bracket slower and faster growth than the long-run average.</p>
   <table>
     <thead><tr><th>Scenario</th><th class="num">25-Yr Utility Total</th><th class="num">Net Savings vs Solar</th></tr></thead>
     <tbody>${scenarioRows}</tbody>
   </table>
 
-  <div class="callout"><strong>Risk commentary:</strong> Pennsylvania's residential electricity rates rose an average of 4.1% per year from 2014–2024 (EIA data). Utility price-to-compare changes vary by season and supplier. Solar locks in your rate for 25+ years — a form of self-insurance against rising rates.</div>
+  <div class="callout"><strong>Risk commentary:</strong> ${(!r.site || !r.site.state || r.site.state === 'PA') ? "Pennsylvania's average residential electricity price rose about 2.9% per year from 2014 to 2024 and about 3.1% per year from 2005 to 2024 (EIA state data). Utility price-to-compare changes vary by season and supplier." : 'Electricity prices have risen over the long run, but the pace differs by state and utility and is not guaranteed.'} Solar locks in your rate for 25+ years — a form of self-insurance against rising rates.</div>
 
   <!-- ========== ENVIRONMENTAL IMPACT ========== -->
   <h2>Environmental Impact</h2>
@@ -16768,7 +17442,7 @@ function computeBOM() {
           ? mpuRes.recommendedNewService
           : Math.max(mpuRes.existing, 200);
         const triggerNote = mpuRes.solution === 'upgrade'
-          ? `NEC 705.12(B)(2) 120% rule · existing ${mpuRes.existing}A + ${mpuRes.pvBreakerAmps}A PV = ${mpuRes.totalLoad.toFixed(0)}A exceeds ${mpuRes.allowedFeed.toFixed(0)}A allowance`
+          ? `NEC 705.12(B)(2) 120% rule · existing ${mpuRes.existing}A + ${mpuRes.pvBreakerAmps}A PV = ${mpuRes.totalSupply.toFixed(0)}A exceeds ${mpuRes.allowedFeed.toFixed(0)}A allowance`
           : `Customer-elected upgrade for headroom (existing ${mpuRes.existing}A passes but headroom is tight or future EV/load growth expected)`;
         items.push({
           category: 'Service · Main Panel',
