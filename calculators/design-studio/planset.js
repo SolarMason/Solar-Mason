@@ -33,7 +33,7 @@
   const EMT = [['1/2"', 0.122], ['3/4"', 0.213], ['1"', 0.346], ['1-1/4"', 0.598], ['1-1/2"', 0.814], ['2"', 1.342], ['2-1/2"', 2.343], ['3"', 3.538], ['3-1/2"', 4.618], ['4"', 5.901]];
   const BUS_STD = [100, 125, 150, 200, 225, 400, 600, 800, 1000, 1200, 1600, 2000, 2500, 3000, 4000];
   // Enphase IQ8 continuous output current (A) and maximum DC input voltage — Enphase IQ8 data sheets in /datasheets/inverters.
-  const ENPHASE = { 'IQ8+': [1.21, 60], 'IQ8M': [1.35, 60], 'IQ8A': [1.45, 60], 'IQ8H': [1.58, 60], 'IQ8P': [1.98, 63], 'IQ8P-3P': [2.28, 63], 'IQ8H-3P': [1.83, 60] };
+  const ENPHASE = { 'IQ8+': [1.21, 60], 'IQ8M': [1.35, 60], 'IQ8A': [1.45, 60], 'IQ8H': [1.58, 60], 'IQ8P': [1.98, 65], 'IQ8P-3P': [2.28, 63], 'IQ8H-3P': [1.83, 60] };
 
   // Conductor that satisfies terminal rating, conditions of use and overcurrent protection.
   function pickConductor(I, ocpd, ccc, ambC, minSz) {
@@ -92,6 +92,7 @@
       project: { name: $v('ds-contact-name') || 'Customer', address: S.address || R.address || $v('ds-addr-input'), lat: S.coords && S.coords.lat, lng: S.coords && S.coords.lng,
                  utility: (S.site && S.site.utility && S.site.utility.name) || (site.utility && site.utility.name) || site.utilityName || '', county: site.county ? site.county + (site.state ? ', ' + site.state : '') : '', cls: S.customerClass || 'residential', date: (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date()) },
       lenDc: Math.max(5, parseFloat($v('ds-ps-len-array')) || 60), lenAc: Math.max(5, parseFloat($v('ds-ps-len-service')) || 30),
+      bat: (S.batterySelection && S.batterySizing && S.batterySizing.count > 0) ? { spec: S.batterySelection, count: S.batterySizing.count } : null,
       F: (typeof psFormValues === 'function' ? psFormValues() : {}), equip: Object.assign({}, S.psEquip || {}), parcel: S.psParcel ? S.psParcel.slice() : null
     };
   };
@@ -113,13 +114,23 @@
     const mkCircuit = (tag, from, to, I, o) => {
       const ocpd = o.ocpd || nextOcpd(1.25 * I), ccc = o.ccc || (o.ph3 ? 3 : 2), cond = pickConductor(I, ocpd, ccc, ambAc, o.minSz);
       const egc = egcFor(ocpd), nWires = (o.ph3 ? 3 : 2) + (o.neutral ? 1 : 0), L = o.len;
-      const c = { tag, from, to, I, I125: 1.25 * I, ocpd, ocpdType: o.ocpdType || 'breaker', volts: o.volts, ph3: !!o.ph3, dc: !!o.dc, len: L, neutral: !!o.neutral, kind: o.kind || '', note: o.note || '' };
+      const c = { tag, from, to, I, I125: 1.25 * I, ocpd, ocpdType: o.ocpdType || 'breaker', volts: o.volts, ph3: !!o.ph3, dc: !!o.dc, len: L, neutral: !!o.neutral, kind: o.kind || '', note: o.note || '', _o: o, _ocpd: ocpd, _ccc: ccc, _nW: nWires };
       if (cond) {
         c.cond = cond; c.egc = egc; c.wire = `${cond.sets > 1 ? cond.sets + ' sets of ' : ''}(${nWires}) ${cuName(cond.sz)} Cu ${o.insul || 'THWN-2'}`;
         c.conduit = o.free ? o.free : conduitFor([[cond.sz, nWires * (o.circuitsInConduit || 1)], [egc, 1]]);
         c.vd = vdrop(I, L, cond.r, o.volts, o.ph3);
       } else { c.wire = 'beyond table — engineer to size'; c.egc = egc; c.conduit = '—'; c.vd = NaN; E.notes.push(`Circuit ${tag}: current is beyond the sizing table; engineer to size.`); }
       return add(c);
+    };
+    // Step a circuit up one wire size (voltage drop). The ground grows in proportion (NEC 250.122(B)).
+    const upsize = (c) => {
+      if (!c.cond || c.cond.sets > 1) return false; const i = cuIdx(c.cond.sz), b = cuIdx(c.base || c.cond.sz); if (i < 0 || i >= CU.length - 1 || i - b >= 3) return false;
+      const o = c._o, cond = pickConductor(c.I, c._ocpd, c._ccc, ambAc, CU[i + 1].sz); if (!cond || cond.sets > 1) return false;
+      if (!c.base) { c.base = c.cond.sz; c.baseVd = c.vd; c.baseEgc = c.egc; }
+      const ratio = CU[cuIdx(c.base)].r / CU[cuIdx(cond.sz)].r, eb = CU[cuIdx(c.baseEgc)], eg = CU.find(q => q.r <= eb.r / ratio + 1e-9) || CU[CU.length - 1];
+      c.cond = cond; c.egc = cuIdx(eg.sz) > cuIdx(cond.sz) ? cond.sz : eg.sz;
+      c.wire = `(${c._nW}) ${cuName(cond.sz)} Cu ${o.insul || 'THWN-2'}`; c.conduit = o.free ? o.free : conduitFor([[cond.sz, c._nW * (o.circuitsInConduit || 1)], [c.egc, 1]]);
+      c.vd = vdrop(c.I, c.len, cond.r, o.volts, o.ph3); return true;
     };
     let Itot = 0, topo = S.inverterType === 'micro' ? 'micro' : (S.inverterType === 'central' ? 'central' : 'string');
     E.topology = topo; E.acVolts = V;
@@ -177,7 +188,7 @@
         E.assumptions.push('String inverter without optimizers: a listed module-level rapid-shutdown device is required on each module (NEC 690.12).');
       }
       const tagInv = se ? '3' : '2';
-      mkCircuit(tagInv, count > 1 ? 'Each inverter AC output' : 'Inverter AC output', count > 1 ? 'AC combiner panel' : 'AC disconnect', Iinv, { len: count > 1 ? 10 : D.lenAc, volts: invV, ph3: inv3, neutral: true, kind: 'inv-out', note: count > 1 ? `${count} identical circuits.` : '' });
+      mkCircuit(tagInv, count > 1 ? 'Each inverter AC output' : 'Inverter AC output', count > 1 ? 'AC combiner panel' : 'AC disconnect', Iinv, { len: 10, volts: invV, ph3: inv3, neutral: true, kind: 'inv-out', note: count > 1 ? `${count} identical circuits.` : '' });
       if (count > 1) { const each = nextOcpd(1.25 * Iinv), bus = BUS_STD.find(b => b >= Math.max(each * count, nextOcpd(1.25 * Itot))) || 4000; E.combiner = { bus, breakers: count, each, label: `AC combiner panel, ${bus} A bus, (${count}) ${each} A ${inv3 ? '3' : '2'}-pole breakers` }; }
     } else {
       const inv = (INVERTER_DB.central || []).find(i => i.model === S.inverterSelection.central) || { model: 'Central inverter', ratedAC: D.kw / 1.2, nominalAcCurrentA: null };
@@ -188,19 +199,43 @@
       add({ tag: '1', from: 'Module strings', to: 'DC combiner boxes → central inverter', I: (mod.isc || 0) * 1.25, I125: (mod.isc || 0) * 1.56, dc: true, volts: inv.dcVoltage || 1000, wire: 'Engineer to design', egc: '—', conduit: '—', ocpd: 0, vd: NaN, len: 0, kind: 'dc-string', note: 'String fusing and combiner design by the engineer.' });
     }
 
+    // Battery storage
+    let Ibat = 0;
+    if (D.bat && topo !== 'central') {
+      const B = D.bat.spec, nB = D.bat.count, dc = B.family === 'solaredge' && topo === 'string' && S.inverterBrand === 'solaredge';
+      const bat = E.battery = { label: `${nB} × ${B.brand} ${B.model}`, count: nB, kwh: nB * B.usableKwh, kw: nB * B.continuousKw, dc, chem: B.chemistry, spec: B };
+      if (three) E.notes.push(`${B.brand} ${B.model} is a 240 V single-phase battery; the service is ${D.svc.label}. Engineer to confirm a compatible storage product.`);
+      if (dc) { bat.note = 'DC-coupled to the inverter battery input; maker\'s cable set, length per the installation guide'; E.assumptions.push(`Battery: ${bat.label} is DC-coupled to the SolarEdge inverter, which must be a Home Hub model with a battery input. It adds no AC output current.`); }
+      else {
+        Ibat = bat.kw * 1000 / V; bat.I = Ibat; bat.ocpd = nextOcpd(1.25 * Ibat);
+        const bc = mkCircuit('B', `Battery storage (${bat.label})`, 'AC combiner panel', Ibat, { len: 10, volts: V, ph3: false, neutral: true, kind: 'battery', note: 'AC-coupled. Continuous output per the battery data sheet.' }); bat.tag = bc.tag;
+        const base = E.combiner ? E.combiner.breakers * E.combiner.each : nextOcpd(1.25 * Itot), bus = BUS_STD.find(q => q >= Math.max(base + bat.ocpd, nextOcpd(1.25 * (Itot + Ibat)))) || 4000;
+        const pvPart = E.combiner ? `(${E.combiner.breakers}) ${E.combiner.each} A` : `(1) ${nextOcpd(1.25 * Itot)} A`;
+        E.combiner = Object.assign(E.combiner || { breakers: 1, each: nextOcpd(1.25 * Itot) }, { bus, label: `AC combiner panel, ${bus} A bus, ${pvPart} PV + (1) ${bat.ocpd} A battery breaker` });
+        E.assumptions.push(`Battery: ${bat.label} is AC-coupled at the combiner panel and its ${f1(Ibat, 1)} A continuous output is added to the PV output for the feeder, the disconnect and the busbar check (NEC 705.12). A listed power control system that limits the combined current may allow smaller sizes; engineer to confirm.`);
+      }
+      E.assumptions.push('Battery backup equipment (system controller or gateway, transfer equipment and the backed-up loads panel) is installed to the battery maker\'s drawings and is not detailed in this set. Battery location and clearances per NEC 706 and IRC R328: not in sleeping rooms, 3 ft between units unless listed otherwise.');
+      E.checks.push({ name: 'Energy storage size', value: `${f1(bat.kwh, 1)} kWh (${bat.count} unit${bat.count > 1 ? 's' : ''})`, limit: '20 kWh per unit; 40 kWh in a utility space, 80 kWh in a garage or outdoors', pass: bat.kwh <= 80 && B.usableKwh <= 20, ref: 'IRC R328.5' });
+    }
+
     // Feeder from the PV equipment to the point of connection
-    const pvOcpd = nextOcpd(1.25 * Itot), lastTag = String(E.circuits.length + 1);
-    E.Itot = Itot; E.pvOcpd = pvOcpd;
-    const allowed = 1.2 * D.svc.main - D.svc.main, loadSide = pvOcpd <= allowed + 1e-9;
+    const Isrc = Itot + Ibat, pvOcpd = nextOcpd(1.25 * Isrc), lastTag = String(E.circuits.filter(c => c.tag !== 'B').length + 1);
+    E.Itot = Itot; E.Isrc = Isrc; E.pvOcpd = pvOcpd;
+    const allowed = 1.2 * D.svc.main - D.svc.main, loadSide = pvOcpd <= allowed + 1e-9, srcName = Ibat ? 'PV + battery' : 'PV';
     E.interconnect = { method: loadSide ? 'load' : 'supply', bus: D.svc.main, main: D.svc.main, allowed, pvOcpd };
-    const feeder = mkCircuit(lastTag, E.combiner ? 'AC combiner panel' : 'Inverter', (loadSide ? 'Main service panel (back-fed breaker)' : 'Supply-side connection') + ' via AC disconnect', Itot, { len: D.lenAc, volts: V, ph3: three, neutral: true, ocpdType: loadSide ? 'breaker' : 'fuse', kind: 'feeder' });
+    const feeder = mkCircuit(lastTag, E.combiner ? 'AC combiner panel' : 'Inverter', (loadSide ? 'Main service panel (back-fed breaker)' : 'Supply-side connection') + ' via AC disconnect', Isrc, { len: D.lenAc, volts: V, ph3: three, neutral: true, ocpdType: loadSide ? 'breaker' : 'fuse', kind: 'feeder' });
     E.feeder = feeder;
-    E.checks.push({ name: 'PV overcurrent device', value: f1(Itot, 1) + ' A × 1.25 = ' + f1(1.25 * Itot, 1) + ' A → ' + pvOcpd + ' A', limit: 'next standard size', pass: true, ref: 'NEC 690.9, 240.6' });
-    E.checks.push({ name: 'Busbar 120 % rule', value: `${D.svc.main} A main + ${pvOcpd} A PV = ${D.svc.main + pvOcpd} A`, limit: `${f1(1.2 * D.svc.main, 0)} A (120 % of a ${D.svc.main} A bus)`, pass: loadSide, ref: 'NEC 705.12(B)(3)(2)', failText: 'Does not fit → supply-side connection used' });
+    E.checks.push({ name: srcName + ' overcurrent device', value: f1(Isrc, 1) + ' A × 1.25 = ' + f1(1.25 * Isrc, 1) + ' A → ' + pvOcpd + ' A', limit: 'next standard size', pass: true, ref: 'NEC 690.9, 240.6' });
+    E.checks.push({ name: 'Busbar 120 % rule', value: `${D.svc.main} A main + ${pvOcpd} A ${srcName} = ${D.svc.main + pvOcpd} A`, limit: `${f1(1.2 * D.svc.main, 0)} A (120 % of a ${D.svc.main} A bus)`, pass: loadSide, ref: 'NEC 705.12(B)(3)(2)', failText: 'Does not fit → supply-side connection used' });
     if (!loadSide) E.checks.push({ name: 'Supply-side connection', value: `${pvOcpd} A fused disconnect`, limit: `≤ ${D.svc.main} A service rating`, pass: pvOcpd <= D.svc.main, ref: 'NEC 705.11' });
     E.assumptions.push(`Main panel busbar rating taken as equal to the ${D.svc.main} A main breaker${D.svc.upgraded ? ' (new service)' : ''}; confirm on the panel label.`);
-    for (const c of E.circuits) if (c.vd > 2) E.notes.push(`Circuit ${c.tag}: voltage drop ${f1(c.vd, 1)} % at ${c.len} ft exceeds 2 %. Upsize the conductor or shorten the run.`);
-    const vdTotal = E.circuits.reduce((s, c) => s + (isFinite(c.vd) ? c.vd : 0), 0); E.vdTotal = vdTotal;
+    // Voltage drop: step conductors up until each circuit is at or under 2 % and the path is at or under 3 %
+    const path = () => E.circuits.filter(c => c.kind !== 'battery').reduce((t, c) => t + (isFinite(c.vd) ? c.vd : 0), 0);
+    for (const c of E.circuits) { let g = 0; while (c.cond && c.vd > 2 && g++ < 6 && upsize(c)); }
+    for (let g = 0; g < 12 && path() > 3; g++) { const c = E.circuits.filter(q => q.cond && q.kind !== 'battery').sort((x, y) => y.vd - x.vd).find(q => upsize(q)); if (!c) break; }
+    for (const c of E.circuits) if (c.base) E.assumptions.push(`Circuit ${c.tag}: conductors increased from ${cuName(c.base)} to ${cuName(c.cond.sz)} to bring voltage drop from ${f1(c.baseVd, 1)} % to ${f1(c.vd, 1)} % over ${c.len} ft; ground increased in proportion to ${cuName(c.egc)} (NEC 250.122(B)). Confirm the terminals accept this size.`);
+    for (const c of E.circuits) if (c.vd > 2) E.notes.push(`Circuit ${c.tag}: voltage drop is still ${f1(c.vd, 1)} % at ${c.len} ft after going up three wire sizes. Shorten the run: move the ${c.kind === 'feeder' ? 'equipment closer to the service' : 'combiner or inverter closer to the array'}.`);
+    const vdTotal = path(); E.vdTotal = vdTotal; E.upsized = E.circuits.filter(c => c.base).map(c => c.tag);
     E.checks.push({ name: 'Total voltage drop, array to service', value: f1(vdTotal, 2) + ' %', limit: '3 % recommended', pass: vdTotal <= 3, ref: 'NEC 210.19 informational note' });
     E.assumptions.push(`Wire lengths are the typed values: ${D.lenDc} ft array to inverter/combiner and ${D.lenAc} ft to the service. Measure on site.`);
     return E;
@@ -364,7 +399,7 @@
   PS.scope = function (D, E) {
     if (D.F.scope) return D.F.scope;
     return `Install a ${f1(D.kw, 2)} kW DC ${D.ground ? 'ground-mounted' : 'roof-mounted'} grid-tied photovoltaic system: ${D.n} ${D.mod.brand} ${D.mod.model} modules, ${E.inverter.label}${E.inverter.optimizer ? ' with ' + D.n + ' ' + E.inverter.optimizer + ' optimizers' : ''}, ` +
-      `${E.combiner ? 'an AC combiner panel, ' : ''}a lockable AC disconnect and ${E.interconnect.method === 'load' ? 'a ' + E.pvOcpd + ' A back-fed breaker in the existing ' + D.svc.main + ' A main panel' : 'a supply-side connection through a ' + E.pvOcpd + ' A fused disconnect'}. No battery storage. ${D.svc.upgraded ? 'Includes a new ' + D.svc.main + ' A service.' : 'Existing ' + D.svc.main + ' A service to remain.'}`;
+      `${E.combiner ? 'an AC combiner panel, ' : ''}a lockable AC disconnect and ${E.interconnect.method === 'load' ? 'a ' + E.pvOcpd + ' A back-fed breaker in the existing ' + D.svc.main + ' A main panel' : 'a supply-side connection through a ' + E.pvOcpd + ' A fused disconnect'}. ${E.battery ? 'Battery storage: ' + E.battery.label + ', ' + f1(E.battery.kwh, 1) + ' kWh, ' + (E.battery.dc ? 'DC-coupled to the inverter' : 'AC-coupled') + '.' : 'No battery storage.'} ${D.svc.upgraded ? 'Includes a new ' + D.svc.main + ' A service.' : 'Existing ' + D.svc.main + ' A service to remain.'}`;
   };
   function sheetCover(D, E, T0, site, sheets) {
     let s = '', y = 60; const x = 40, F = D.F;
@@ -385,14 +420,14 @@
     const t1 = table(x, yL, [{ t: 'Item', w: 190 }, { t: 'Value', w: colW - 190 }], [
       ['DC size', `${f1(D.kw, 2)} kW — ${D.n} × ${D.mod.brand} ${D.mod.model}`],
       ['Inverters', E.inverter.label + (E.inverter.optimizer ? ` with ${D.n} × ${E.inverter.optimizer} optimizers` : '')],
-      ['AC output', `${f1(E.Itot, 1)} A continuous at ${D.svc.label}`],
+      ['AC output', `${f1(E.Itot, 1)} A continuous at ${D.svc.label}`]].concat(E.battery ? [['Battery storage', `${E.battery.label} — ${f1(E.battery.kwh, 1)} kWh usable, ${f1(E.battery.kw, 1)} kW continuous, ${E.battery.chem}, ${E.battery.dc ? 'DC-coupled' : 'AC-coupled, ' + f1(E.battery.I, 1) + ' A'}`]] : []).concat([
       ['Mounting', D.ground ? 'Ground mount' : (D.panels.some(p => p.flatRack) ? 'Roof mount — includes ballasted flat-roof racks' : 'Roof mount, flush to the roof') + (D.ground ? '' : ` · ${F.roofing || 'roof covering to be confirmed'} · ${F.stories || '—'}-story building`)],
       ['Roof framing', D.ground ? 'n/a' : (F.frame ? `${F.frame} at ${F.fspacing} in. on centre, ${F.sheathing} deck` : 'to be measured on site')],
       ['Connection to the service', E.interconnect.method === 'load' ? `Back-fed ${E.pvOcpd} A breaker in the ${D.svc.main} A main panel` : `Supply-side connection with a ${E.pvOcpd} A fused disconnect`],
       ['Modeled production', prod],
       ['Design temperatures', `${f1(T0.low, 0)} °C low, ${f1(T0.high, 0)} °C high — ${T0.source}`],
-      ['Design loads', `Wind ${D.S.avansWindMph || 115} mph, exposure ${D.S.avansExposure || 'B'}; ground snow ${D.S.avansSnowPsf != null ? D.S.avansSnowPsf : 30} psf`]
-    ], { size: 10.5 }); s += t1.svg; yL += t1.h + 22;
+      ['Design loads', `Wind ${D.S.avansWindMph || 115} mph, exposure ${D.S.avansExposure || 'B'}; ground snow ${D.S.avansSnowPsf != null ? D.S.avansSnowPsf : 30} psf` + (D.F.loadsrc ? ' — ' + D.F.loadsrc : ' — program defaults, not yet confirmed for this address')]
+    ]), { size: 10.5 }); s += t1.svg; yL += t1.h + 22;
     s += T(x, yL, 'GENERAL NOTES', { size: 13, bold: true }); yL += 18;
     for (const l of ['Field verify before installation: existing roof framing, main panel busbar rating and condition, wire lengths, equipment locations, fire-code setbacks and pathways, and local amendments.',
       'All equipment listed and labeled by a recognized testing laboratory and installed to the makers\' instructions. Working clearance of 30 in. wide by 36 in. deep kept in front of electrical equipment (NEC 110.26).',
@@ -541,9 +576,12 @@
     const inline = nodes.filter(nd => !nd.below), totalW = inline.reduce((a, nd) => a + nd.w, 0), gap = Math.max(38, Math.min(84, (DW - 60 - totalW) / (inline.length - 1)));
     let x = 40 + Math.max(0, (DW - 40 - totalW - gap * (inline.length - 1)) / 2), prevEnd = null, tapX = null;
     for (const nd of nodes) {
-      if (nd.below) { const bx = tapX - nd.w / 2, by = cy + 150; s += `<line x1="${tapX}" y1="${cy + 40}" x2="${tapX}" y2="${by}" stroke="#000" stroke-width="1.6"/><rect x="${bx - 30}" y="${by}" width="${nd.w + 60}" height="96" fill="#fff" stroke="#000" stroke-width="2"/>` + T(tapX, by + 20, nd.title, { size: 11.5, bold: true, anchor: 'middle' }); let ly = by + 38; nd.lines.forEach(l => wrap(l, 34).forEach(ll => { s += T(tapX, ly, ll, { size: 9.5, anchor: 'middle' }); ly += 12; })); s += gnd(bx + nd.w + 14, by + 96); continue; }
+      if (nd.below) { const bx = tapX - nd.w / 2, by = cy + 150; s += `<line x1="${tapX}" y1="${cy + 40}" x2="${tapX}" y2="${by}" stroke="#000" stroke-width="1.6"/><rect x="${bx - 30}" y="${by}" width="${nd.w + 60}" height="112" fill="#fff" stroke="#000" stroke-width="2"/>` + T(tapX, by + 20, nd.title, { size: 11.5, bold: true, anchor: 'middle' }); let ly = by + 38; nd.lines.forEach(l => wrap(l, 34).forEach(ll => { s += T(tapX, ly, ll, { size: 9.5, anchor: 'middle' }); ly += 12; })); s += gnd(bx + nd.w + 14, by + 112); continue; }
       if (prevEnd != null) s += wire(prevEnd, x, nd.tagIn);
       s += box(x, nd.w, nd.h, nd.title, nd.lines, nd) + nd.draw(x);
+      if (E.battery && (E.battery.dc ? /^INVERTER/.test(nd.title) : nd.title === 'AC COMBINER')) { const B = E.battery, lx = x + nd.w - 10, top = cy - nd.h / 2, bw = 196, bh = 96, bx = Math.max(44, lx - bw / 2), by = top - 44 - bh;
+        s += `<line x1="${lx}" y1="${top}" x2="${lx}" y2="${by + bh}" stroke="#000" stroke-width="1.6" ${B.dc ? 'stroke-dasharray="7 4"' : ''}/><circle cx="${lx}" cy="${top}" r="2.6"/>`;
+        s += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="#fff" stroke="#000" stroke-width="1.5"/>` + [['BATTERY STORAGE', 11.5, true], [B.label, 9.5], [`${f1(B.kwh, 1)} kWh · ${f1(B.kw, 1)} kW · ${B.chem} · UL 9540`, 9.5], [B.dc ? 'DC-coupled to the inverter battery input' : `AC-coupled · circuit B · ${f1(B.I, 1)} A continuous`, 9.5], [B.dc ? 'maker\'s cable set and DC disconnect' : `${B.ocpd} A 2-pole breaker in the combiner`, 9.5], ['disconnect at the unit · gateway per maker', 9.5]].map((q, k) => T(bx + bw / 2, by + 17 + k * 14.5, q[0], { size: q[1], bold: !!q[2], anchor: 'middle' })).join(''); }
       if (/SUPPLY-SIDE/.test(nd.title)) tapX = x + 48;
       if (/MAIN SERVICE/.test(nd.title)) s += gnd(x + nd.w - 20, cy + nd.h / 2);
       prevEnd = x + nd.w; x += nd.w + gap;
@@ -596,13 +634,14 @@
     const micro = E.topology === 'micro', L = [];
     L.push({ at: 'disc', c: '#c62828', t: 'PHOTOVOLTAIC SYSTEM DISCONNECT', b: [], where: 'AC disconnect', ref: 'NEC 690.13(B)' });
     L.push({ at: 'disc', c: '#c62828', t: 'WARNING — ELECTRIC SHOCK HAZARD', b: ['TERMINALS ON THE LINE AND LOAD SIDES MAY BE', 'ENERGIZED IN THE OPEN POSITION'], where: 'AC disconnect', ref: 'NEC 690.13(B)' });
-    L.push({ at: 'svc', c: '#c62828', t: 'PHOTOVOLTAIC AC POWER SOURCE', b: [`RATED AC OUTPUT CURRENT: ${f1(E.Itot, 1)} A`, `NOMINAL OPERATING AC VOLTAGE: ${E.acVolts} V`], where: 'Point of connection', ref: 'NEC 690.54' });
+    L.push({ at: 'svc', c: '#c62828', t: E.battery && !E.battery.dc ? 'PV AND ENERGY STORAGE AC POWER SOURCE' : 'PHOTOVOLTAIC AC POWER SOURCE', b: [`RATED AC OUTPUT CURRENT: ${f1(E.Isrc, 1)} A`, `NOMINAL OPERATING AC VOLTAGE: ${E.acVolts} V`], where: 'Point of connection', ref: 'NEC 690.54' });
     L.push({ at: 'svc', c: '#f9a825', dark: true, t: 'SOLAR PV SYSTEM EQUIPPED WITH RAPID SHUTDOWN', b: ['TURN RAPID SHUTDOWN SWITCH TO THE "OFF" POSITION', 'TO SHUT DOWN PV SYSTEM AND REDUCE', 'SHOCK HAZARD IN THE ARRAY'], where: 'Service equipment, within 3 ft', ref: 'NEC 690.56(C)' });
     L.push({ at: 'disc', c: '#c62828', t: 'RAPID SHUTDOWN SWITCH FOR SOLAR PV SYSTEM', b: [], where: 'At the initiating switch', ref: 'NEC 690.56(C)(2)' });
     if (E.interconnect.method === 'load') L.push({ at: 'svc', c: '#c62828', t: 'WARNING — POWER SOURCE OUTPUT CONNECTION', b: ['DO NOT RELOCATE THIS OVERCURRENT DEVICE'], where: 'Beside the back-fed PV breaker', ref: 'NEC 705.12(B)(3)(2)' });
     L.push({ at: 'svc', c: '#c62828', t: 'WARNING — DUAL POWER SOURCE', b: ['SECOND SOURCE IS PHOTOVOLTAIC SYSTEM'], where: 'Main service panel', ref: 'NEC 705.12(C)' });
     L.push({ at: 'svc', c: '#c62828', t: 'CAUTION — MULTIPLE SOURCES OF POWER', b: ['PV DISCONNECT LOCATED: ____________________', '(installer to fill in and add a location map)'], where: 'Service equipment — directory', ref: 'NEC 705.10' });
     if (!micro) { L.push({ at: 'inv', c: '#c62828', t: 'PHOTOVOLTAIC DC DISCONNECT', b: [`MAXIMUM DC VOLTAGE: ${f1(E.dcMaxV || 0, 0)} V`], where: 'Inverter DC disconnect', ref: 'NEC 690.53' }); L.push({ at: 'dc', c: '#c62828', t: 'WARNING: PHOTOVOLTAIC POWER SOURCE', b: [], where: 'DC raceways and boxes, every 10 ft', ref: 'NEC 690.31(D)(2)' }); }
+    if (E.battery) { L.push({ at: 'bat', c: '#c62828', t: 'ENERGY STORAGE SYSTEM DISCONNECT', b: [`NOMINAL AC VOLTAGE: ${E.acVolts} V`, 'AVAILABLE FAULT CURRENT: ________ A (installer)', 'DATE CALCULATED: ____________'], where: 'Battery disconnect', ref: 'NEC 706.15(C)' }); L.push({ at: 'svc', c: '#c62828', t: 'WARNING — ENERGY STORAGE SYSTEM ON SITE', b: ['BATTERY LOCATED: ____________________', 'THIS BUILDING HAS THREE SOURCES OF POWER'], where: 'Service equipment — directory', ref: 'NEC 706.21, 705.10' }); }
     L.forEach((l, i) => { l.no = i + 1; }); return L;
   };
   function sheetLabels(D, E, L) {
@@ -622,6 +661,7 @@
     const el = []; for (const c of E.circuits) { if (!c.cond) continue; const mult = c.kind === 'branch' ? E.inverter.branches : (c.kind === 'dc-string' ? E.groups.length : (c.kind === 'inv-out' ? E.inverter.count : 1)); const nW = (c.ph3 ? 3 : 2) + (c.neutral ? 1 : 0);
       el.push(['Wire — circuit ' + c.tag, `${cuName(c.cond.sz)} Cu ${c.dc ? 'PV wire / THWN-2' : 'THWN-2'}`, `${Math.ceil(c.len * nW * c.cond.sets * mult * 1.1)} ft`]); el.push(['Ground — circuit ' + c.tag, `${cuName(c.egc)} Cu, green`, `${Math.ceil(c.len * mult * 1.1)} ft`]); el.push(['Raceway — circuit ' + c.tag, c.conduit, `${Math.ceil(c.len * Math.ceil(mult / 4) * 1.1)} ft`]); }
     if (E.combiner) el.push(['AC combiner', E.combiner.label, '1']);
+    if (E.battery) el.push(['Battery storage', `${E.battery.spec.brand} ${E.battery.spec.model}, ${E.battery.spec.usableKwh} kWh, with the maker's system controller / gateway`, String(E.battery.count)]);
     el.push(['AC disconnect', `${E.interconnect.method === 'load' ? 'Non-fused' : 'Fused, service-rated, with ' + E.pvOcpd + ' A fuses'}, ${D.svc.three ? '3' : '2'}-pole, lockable, NEMA 3R`, '1']);
     if (E.interconnect.method === 'load') el.push(['PV breaker', `${E.pvOcpd} A ${D.svc.three ? '3' : '2'}-pole, listed for the main panel`, '1']);
     el.push(['Labels', 'Placard set per PV-6', '1 set']);
@@ -668,7 +708,7 @@
       ['L1' + (three ? ', L2, L3' : ', L2'), three ? 'black, red, blue (208 V) or brown, orange, yellow (480 V)' : 'black, red', 'Ungrounded conductors. Every pole opens together at breakers and at the disconnect.'],
       ['N', 'white or grey', 'Grounded conductor. Not switched. Bonded to ground only at the service equipment.'],
       ['G', 'green or bare', 'Equipment grounding conductor, with every circuit; bonds every enclosure, the racking and module frames.']], { size: 10.5 }); s += t.svg; y += t.h + 16;
-    s += T(40, y, 'Conductor and breaker sizes for each circuit are on PV-3 and PV-4. Module-side wiring (factory leads' + (micro ? ' to microinverters' : ' and DC strings') + ') is shown on PV-3.', { size: 10.5 });
+    s += T(40, y, 'Conductor and breaker sizes for each circuit are on PV-3 and PV-4. Module-side wiring (factory leads' + (micro ? ' to microinverters' : ' and DC strings') + ') is shown on PV-3.' + (E.battery ? ' Battery storage connects ' + (E.battery.dc ? 'to the inverter battery input (DC)' : 'at the AC combiner panel through a ' + E.battery.ocpd + ' A 2-pole breaker (L1, L2, N, G)') + '; see PV-3.' : ''), { size: 10.5 });
     return sheet(D, E, 'PV-3A', 'Three-line diagram', s);
   }
 
@@ -711,6 +751,7 @@
     else if (E.topology === 'string') { const r = ((INVERTER_DB[S.inverterBrand] || {}).stringInverter || []).find(m => m.model === E.inverter.model); add(`Inverter — ${E.inverter.model}`, r && r.datasheet);
       if (E.inverter.optimizer) { const o = (INVERTER_DB.solaredge.optimizer || []).find(m => m.model === E.inverter.optimizer); add(`Optimizer — ${E.inverter.optimizer}`, o && o.datasheet); } }
     else { const r = (INVERTER_DB.central || []).find(m => m.model === E.inverter.model); add(`Inverter — ${E.inverter.model}`, r && r.datasheet); }
+    if (E.battery) add(`Battery — ${E.battery.spec.brand} ${E.battery.spec.model}`, E.battery.spec.datasheet);
     return out;
   };
   PS.datasheets = async function (D, E) {
@@ -758,7 +799,7 @@
     // what is still blank, so the page can say so
     const missing = [];
     if (!D.F.contractor) missing.push('contractor name'); if (!D.F.license) missing.push('contractor license'); if (!D.F.parcel) missing.push('parcel number'); if (!D.F.ahj) missing.push('building department');
-    if (sloped && !D.F.frame) missing.push('roof framing'); if (!D.parcel) missing.push('property line');
+    if (sloped && !D.F.frame) missing.push('roof framing'); if (!D.F.loadsrc) missing.push('wind and snow design loads (confirm for this address)'); if (!D.parcel) missing.push('property line');
     for (const [k, n] of [['meter', 'utility meter'], ['panel', 'main panel'], ['disc', 'AC disconnect'], ['inv', 'inverter / combiner']]) if (!D.equip[k]) missing.push(n + ' position');
     const noSheet = ds.list.filter(it => it.error || !ds.pages.some(pg => pg.url === it.url)).map(it => it.label);
     return { D, E, T0, site, ST, bom, sheets, index, missing, noSheet, ds };

@@ -5145,6 +5145,7 @@ body.ds-mode-ground .ds-ground-only{display:block}
               <button class="ds-btn" id="ds-addr-go" onclick="manualGeocode()" style="white-space:nowrap;padding:.55rem 1rem;font-size:.82rem">Go</button>
             </div>
             <div id="ds-addr-status" style="font-size:.78rem;color:#94a3b8;margin-top:.35rem;display:none"></div>
+            <div style="margin-top:.35rem;font-size:.72rem"><a href="#" onclick="document.getElementById('ds-proj-file').click();return false" style="color:#1d4ed8">Open a saved project file</a><input type="file" id="ds-proj-file" accept=".json,application/json" style="display:none" onchange="projOpen(this)"><span id="ds-proj-openmsg" style="display:block;color:#475569;margin-top:.2rem"></span></div>
             <div id="ds-site-card" style="display:none;margin-top:.5rem;padding:.6rem .7rem;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;font-size:.72rem;line-height:1.5"></div>
           </div>
           <div class="ds-row" style="margin-bottom:0;margin-top:.55rem">
@@ -5990,6 +5991,10 @@ body.ds-mode-ground .ds-ground-only{display:block}
         <div style="font-size:.6rem;color:#64748B;margin-top:.2rem">Ask the building department which editions they enforce; it sets the article numbers printed on the sheets.</div>
         <div style="font-size:.64rem;font-weight:700;color:#0F172A;margin-top:.7rem;text-transform:uppercase;letter-spacing:.03em" class="ds-ps-roofonly">Roof framing (from the attic or site visit)</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.45rem" class="ds-ps-roofonly"><label style="font-size:.62rem;color:#475569">Framing<select id="ds-ps-frame" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="" selected>Not measured yet</option><option value="2x4 rafters">2×4 rafters</option><option value="2x6 rafters">2×6 rafters</option><option value="2x8 rafters">2×8 rafters</option><option value="2x10 rafters">2×10 rafters</option><option value="2x12 rafters">2×12 rafters</option><option value="2x4 engineered trusses">2×4 engineered trusses</option><option value="steel purlins">Steel purlins</option></select></label><label style="font-size:.62rem;color:#475569">Spacing<select id="ds-ps-fspacing" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="16">16 in. on centre</option><option value="24" selected>24 in. on centre</option><option value="12">12 in. on centre</option><option value="32">32 in. on centre</option><option value="48">48 in. on centre</option></select></label><label style="font-size:.62rem;color:#475569">Roof covering<select id="ds-ps-roofing" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="asphalt shingle" selected>Asphalt shingle</option><option value="standing-seam metal">Standing-seam metal</option><option value="corrugated metal">Corrugated metal</option><option value="concrete tile">Concrete tile</option><option value="slate">Slate</option><option value="membrane (TPO / EPDM)">Membrane (TPO / EPDM)</option></select></label><label style="font-size:.62rem;color:#475569">Attachment spacing<select id="ds-ps-attspace" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="48" selected>48 in. maximum</option><option value="32">32 in. maximum</option><option value="64">64 in. maximum</option><option value="72">72 in. maximum</option></select></label><label style="font-size:.62rem;color:#475569">Building height<select id="ds-ps-stories" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="1">1 story</option><option value="2" selected>2 stories</option><option value="3">3 stories</option></select></label><label style="font-size:.62rem;color:#475569">Roof deck<select id="ds-ps-sheathing" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="1/2 in. plywood / OSB" selected>1/2 in. plywood / OSB</option><option value="5/8 in. plywood / OSB">5/8 in. plywood / OSB</option><option value="1x skip sheathing">1× board sheathing</option><option value="metal deck">Metal deck</option></select></label></div>
+        <div style="font-size:.64rem;font-weight:700;color:#0F172A;margin-top:.7rem;text-transform:uppercase;letter-spacing:.03em">Design loads for this address</div>
+        <div style="font-size:.6rem;color:#64748B;margin-top:.2rem">The program starts at 115 mph and 30 psf. Look up the real values for the address in the ASCE 7 Hazard Tool (ascehazardtool.org) or ask the building department, type them here, then say where they came from.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;margin-top:.4rem"><label style="font-size:.62rem;color:#475569">Wind (mph)<input type="number" id="ds-ps-wind" min="80" max="200" step="1" value="115" onchange="psSetLoad('wind', this.value)" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">Exposure<select id="ds-ps-exposure" onchange="psSetLoad('exposure', this.value)" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="B">B suburban</option><option value="C" selected>C open</option><option value="D">D coastal</option></select></label><label style="font-size:.62rem;color:#475569">Ground snow (psf)<input type="number" id="ds-ps-snow" min="0" max="300" step="1" value="30" onchange="psSetLoad('snow', this.value)" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label></div>
+        <label style="font-size:.62rem;color:#475569;display:block;margin-top:.4rem">Where the values came from<select id="ds-ps-loadsrc" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="" selected>Not confirmed yet (program defaults)</option><option value="ASCE 7 Hazard Tool, looked up for this address">ASCE 7 Hazard Tool, looked up for this address</option><option value="building department design criteria">Building department design criteria</option><option value="provided by the engineer of record">Provided by the engineer of record</option></select></label>
         <div style="font-size:.64rem;font-weight:700;color:#0F172A;margin-top:.7rem;text-transform:uppercase;letter-spacing:.03em">Mark the equipment on the map</div>
         <div style="font-size:.6rem;color:#64748B;margin-top:.2rem">Press a button, then click the spot on the map. Drag a marker to move it. Wire lengths above are filled in from the marked positions.</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.35rem;margin-top:.4rem">
@@ -6004,6 +6009,8 @@ body.ds-mode-ground .ds-ground-only{display:block}
       </details>
       <button class="ds-btn ds-btn-sec ds-btn-full" id="ds-planset-btn" onclick="openPlanSet()" style="margin-top:.55rem">Open plan set</button>
       <div id="ds-planset-msg" style="font-size:.66rem;color:#475569;margin-top:.35rem;min-height:1em"></div>
+      <button type="button" style="width:100%;margin-top:.45rem;font:inherit;font-size:.66rem;padding:.38rem .3rem;border:1px solid #94A3B8;border-radius:6px;background:#fff;color:#0F172A;cursor:pointer" onclick="projSave()">Save project file</button>
+      <div id="ds-proj-msg" style="font-size:.62rem;color:#475569;margin-top:.3rem;min-height:1em"></div>
     </div>
 
     <!-- Results (populated after Calculate) -->
@@ -9778,10 +9785,11 @@ function setAvansFoundation(fdn) {
 function setAvansEnvInput(field, value) {
   if (field === 'wind')      DS_STATE.avansWindMph     = parseFloat(value) || 115;
   else if (field === 'exposure') DS_STATE.avansExposure    = value || 'C';
-  else if (field === 'snow') DS_STATE.avansSnowPsf     = parseFloat(value) || 30;
+  else if (field === 'snow') DS_STATE.avansSnowPsf     = isFinite(parseFloat(value)) ? parseFloat(value) : 30;
   else if (field === 'frost')DS_STATE.avansFrostDepth  = parseFloat(value) || 42;
   else if (field === 'soil') DS_STATE.avansSoilClass   = value || 'stiff_clay';
   else if (field === 'risk') DS_STATE.avansRiskCategory = value || 'II';
+  for (const [f, a, b] of [['wind', 'ds-ps-wind', DS_STATE.avansWindMph], ['exposure', 'ds-ps-exposure', DS_STATE.avansExposure], ['snow', 'ds-ps-snow', DS_STATE.avansSnowPsf]]) { const e = document.getElementById(a); if (e && String(e.value) !== String(b)) e.value = b; }
   updateAvansLoadsPreview();
   if (typeof renderBOM === 'function' && document.getElementById('ds-bom-body')) renderBOM();
 }
@@ -13792,7 +13800,7 @@ function buildMapSnapshotUrl(width = 640, height = 400) {
 }
 
 // ─── Plan set details: form, equipment marks and property line ───
-const PS_FIELDS = ['contractor', 'license', 'cphone', 'designer', 'parcel', 'ahj', 'scope', 'nec', 'bcode', 'frame', 'fspacing', 'roofing', 'attspace', 'stories', 'sheathing'];
+const PS_FIELDS = ['contractor', 'license', 'cphone', 'designer', 'parcel', 'ahj', 'scope', 'nec', 'bcode', 'frame', 'fspacing', 'roofing', 'attspace', 'stories', 'sheathing', 'loadsrc'];
 const PS_KEEP = ['contractor', 'license', 'cphone', 'designer', 'nec', 'bcode'];      // remembered between projects on this device
 const PS_EQUIP = { meter: ['M', 'Utility meter', '#0F172A'], panel: ['P', 'Main panel', '#1D4ED8'], disc: ['D', 'AC disconnect', '#B91C1C'], inv: ['I', 'Inverter / combiner', '#047857'] };
 DS_STATE.psEquip = {}; DS_STATE.psParcel = null; DS_STATE._psMarkers = {}; DS_STATE._psMode = null;
@@ -13807,7 +13815,7 @@ function psLoadForm() {
 }
 function psProgress() {
   const v = psFormValues(), ground = DS_STATE.mountMode === 'ground';
-  const need = ['contractor', 'license', 'parcel', 'ahj'].concat(ground ? [] : ['frame']);
+  const need = ['contractor', 'license', 'parcel', 'ahj', 'loadsrc'].concat(ground ? [] : ['frame']);
   const done = need.filter(k => v[k]).length + Object.keys(DS_STATE.psEquip).length + (DS_STATE.psParcel ? 1 : 0), total = need.length + 5;
   const el = document.getElementById('ds-ps-progress'); if (el) el.textContent = `— ${done} of ${total} filled in`;
   document.querySelectorAll('.ds-ps-roofonly').forEach(e => { e.style.display = ground ? 'none' : ''; });
@@ -13880,8 +13888,86 @@ function psClearMarks(silent) {
 }
 function psResetForNewAddress() {
   psClearMarks(true);
-  ['parcel', 'ahj', 'scope', 'frame'].forEach(k => { const e = document.getElementById('ds-ps-' + k); if (e) e.value = ''; });
+  ['parcel', 'ahj', 'scope', 'frame', 'loadsrc'].forEach(k => { const e = document.getElementById('ds-ps-' + k); if (e) e.value = ''; });
   psProgress();
+}
+
+function psSetLoad(field, value) {
+  const id = { wind: 'ds-avans-wind', exposure: 'ds-avans-exposure', snow: 'ds-avans-snow' }[field], e = document.getElementById(id);
+  if (field !== 'exposure') { const v = parseFloat(value), lo = field === 'wind' ? 80 : 0, hi = field === 'wind' ? 200 : 300; value = isFinite(v) ? Math.min(hi, Math.max(lo, v)) : (field === 'wind' ? 115 : 30); const me = document.getElementById('ds-ps-' + field); if (me) me.value = value; }
+  if (e) e.value = value;
+  setAvansEnvInput(field, value);
+  psSaveForm();
+}
+
+// ── Project file: everything typed and marked for one design, saved to the user's own computer ──
+const PROJ_SKIP = /^(ds-addr-input|ds-proj-file|ds-manual-kwh|ds-contact-|ds-lead-|ds-bill-)/;
+function projMsg(t, bad, open) { const e = document.getElementById(open ? 'ds-proj-openmsg' : 'ds-proj-msg'); if (e) { e.textContent = t; e.style.color = bad ? '#B91C1C' : '#475569'; } }
+function projControls() { return Array.from(document.querySelectorAll('select[id^="ds-"], input[id^="ds-"], textarea[id^="ds-"]')).filter(e => !PROJ_SKIP.test(e.id) && !['file', 'button', 'submit', 'password', 'hidden'].includes(e.type)); }
+function projSave() {
+  const S = DS_STATE;
+  if (!S.coords || !S.address) { projMsg('Enter the address first: there is nothing to save yet.', true); return; }
+  const m2a = m => (m instanceof Map ? Array.from(m.entries()) : []);
+  const P = { type: 'solar-mason-design-project', version: 1, saved: new Date().toISOString(), address: S.address, coords: S.coords, mountMode: S.mountMode, customerClass: S.customerClass,
+    activePanels: Array.from(S.activePanels || []).filter(i => i < 100000), roofPanelCount: (S.allPanels || []).filter(p => !p.isGround).length,
+    panelAzOverride: m2a(S.panelAzOverride), segmentTiltOverride: m2a(S.segmentTiltOverride), segmentAzOverride: m2a(S.segmentAzOverride),
+    flatSegments: Object.keys(S.flatDesign || {}).length, groundTables: (S.groundArrays || []).length,
+    buttons: { inverterType: S.inverterType, inverterBrand: S.inverterBrand, servicePhase: S.servicePhase, ironRidgeSeries: S.ironRidgeSeries, avansFoundation: S.avansFoundation, batteryStrategy: S.batteryStrategy, batteryDuration: S.batteryDuration }, inverterSelection: Object.assign({}, S.inverterSelection || {}),
+    equip: S.psEquip || {}, parcel: S.psParcel || null, loads: { wind: S.avansWindMph, exposure: S.avansExposure, snow: S.avansSnowPsf },
+    controls: projControls().map(e => [e.id, e.type === 'checkbox' || e.type === 'radio' ? !!e.checked : String(e.value).slice(0, 2000)]) };
+  const blob = new Blob([JSON.stringify(P)], { type: 'application/json' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'solar-design-' + S.address.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) + '.json';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  const gaps = []; if (P.groundTables) gaps.push('ground table positions'); if (P.flatSegments) gaps.push('flat-roof rack layouts'); if ((S.obstructions || []).length) gaps.push('drawn obstructions');
+  projMsg('Project file saved to your downloads. It holds the address, equipment choices, which roof panels are on, the plan set details, marks and property line.' + (gaps.length ? ' Not stored yet: ' + gaps.join(', ') + ' — set those again after opening.' : ''));
+}
+async function projOpen(input) {
+  const f = input.files && input.files[0]; input.value = ''; if (!f) return;
+  const say = (t, bad) => projMsg(t, bad, true);
+  if (f.size > 3e6) { say('That file is too large to be a project file.', true); return; }
+  let P; try { P = JSON.parse(await f.text()); } catch (e) { say('That file could not be read as a project file.', true); return; }
+  const num = v => typeof v === 'number' && isFinite(v);
+  if (!P || P.type !== 'solar-mason-design-project' || !P.coords || !num(P.coords.lat) || !num(P.coords.lng) || Math.abs(P.coords.lat) > 90 || Math.abs(P.coords.lng) > 180 || typeof P.address !== 'string') { say('That is not a Solar Mason project file.', true); return; }
+  if (typeof google === 'undefined' || !google.maps) { say('The map has not finished loading. Wait a moment and open the file again.', true); return; }
+  say('Opening ' + smClean(P.address).slice(0, 80) + ' …');
+  try {
+    await loadProjectAddress(P.address.slice(0, 300), P.coords.lat, P.coords.lng);
+    for (let i = 0; i < 40 && !(DS_STATE.allPanels && DS_STATE.allPanels.length) && i < 40; i++) await new Promise(r => setTimeout(r, 500));
+    if (P.customerClass === 'commercial' || P.customerClass === 'residential') setCustomerClass(P.customerClass, true);
+    if (P.mountMode === 'ground' || P.mountMode === 'roof') setMountMode(P.mountMode);
+    const B = P.buttons || {}, ok = v => typeof v === 'string' && /^[\w-]{1,40}$/.test(v), tryCall = (fn, v) => { if (ok(v) && typeof fn === 'function') { try { fn(v); } catch (e) {} } };
+    const buttons = () => { tryCall(setInverterType, B.inverterType); tryCall(setInverterBrand, B.inverterBrand); tryCall(window.setServicePhase, B.servicePhase); tryCall(window.setIronRidgeSeries, B.ironRidgeSeries); tryCall(window.setAvansFoundation, B.avansFoundation); };
+    buttons();
+    const want = new Map((Array.isArray(P.controls) ? P.controls : []).filter(c => Array.isArray(c) && typeof c[0] === 'string' && /^ds-[\w-]+$/.test(c[0]) && !PROJ_SKIP.test(c[0])));
+    for (let pass = 0; pass < 2; pass++) for (const e of projControls()) {
+      if (!want.has(e.id)) continue; const v = want.get(e.id);
+      if (e.type === 'checkbox' || e.type === 'radio') { if (typeof v === 'boolean' && e.checked !== v) { e.checked = v; e.dispatchEvent(new Event('change', { bubbles: true })); } continue; }
+      if (typeof v !== 'string' || e.value === v) continue;
+      if (e.tagName === 'SELECT' && !Array.from(e.options).some(o => o.value === v)) continue;
+      e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (DS_STATE.batterySelection) { tryCall(window.setBatteryStrategy, B.batteryStrategy); tryCall(window.setBatteryDuration, B.batteryDuration); }
+    if (P.inverterSelection && typeof P.inverterSelection === 'object' && DS_STATE.inverterSelection) for (const k in DS_STATE.inverterSelection) { const v = P.inverterSelection[k]; if (typeof v === 'string' && v.length < 80) DS_STATE.inverterSelection[k] = smClean(v); }
+    const roofN = (DS_STATE.allPanels || []).filter(p => !p.isGround).length, notes = [];
+    if (Array.isArray(P.activePanels) && roofN) {
+      const have = new Set(DS_STATE.allPanels.map(p => p.idx)), ground = Array.from(DS_STATE.activePanels).filter(i => i >= 100000);
+      DS_STATE.activePanels = new Set(P.activePanels.filter(i => Number.isInteger(i) && have.has(i)).concat(ground));
+      if (num(P.roofPanelCount) && P.roofPanelCount !== roofN) notes.push('the roof data for this address has changed since the file was saved, so check which panels are on');
+      for (const k of ['panelAzOverride', 'segmentTiltOverride', 'segmentAzOverride']) if (Array.isArray(P[k])) DS_STATE[k] = new Map(P[k].filter(q => Array.isArray(q) && num(q[0]) && num(q[1])));
+    } else if (!roofN) notes.push('no roof data came back for this address');
+    if (typeof renderPanels === 'function') renderPanels(); updateSystemStats();
+    if (psMapReady()) {
+      psClearMarks(true);
+      for (const k in PS_EQUIP) { const q = P.equip && P.equip[k]; if (q && num(q.lat) && num(q.lng)) psSetMarker(k, { lat: q.lat, lng: q.lng }); }
+      if (Array.isArray(P.parcel) && P.parcel.length >= 3 && P.parcel.length <= 60 && P.parcel.every(q => q && num(q.lat) && num(q.lng))) { DS_STATE._psMode = 'parcel'; DS_STATE._psParcelPts = P.parcel.map(q => ({ lat: q.lat, lng: q.lng })); psFinishParcel(); }
+      for (const id of ['ds-ps-len-array', 'ds-ps-len-service']) { const e = document.getElementById(id); if (e && typeof want.get(id) === 'string') e.value = want.get(id); }
+    } else if ((P.equip && Object.keys(P.equip).length) || P.parcel) notes.push('switch to the flat map and open the file again to bring back the map marks');
+    if (P.groundTables) notes.push('ground table positions are not stored: place the tables again');
+    if (P.flatSegments) notes.push('flat-roof rack layouts are not stored: apply them again');
+    psProgress(); psMapMsg('');
+    await runDesignStudio();
+    say('Project opened: ' + smClean(P.address).slice(0, 80) + '.' + (notes.length ? ' Note: ' + notes.join('; ') + '.' : ''), notes.length > 0);
+  } catch (e) { say('The project could not be opened completely: ' + smClean(String(e && e.message || e)).slice(0, 160), true); }
 }
 
 // Engineering plan set — the drawing and sizing engine is a separate file,
@@ -13894,7 +13980,7 @@ function ensurePlanSet() {
   if (_planSetLoading) return _planSetLoading;
   _planSetLoading = new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    sc.src = 'planset.js?v=3';
+    sc.src = 'planset.js?v=4';
     sc.onload = () => window.SMPlanSet ? resolve() : reject(new Error('plan set engine did not start'));
     sc.onerror = () => { _planSetLoading = null; reject(new Error('could not download the plan set engine — check the connection and try again')); };
     document.head.appendChild(sc);
@@ -14795,23 +14881,23 @@ const PANEL_DB = {
     { model: 'Alpha Pure-R 410', w: 410, voc: 44.9, vmp: 38.1, isc: 11.59, imp: 10.75, length_mm: 1730, width_mm: 1118, thick_mm: 30, weight_kg: 19.5, cells: 108, tech: 'HJT', datasheet: '/datasheets/panels/rec-alpha-pure-r.pdf' },
     { model: 'Alpha Pure-R 420', w: 420, voc: 45.3, vmp: 38.4, isc: 11.72, imp: 10.95, length_mm: 1730, width_mm: 1118, thick_mm: 30, weight_kg: 19.5, cells: 108, tech: 'HJT', datasheet: '/datasheets/panels/rec-alpha-pure-r.pdf' },
     { model: 'Alpha Pure-R 430', w: 430, voc: 45.7, vmp: 38.5, isc: 11.91, imp: 11.17, length_mm: 1730, width_mm: 1118, thick_mm: 30, weight_kg: 19.5, cells: 108, tech: 'HJT', datasheet: '/datasheets/panels/rec-alpha-pure-r.pdf' },
-    { model: 'Alpha Pure-RX 440', w: 440, voc: 45.4, vmp: 37.8, isc: 12.28, imp: 11.64, length_mm: 1821, width_mm: 1016, thick_mm: 30, weight_kg: 20.8, cells: 112, tech: 'HJT', datasheet: '/datasheets/panels/rec-alpha-pure-rx.pdf' },
+    { model: 'Alpha Pure-RX 440', w: 440, voc: 45.4, vmp: 37.8, isc: 12.28, imp: 11.64, length_mm: 1821, width_mm: 1016, thick_mm: 30, weight_kg: 20.8, cells: 112, tech: 'HJT' },
     { model: 'Alpha Pure-RX 460', w: 460, voc: 45.9, vmp: 38.2, isc: 12.55, imp: 12.04, length_mm: 1821, width_mm: 1016, thick_mm: 30, weight_kg: 20.8, cells: 112, tech: 'HJT', datasheet: '/datasheets/panels/rec-alpha-pure-rx.pdf' },
     { model: 'Alpha Pure-RX 470', w: 470, voc: 46.3, vmp: 38.4, isc: 12.75, imp: 12.24, length_mm: 1821, width_mm: 1016, thick_mm: 30, weight_kg: 20.8, cells: 112, tech: 'HJT', datasheet: '/datasheets/panels/rec-alpha-pure-rx.pdf' }
   ],
   'Silfab': [
-    { model: 'Prime NTC 420', w: 420, voc: 38.1, vmp: 32.3, isc: 13.96, imp: 13.01, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.7, cells: 108, tech: 'N-type TOPCon', datasheet: '/datasheets/panels/silfab-prime-ntc.pdf' },
-    { model: 'Prime NTC 430', w: 430, voc: 38.4, vmp: 32.6, isc: 14.10, imp: 13.20, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.7, cells: 108, tech: 'N-type TOPCon', datasheet: '/datasheets/panels/silfab-prime-ntc.pdf' },
+    { model: 'Prime NTC 420', w: 420, voc: 38.1, vmp: 32.3, isc: 13.96, imp: 13.01, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.7, cells: 108, tech: 'N-type TOPCon' },
+    { model: 'Prime NTC 430', w: 430, voc: 38.4, vmp: 32.6, isc: 14.10, imp: 13.20, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.7, cells: 108, tech: 'N-type TOPCon' },
     { model: 'Prime NTC 440', w: 440, voc: 38.7, vmp: 32.8, isc: 14.22, imp: 13.42, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.7, cells: 108, tech: 'N-type TOPCon', datasheet: '/datasheets/panels/silfab-prime-ntc.pdf' },
     { model: 'Elite BIO 410', w: 410, voc: 45.5, vmp: 37.8, isc: 11.43, imp: 10.85, length_mm: 1765, width_mm: 1048, thick_mm: 35, weight_kg: 20.5, cells: 120, tech: 'Mono PERC', datasheet: '/datasheets/panels/silfab-elite.pdf' },
-    { model: 'Elite BG 500', w: 500, voc: 51.8, vmp: 42.8, isc: 12.54, imp: 11.69, length_mm: 2094, width_mm: 1038, thick_mm: 35, weight_kg: 24.8, cells: 144, tech: 'Mono PERC (Commercial)', datasheet: '/datasheets/panels/silfab-elite.pdf' }
+    { model: 'Elite BG 500', w: 500, voc: 51.8, vmp: 42.8, isc: 12.54, imp: 11.69, length_mm: 2094, width_mm: 1038, thick_mm: 35, weight_kg: 24.8, cells: 144, tech: 'Mono PERC (Commercial)' }
   ],
   'Canadian Solar': [
     { model: 'HiKu6 CS6R-410MS', w: 410, voc: 37.2, vmp: 31.1, isc: 13.92, imp: 13.19, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.0, cells: 108, tech: 'Mono PERC', datasheet: '/datasheets/panels/canadian-solar-hiku6.pdf' },
     { model: 'HiKu6 CS6R-420MS', w: 420, voc: 37.5, vmp: 31.3, isc: 14.02, imp: 13.43, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.0, cells: 108, tech: 'Mono PERC', datasheet: '/datasheets/panels/canadian-solar-hiku6.pdf' },
-    { model: 'TOPHiKu6 CS6R-430T', w: 430, voc: 38.1, vmp: 32.2, isc: 14.12, imp: 13.36, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.0, cells: 108, tech: 'N-type TOPCon', datasheet: '/datasheets/panels/canadian-solar-hiku6.pdf' },
-    { model: 'TOPHiKu6 CS6R-440T', w: 440, voc: 38.3, vmp: 32.5, isc: 14.22, imp: 13.55, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.0, cells: 108, tech: 'N-type TOPCon', datasheet: '/datasheets/panels/canadian-solar-hiku6.pdf' },
-    { model: 'HiKu7 CS7L-590MS', w: 590, voc: 51.5, vmp: 42.8, isc: 14.54, imp: 13.79, length_mm: 2172, width_mm: 1303, thick_mm: 35, weight_kg: 31.8, cells: 144, tech: 'Mono PERC (Commercial)', datasheet: '/datasheets/panels/canadian-solar-topbihiku7.pdf' },
+    { model: 'TOPHiKu6 CS6R-430T', w: 430, voc: 38.1, vmp: 32.2, isc: 14.12, imp: 13.36, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.0, cells: 108, tech: 'N-type TOPCon' },
+    { model: 'TOPHiKu6 CS6R-440T', w: 440, voc: 38.3, vmp: 32.5, isc: 14.22, imp: 13.55, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.0, cells: 108, tech: 'N-type TOPCon' },
+    { model: 'HiKu7 CS7L-590MS', w: 590, voc: 51.5, vmp: 42.8, isc: 14.54, imp: 13.79, length_mm: 2172, width_mm: 1303, thick_mm: 35, weight_kg: 31.8, cells: 144, tech: 'Mono PERC (Commercial)' },
     { model: 'TOPBiHiKu7 CS7N-690TB', w: 690, voc: 56.2, vmp: 47.3, isc: 15.67, imp: 14.60, length_mm: 2384, width_mm: 1303, thick_mm: 33, weight_kg: 34.4, cells: 132, tech: 'N-type Bifacial (Commercial)', datasheet: '/datasheets/panels/canadian-solar-topbihiku7.pdf' }
   ],
   'Jinko Solar': [
@@ -14825,45 +14911,45 @@ const PANEL_DB = {
     { model: 'Vertex S+ TSM-NEG9R.28 430', w: 430, voc: 37.7, vmp: 32.3, isc: 13.94, imp: 13.32, length_mm: 1762, width_mm: 1134, thick_mm: 30, weight_kg: 21.5, cells: 108, tech: 'N-type TOPCon', datasheet: '/datasheets/panels/trina-vertex-s-plus.pdf' },
     { model: 'Vertex S+ TSM-NEG9R.28 440', w: 440, voc: 38.0, vmp: 32.5, isc: 14.03, imp: 13.47, length_mm: 1762, width_mm: 1134, thick_mm: 30, weight_kg: 21.5, cells: 108, tech: 'N-type TOPCon', datasheet: '/datasheets/panels/trina-vertex-s-plus.pdf' },
     { model: 'Vertex S+ TSM-NEG9R.28 445', w: 445, voc: 38.1, vmp: 32.7, isc: 14.11, imp: 13.62, length_mm: 1762, width_mm: 1134, thick_mm: 30, weight_kg: 21.5, cells: 108, tech: 'N-type TOPCon', datasheet: '/datasheets/panels/trina-vertex-s-plus.pdf' },
-    { model: 'Vertex TSM-NEG21C.20 585', w: 585, voc: 51.3, vmp: 43.1, isc: 14.47, imp: 13.58, length_mm: 2172, width_mm: 1303, thick_mm: 35, weight_kg: 32.8, cells: 132, tech: 'N-type TOPCon (Commercial)', datasheet: '/datasheets/panels/trina-vertex-commercial.pdf' },
-    { model: 'Vertex TSM-DEG21C.20 670', w: 670, voc: 53.3, vmp: 44.8, isc: 16.15, imp: 14.96, length_mm: 2384, width_mm: 1303, thick_mm: 33, weight_kg: 33.8, cells: 132, tech: 'Bifacial TOPCon (Commercial)', datasheet: '/datasheets/panels/trina-vertex-commercial.pdf' }
+    { model: 'Vertex TSM-NEG21C.20 585', w: 585, voc: 51.3, vmp: 43.1, isc: 14.47, imp: 13.58, length_mm: 2172, width_mm: 1303, thick_mm: 35, weight_kg: 32.8, cells: 132, tech: 'N-type TOPCon (Commercial)' },
+    { model: 'Vertex TSM-DEG21C.20 670', w: 670, voc: 53.3, vmp: 44.8, isc: 16.15, imp: 14.96, length_mm: 2384, width_mm: 1303, thick_mm: 33, weight_kg: 33.8, cells: 132, tech: 'Bifacial TOPCon (Commercial)' }
   ],
   'JA Solar': [
     { model: 'DeepBlue 3.0 JAM54S30 405', w: 405, voc: 37.4, vmp: 31.3, isc: 13.77, imp: 12.95, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.5, cells: 108, tech: 'Mono PERC', datasheet: '/datasheets/panels/ja-solar-deepblue-3.pdf' },
     { model: 'DeepBlue 3.0 JAM54S30 415', w: 415, voc: 37.6, vmp: 31.5, isc: 13.88, imp: 13.18, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.5, cells: 108, tech: 'Mono PERC', datasheet: '/datasheets/panels/ja-solar-deepblue-3.pdf' },
     { model: 'DeepBlue 4.0 Pro JAM54D41 445', w: 445, voc: 41.7, vmp: 34.7, isc: 13.81, imp: 12.83, length_mm: 1762, width_mm: 1134, thick_mm: 30, weight_kg: 22.5, cells: 108, tech: 'N-type Bifacial', datasheet: '/datasheets/panels/ja-solar-deepblue-4-pro.pdf' },
-    { model: 'DeepBlue 4.0 Pro JAM72D40 580', w: 580, voc: 52.4, vmp: 43.8, isc: 13.98, imp: 13.25, length_mm: 2333, width_mm: 1134, thick_mm: 35, weight_kg: 27.3, cells: 144, tech: 'N-type Bifacial (Commercial)', datasheet: '/datasheets/panels/ja-solar-deepblue-4-pro.pdf' }
+    { model: 'DeepBlue 4.0 Pro JAM72D40 580', w: 580, voc: 52.4, vmp: 43.8, isc: 13.98, imp: 13.25, length_mm: 2333, width_mm: 1134, thick_mm: 35, weight_kg: 27.3, cells: 144, tech: 'N-type Bifacial (Commercial)' }
   ],
   'LONGi': [
-    { model: 'Hi-MO 6 LR5-54HIH 420', w: 420, voc: 37.6, vmp: 31.7, isc: 13.97, imp: 13.26, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.0, cells: 108, tech: 'Mono PERC', datasheet: '/datasheets/panels/longi-hi-mo-6.pdf' },
+    { model: 'Hi-MO 6 LR5-54HIH 420', w: 420, voc: 37.6, vmp: 31.7, isc: 13.97, imp: 13.26, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.0, cells: 108, tech: 'Mono PERC' },
     { model: 'Hi-MO X6 LR5-54HTH 440', w: 440, voc: 41.9, vmp: 34.9, isc: 13.62, imp: 12.62, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.0, cells: 108, tech: 'HPBC', datasheet: '/datasheets/panels/longi-hi-mo-x6.pdf' },
     { model: 'Hi-MO 7 LR5-72HTH 590', w: 590, voc: 53.2, vmp: 44.2, isc: 14.19, imp: 13.35, length_mm: 2382, width_mm: 1134, thick_mm: 35, weight_kg: 32.2, cells: 144, tech: 'N-type TOPCon (Commercial)', datasheet: '/datasheets/panels/longi-hi-mo-7.pdf' }
   ],
   'Maxeon (SunPower)': [
     { model: 'Maxeon 3 SPR-MAX3-420', w: 420, voc: 69.5, vmp: 58.6, isc: 7.61, imp: 7.17, length_mm: 1690, width_mm: 1046, thick_mm: 40, weight_kg: 19.0, cells: 104, tech: 'IBC', datasheet: '/datasheets/panels/maxeon-3.pdf' },
     { model: 'Maxeon 6 SPR-MAX6-440', w: 440, voc: 75.9, vmp: 63.5, isc: 7.40, imp: 6.93, length_mm: 1872, width_mm: 1062, thick_mm: 40, weight_kg: 21.5, cells: 104, tech: 'IBC', datasheet: '/datasheets/panels/maxeon-6.pdf' },
-    { model: 'Performance 6 SPR-P6-430', w: 430, voc: 45.7, vmp: 38.1, isc: 12.03, imp: 11.30, length_mm: 1812, width_mm: 1054, thick_mm: 40, weight_kg: 22.0, cells: 108, tech: 'Mono PERC', datasheet: '/datasheets/panels/maxeon-performance-6.pdf' }
+    { model: 'Performance 6 SPR-P6-430', w: 430, voc: 45.7, vmp: 38.1, isc: 12.03, imp: 11.30, length_mm: 1812, width_mm: 1054, thick_mm: 40, weight_kg: 22.0, cells: 108, tech: 'Mono PERC' }
   ],
   'Mission Solar': [
-    { model: 'MSE PERC 66 BLK 420', w: 420, voc: 49.4, vmp: 40.6, isc: 11.01, imp: 10.35, length_mm: 1879, width_mm: 1045, thick_mm: 35, weight_kg: 22.3, cells: 132, tech: 'Mono PERC', datasheet: '/datasheets/panels/mission-solar-mse-perc.pdf' },
-    { model: 'MSE PERC 72 BLK 450', w: 450, voc: 49.7, vmp: 40.8, isc: 11.50, imp: 11.02, length_mm: 2008, width_mm: 1002, thick_mm: 35, weight_kg: 25.3, cells: 144, tech: 'Mono PERC', datasheet: '/datasheets/panels/mission-solar-mse-perc.pdf' }
+    { model: 'MSE PERC 66 BLK 420', w: 420, voc: 49.4, vmp: 40.6, isc: 11.01, imp: 10.35, length_mm: 1879, width_mm: 1045, thick_mm: 35, weight_kg: 22.3, cells: 132, tech: 'Mono PERC' },
+    { model: 'MSE PERC 72 BLK 450', w: 450, voc: 49.7, vmp: 40.8, isc: 11.50, imp: 11.02, length_mm: 2008, width_mm: 1002, thick_mm: 35, weight_kg: 25.3, cells: 144, tech: 'Mono PERC' }
   ],
   'SEG Solar': [
-    { model: 'Yukon N SEG-435-BMA-BB', w: 435, voc: 37.5, vmp: 31.4, isc: 14.39, imp: 13.87, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 22.0, cells: 108, tech: 'N-type TOPCon', datasheet: '/datasheets/panels/seg-solar-yukon-n.pdf' },
-    { model: 'Yukon N SEG-440-BMA-BB', w: 440, voc: 37.6, vmp: 31.6, isc: 14.44, imp: 13.92, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 22.0, cells: 108, tech: 'N-type TOPCon', datasheet: '/datasheets/panels/seg-solar-yukon-n.pdf' }
+    { model: 'Yukon N SEG-435-BMA-BB', w: 435, voc: 37.5, vmp: 31.4, isc: 14.39, imp: 13.87, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 22.0, cells: 108, tech: 'N-type TOPCon' },
+    { model: 'Yukon N SEG-440-BMA-BB', w: 440, voc: 37.6, vmp: 31.6, isc: 14.44, imp: 13.92, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 22.0, cells: 108, tech: 'N-type TOPCon' }
   ],
   'Hyundai': [
     { model: 'HiE-S410VG 410', w: 410, voc: 44.4, vmp: 37.2, isc: 11.60, imp: 11.02, length_mm: 1719, width_mm: 1140, thick_mm: 35, weight_kg: 20.0, cells: 120, tech: 'Mono PERC', datasheet: '/datasheets/panels/hyundai-hie-s.pdf' }
   ],
   'Aiko Solar': [
-    { model: 'Neostar 2P A-MAH54Mb 440', w: 440, voc: 39.6, vmp: 33.1, isc: 14.00, imp: 13.30, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.4, cells: 108, tech: 'ABC (All Back Contact)', datasheet: '/datasheets/panels/aiko-neostar-2p.pdf' },
-    { model: 'Neostar 2P A-MAH54Mb 450', w: 450, voc: 39.8, vmp: 33.3, isc: 14.05, imp: 13.51, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.4, cells: 108, tech: 'ABC (All Back Contact)', datasheet: '/datasheets/panels/aiko-neostar-2p.pdf' }
+    { model: 'Neostar 2P A-MAH54Mb 440', w: 440, voc: 39.6, vmp: 33.1, isc: 14.00, imp: 13.30, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.4, cells: 108, tech: 'ABC (All Back Contact)' },
+    { model: 'Neostar 2P A-MAH54Mb 450', w: 450, voc: 39.8, vmp: 33.3, isc: 14.05, imp: 13.51, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 21.4, cells: 108, tech: 'ABC (All Back Contact)' }
   ],
   'First Solar': [
     { model: 'Series 6 Plus FS-6450A 450', w: 450, voc: 219.2, vmp: 181.5, isc: 2.77, imp: 2.48, length_mm: 2009, width_mm: 1232, thick_mm: 46, weight_kg: 34.5, cells: 264, tech: 'CdTe Thin-film (Commercial)', datasheet: '/datasheets/panels/first-solar-series-6-plus.pdf' }
   ],
   'Hyperion': [
-    { model: 'HPM54-N-430', w: 430, voc: 38.1, vmp: 32.3, isc: 14.10, imp: 13.31, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 22.1, cells: 108, tech: 'N-type TOPCon', datasheet: '/datasheets/panels/hyperion-hpm54-n.pdf' }
+    { model: 'HPM54-N-430', w: 430, voc: 38.1, vmp: 32.3, isc: 14.10, imp: 13.31, length_mm: 1722, width_mm: 1134, thick_mm: 30, weight_kg: 22.1, cells: 108, tech: 'N-type TOPCon' }
   ]
 };
 
@@ -17399,7 +17485,7 @@ const INVERTER_DB = {
       { model: 'IQ8M',       peakAC: 330, maxDC: 470, minPanelW: 260, maxPanelW: 470, maxPerBranch: 11, voltage: '240V split', warranty: '25 years', notes: 'Mid-range residential', datasheet: '/datasheets/inverters/enphase-iq8-series-residential.pdf' },
       { model: 'IQ8A',       peakAC: 366, maxDC: 500, minPanelW: 295, maxPanelW: 500, maxPerBranch: 11, voltage: '240V split', warranty: '25 years', notes: 'Higher power residential', datasheet: '/datasheets/inverters/enphase-iq8-series-residential.pdf' },
       { model: 'IQ8H',       peakAC: 384, maxDC: 530, minPanelW: 320, maxPanelW: 530, maxPerBranch: 10, voltage: '240V split', warranty: '25 years', notes: '240V split-phase backup-ready', datasheet: '/datasheets/inverters/enphase-iq8-series-residential.pdf' },
-      { model: 'IQ8P',       peakAC: 480, maxDC: 650, minPanelW: 400, maxPanelW: 650, maxPerBranch:  8, voltage: '240V split', warranty: '25 years', notes: 'Large residential + commercial modules', datasheet: '/datasheets/inverters/enphase-iq8-commercial.pdf' },
+      { model: 'IQ8P',       peakAC: 480, maxDC: 650, minPanelW: 400, maxPanelW: 650, maxPerBranch:  8, voltage: '240V split', warranty: '25 years', notes: 'Large residential + commercial modules', datasheet: '/datasheets/inverters/enphase-iq8p.pdf' },
       { model: 'IQ8P-3P',    peakAC: 480, maxDC: 640, minPanelW: 380, maxPanelW: 640, maxPerBranch: 12, voltage: '208V 3-phase', warranty: '25 years', notes: 'Commercial 3-phase (120/208V 4W)', datasheet: '/datasheets/inverters/enphase-iq8-commercial.pdf' },
       { model: 'IQ8H-3P',    peakAC: 384, maxDC: 540, minPanelW: 320, maxPanelW: 540, maxPerBranch: 15, voltage: '208V 3-phase', warranty: '25 years', notes: 'Commercial 3-phase (120/208V 4W)', datasheet: '/datasheets/inverters/enphase-iq8-commercial.pdf' },
     ],
