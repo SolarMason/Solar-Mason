@@ -1,0 +1,17 @@
+{
+ "home": "<street address of a house with good Google roof data>",
+ "flat": "<address of a large flat-roofed building>",
+ "sites": [
+  [
+   "home",
+   "<address 1>"
+  ],
+  [
+   "business",
+   "<address 2>"
+  ]
+ ],
+ "home2": "<a second house, different utility if possible>",
+ "commercial": "<a commercial address>",
+ "city": "<a city-centre address in another utility territory>"
+}

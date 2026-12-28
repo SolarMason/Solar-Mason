@@ -1,0 +1,26 @@
+const CFG = require('./cfg.js');
+const OUT = require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT, { recursive: true });
+const { chromium } = require('playwright'); const fs = require('fs'); const L = (...a) => console.log(...a);
+(async () => { const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1500, height: 950 }, acceptDownloads: true });
+  const mk = async () => { const p = await ctx.newPage(); p.on('pageerror', e => L('[PAGEERROR]', e.message)); p.on('dialog', d => d.accept());
+    await p.route(u => u.hostname === 'solarmason.com' && !/\.(png|jpg|webp|svg|ico|css|woff2?)$/.test(u.pathname), r => { const u = new (require('url').URL)(r.request().url()); let f = (process.env.SM_ROOT || require('path').resolve(__dirname, '../..')) + decodeURIComponent(u.pathname); if (f.endsWith('/')) f += 'index.html'; if (fs.existsSync(f) && fs.statSync(f).isFile()) return r.fulfill({ status: 200, contentType: f.endsWith('.js') ? 'application/javascript' : f.endsWith('.pdf') ? 'application/pdf' : 'text/html; charset=utf-8', body: fs.readFileSync(f) }); return r.continue(); });
+    await p.goto('https://solarmason.com/calculators/design-studio/', { waitUntil: 'load' }); await p.waitForTimeout(2500); return p; };
+  const snap = p => p.evaluate(() => JSON.stringify({ addr: DS_STATE.address, n: DS_STATE.activePanels.size, first: Array.from(DS_STATE.activePanels).sort((a, b) => a - b).slice(0, 6), panel: DS_STATE.selectedPanelKey, invType: DS_STATE.inverterType, brand: DS_STATE.inverterBrand, sel: DS_STATE.inverterSelection, sized: DS_STATE.sizedSE && DS_STATE.sizedSE.inverter && DS_STATE.sizedSE.inverter.model, mpu: document.getElementById('ds-mpu-existing').value, bat: DS_STATE.batterySelection && DS_STATE.batterySelection.key, equip: Object.keys(DS_STATE.psEquip).sort(), parcel: (DS_STATE.psParcel || []).length, contractor: document.getElementById('ds-ps-contractor').value, parcelNo: document.getElementById('ds-ps-parcel').value, frame: document.getElementById('ds-ps-frame').value, wind: DS_STATE.avansWindMph, snow: DS_STATE.avansSnowPsf, src: document.getElementById('ds-ps-loadsrc').value, len: document.getElementById('ds-ps-len-array').value + '/' + document.getElementById('ds-ps-len-service').value, kwh: DS_STATE.results && Math.round(DS_STATE.results.annualProd) }));
+  let p = await mk();
+  L('save with no address:', await p.evaluate(() => { projSave(); return document.getElementById('ds-proj-msg').textContent; }));
+  await p.evaluate(() => { DS_STATE.userViewPreference = '2d'; document.getElementById('ds-addr-input').value = CFG.home; return manualGeocode(); }); await p.waitForTimeout(12000);
+  await p.evaluate(() => { applyTopNPanels(22); setInverterType('string'); updateSystemStats(); const set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); };
+    set('ds-ps-contractor', 'Test Co'); set('ds-ps-parcel', '11-22-33'); set('ds-ps-frame', '2x8 rafters'); set('ds-ps-wind', '110'); set('ds-ps-snow', '35'); set('ds-ps-loadsrc', 'building department design criteria'); set('ds-mpu-existing', '100'); set('ds-bat-model', 'tesla-pw3');
+    const c = psArrayCenter(), d = (dn, de) => ({ lat: c.lat + dn / 110540, lng: c.lng + de / (111320 * Math.cos(c.lat * Math.PI / 180)) }); psMapReady(); psSetMarker('meter', d(-9, -12)); psSetMarker('disc', d(-9, -11.4)); psSetMarker('panel', d(-8, -10)); psSetMarker('inv', d(-7, -9)); DS_STATE._psParcelPts = [d(22, -20), d(22, 24), d(-26, 24), d(-26, -20)]; psFinishParcel(); psAfterMarks && 0; document.getElementById('ds-ps-len-array').value = '95'; });
+  await p.evaluate(() => runDesignStudio()); await p.waitForTimeout(8000);
+  const before = await snap(p); L('before:', before);
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => projSave())]); const file = OUT + '/proj-' + dl.suggestedFilename(); await dl.saveAs(file);
+  L('saved:', dl.suggestedFilename(), fs.statSync(file).size + ' bytes |', await p.evaluate(() => document.getElementById('ds-proj-msg').textContent));
+  await p.close(); p = await mk(); await p.evaluate(() => { DS_STATE.userViewPreference = '2d'; });
+  await p.setInputFiles('#ds-proj-file', file); for (let i = 0; i < 60; i++) { await p.waitForTimeout(1000); const t = await p.evaluate(() => document.getElementById('ds-proj-openmsg').textContent); if (/^Project opened|could not|not a/.test(t)) break; }
+  L('open msg:', await p.evaluate(() => document.getElementById('ds-proj-openmsg').textContent)); await p.waitForTimeout(3000);
+  const after = await snap(p); L('after: ', after); L('IDENTICAL:', before === after);
+  fs.writeFileSync(OUT + '/bad1.json', '{"type":"other"}'); fs.writeFileSync(OUT + '/bad2.json', 'not json <script>'); const P = JSON.parse(fs.readFileSync(file)); P.coords.lat = 'x'; fs.writeFileSync(OUT + '/bad3.json', JSON.stringify(P));
+  for (const f of ['bad1.json', 'bad2.json', 'bad3.json'].map(x => OUT + '/' + x)) { await p.setInputFiles('#ds-proj-file', f); await p.waitForTimeout(700); L(f + ':', await p.evaluate(() => document.getElementById('ds-proj-openmsg').textContent)); }
+  await b.close(); })();

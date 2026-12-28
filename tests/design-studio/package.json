@@ -1,0 +1,1 @@
+{ "name": "design-studio-tests", "private": true, "description": "Browser tests for the Design Studio and its plan set", "dependencies": { "playwright": "^1.66.1" } }

@@ -1,0 +1,6 @@
+node_modules/
+out/
+sites.local.json
+package-lock.json
+*.png
+node_modules

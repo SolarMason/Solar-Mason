@@ -106,6 +106,7 @@
     const tc = mod.tcVoc != null ? mod.tcVoc : -0.25;
     if (mod.tcVoc == null) E.assumptions.push('Module open-circuit voltage temperature coefficient taken as −0.25 %/°C (typical for this cell type); confirm on the module data sheet.');
     const vocCold = mod.voc ? mod.voc * (1 + tc / 100 * (T.low - 25)) : null;
+    if (!mod.datasheet) E.notes.push(`Module values for ${mod.brand || ''} ${mod.model || ''} (Voc ${mod.voc || '—'} V, Isc ${mod.isc || '—'} A, size, weight) are catalogue entries that have not been checked against the maker's data sheet. Confirm them before submitting.`);
     E.vocCold = vocCold; E.tcVoc = tc;
     const ambAc = T.high;                 // conduits assumed ≥ 7/8 in. above the roof: no rooftop adder
     E.assumptions.push('Raceways on the roof are held at least 7/8 in. above the surface (no rooftop temperature adder). Terminals are rated 75 °C. Conductors are copper THWN-2 / PV wire rated 90 °C.');
@@ -337,7 +338,6 @@
     out.rows.push(['Modules', `${n} — ${f1(n * wLb, 0)} lb, ${f1(n * aFt2, 0)} ft² total`]);
     out.rows.push(['Design wind speed / exposure', `${V} mph, exposure ${exp} — typed design value, not a site lookup`]);
     out.rows.push(['Ground snow load', `${pg} psf — typed design value, not a site lookup`]);
-    if (!D.ground) out.rows.push(['Velocity pressure at 30 ft', `q = 0.00256 × Kz ${kz} × Kzt 1.0 × Kd 0.85 × V² = ${f1(qh, 1)} psf (ASCE 7 Eq. 26.10-1)`]);
     if (D.ground) {
       const types = {}; (S.groundArrays || S.avansArrays || []).forEach(a => { const t = a.type || a.sectionType; if (t) types[t] = (types[t] || 0) + 1; });
       const list = Object.keys(types).length ? Object.keys(types) : ['AVANS_8'];
@@ -350,9 +350,45 @@
       out.rows.push(['Array dead load on the roof', `${f1(wLb / aFt2, 2)} psf modules + ${rack} psf racking allowance = ${f1(dl, 2)} psf`, dl <= 4 ? 'at or under the 4 psf commonly accepted without a full analysis' : 'OVER 4 psf — structural analysis required']);
       if (att > 0 && pitched > 0) { const pt = pitched * (wLb + rack * aFt2) / att; out.rows.push(['Roof attachments', `${att} attachments for ${pitched} modules — ${f1(pitched * aFt2 / att, 1)} ft² and ${f1(pt, 0)} lb dead load each`, pt <= 45 ? 'at or under 45 lb per attachment' : 'over 45 lb per attachment — engineer to review']); }
       if (flatN) out.rows.push(['Flat-roof racks', `${flatN} modules on ballasted racks — ballast weight, roof capacity and wind design by the racking maker's engineering and the engineer of record. Typical ballasted systems add 3–8 psf.`, 'By engineer of record']);
-      out.rows.push(['Wind uplift on the array', 'Components-and-cladding pressures for roof-mounted panels (ASCE 7-16 §29.4.3 / 29.4.4), attachment spacing and fastener pull-out: by the engineer of record using the racking maker\'s span tables.', 'By engineer of record']);
-      out.rows.push(['Existing roof framing', 'Rafter or truss size, spacing, span and condition must be measured on site.', 'By engineer of record']);
-      
+      if (pitched > 0) {
+        // ── Wind uplift, snow and fastener check (ASCE 7-16 §26.10, §29.4.4, Fig. 30.3-2A–D, §7.3–7.4, §2.4.1; NDS 2018 §12.2) ──
+        const F = D.F || {}, pp = D.panels.filter(q => !q.flatRack), tilts = pp.map(q => getPanelAngles(q).tilt || 0).sort((x, y) => x - y);
+        const th = tilts[Math.floor(tilts.length / 2)] || 0, thMax = tilts[tilts.length - 1] || 0, cth = Math.cos(th * Math.PI / 180);
+        const stories = +F.stories || 2, h = { 1: 15, 2: 25, 3: 35 }[stories] || 25;
+        const ex = { B: [7.0, 1200], C: [9.5, 900], D: [11.5, 700] }[exp] || [7.0, 1200], Kh = 2.01 * Math.pow(Math.max(h, 15) / ex[1], 2 / ex[0]), q = 0.00256 * Kh * 1.0 * 0.85 * 1.0 * V * V;
+        out.rows.push(['Mean roof height', `${h} ft assumed for ${stories} ${stories === 1 ? 'story' : 'stories'} · roof slope ${f1(th, 0)}°` + (thMax - tilts[0] > 3 ? ` (planes from ${f1(tilts[0], 0)}° to ${f1(thMax, 0)}°)` : '')]);
+        out.rows.push(['Velocity pressure at roof height', `Kz = 2.01 × (${Math.max(h, 15)} / ${ex[1]})^(2/${ex[0]}) = ${f1(Kh, 3)} · qh = 0.00256 × Kz × Kzt 1.0 × Kd 0.85 × Ke 1.0 × ${V}² = ${f1(q, 1)} psf (ASCE 7-16 Eq. 26.10-1)`]);
+        // Largest uplift coefficients (10 ft² values, no reduction for larger areas) for roof zones 1 / 2 / 3, gable roof, by slope band.
+        const FIGS = [[7, '30.3-2A', 'up to 7°', -1.7, -2.3, -3.2], [20, '30.3-2B', '7° to 20°', -2.0, -3.0, -3.6], [27, '30.3-2C', '20° to 27°', -1.5, -2.5, -3.6], [45, '30.3-2D', '27° to 45°', -1.8, -2.0, -3.2]];
+        const bands = FIGS.map(f => ({ f, n: 0 })); let steep = 0; for (const t of tilts) { const bi = FIGS.findIndex(f => t <= f[0]); if (bi < 0) steep++; else bands[bi].n++; }
+        const land = pp.filter(q => q.orientation === 'LANDSCAPE').length > pp.length / 2, upIn = (land ? (mod.width_mm || 1134) : (mod.length_mm || 1762)) / 25.4;
+        const sIn = +F.attspace || 48, fsp = +F.fspacing || 24, trib = a => (a / 12) * (upIn / 2 / 12);
+        const G = 0.42, Dlag = 0.3125, emb = 2.5, Wlag = 1800 * Math.pow(G, 1.5) * Math.pow(Dlag, 0.75), cap = Wlag * 1.6 * emb;
+        const gA = A => A <= 10 ? 0.8 : A >= 100 ? 0.4 : 0.8 - 0.4 * Math.log10(A / 10), At = trib(sIn), ga = gA(At), used = bands.filter(x => x.n);
+        out.uplift = []; out.upliftOk = true;
+        if (used.length) {
+          out.rows.push(['Wind uplift method', `p = qh × GCp × γE × γa (ASCE 7-16 Eq. 29.4-7, panels parallel to the roof and within 10 in. of it) · GCp from Figures ${used.map(x => x.f[1]).join(', ')} at 10 ft², gable roof · γE = 1.5 for panels at an exposed edge of the array, 1.0 inside · γa = ${f1(ga, 2)} for the ${f1(At, 1)} ft² carried by one attachment (Figure 29.4-8)`]);
+          out.rows.push(['Lag screw capacity', `5/16 in. lag, ${emb} in. of thread in the framing member, specific gravity ${G} (Spruce-Pine-Fir, the lowest of the common framing species): W = 1800 × G^1.5 × D^0.75 = ${f1(Wlag, 0)} lb per inch × ${emb} in. × 1.6 wind duration = ${f1(cap, 0)} lb allowable (NDS 2018 §12.2, Table 2.3.2)`]);
+          for (const { f, n: nb } of used) {
+            const dlN = dl * Math.cos(f[0] * Math.PI / 180);   // least dead load holding the panel down in this band
+            [['zone 1, field of the roof', f[3]], ['zone 2, edges, eaves and ridge', f[4]], ['zone 3, corners', f[5]]].forEach(([zn, gcp]) => {
+              const pE = q * gcp * 1.5 * ga, pI = q * gcp * ga, net = Math.max(0, 0.6 * Math.abs(pE) - 0.6 * dlN), T = net * At;
+              const sMax = net > 0 ? cap / (net * (upIn / 2 / 12)) * 12 : 999, sAllow = Math.max(0, Math.floor(Math.min(sMax, 72) / fsp) * fsp), ok = T <= cap; if (!ok) out.upliftOk = false;
+              out.uplift.push({ band: f[2], zone: zn, gcp, pEdge: pE, pIn: pI, T, cap, sAllow, ok });
+              out.rows.push([`Slope ${f[2]} — ${zn}`, `GCp ${gcp} · ${f1(Math.abs(pE), 1)} psf up at the array edge, ${f1(Math.abs(pI), 1)} psf inside · net 0.6D + 0.6W = ${f1(net, 1)} psf · ${f1(T, 0)} lb on one attachment at ${sIn} in. spacing, ${f1(cap, 0)} lb allowed` + (zn[5] === '1' ? ` · ${nb} module${nb === 1 ? '' : 's'} on this slope` : ''),
+                ok ? `${f1(T / cap * 100, 0)}% of the lag screw capacity` : (sAllow >= fsp ? `OVER — reduce attachment spacing to ${sAllow} in. in this zone` : 'OVER — keep modules out of this zone, or attachment by the engineer of record')]);
+            });
+          }
+          out.notes.push(`Roof zones (ASCE 7-16 Figures 30.3-2A to 2D): zones 2 and 3 are the strips of width a along the eaves, rakes, ridge and corners, where a is the smaller of 10% of the building's least width and 0.4 × ${h} ft = ${f1(0.4 * h, 0)} ft, but not less than 4% of the least width or 3 ft.`);
+          out.notes.push('Wind coefficients are the largest 10 ft² gable-roof values for each zone, with no reduction for larger areas, and the uplift is taken at the exposed array edge (γE = 1.5). Hip roofs up to 27° are covered by these values; hip roofs steeper than 27° are outside this check. The rail span and the attachment\'s own rated load come from the racking maker\'s span tables, which govern where lower.');
+        }
+        if (steep) out.rows.push(['Wind uplift — slopes over 45°', `${steep} module${steep === 1 ? '' : 's'} on roof planes steeper than 45°, which ASCE 7-16 Figures 30.3-2A to 2D do not cover.`, 'By engineer of record']);
+        // Snow on the array (ASCE 7-16 Eq. 7.3-1 and 7.4-1), combination D + S
+        const t0 = tilts[0] || 0, c0 = Math.cos(t0 * Math.PI / 180), Cs = t0 <= 45 ? 1 : t0 >= 70 ? 0 : (70 - t0) / 25, pf = 0.7 * 1.0 * 1.2 * 1.0 * pg, ps = Cs * pf, down = (dl + ps * c0) * trib(sIn);
+        out.rows.push(['Snow on the array', `ps = Cs ${f1(Cs, 2)} × 0.7 × Ce 1.0 × Ct 1.2 × Is 1.0 × pg ${pg} = ${f1(ps, 1)} psf (ASCE 7-16 Eq. 7.3-1, 7.4-1; unheated surface, no reduction for a slippery surface; shallowest plane ${f1(t0, 0)}°) · D + S = ${f1(down, 0)} lb down on one attachment at ${sIn} in. spacing`, 'Compare with the attachment\'s rated load']);
+        out.down = down; out.ps = ps; out.qh = q; out.theta = th;
+        out.rows.push(['Existing roof framing', (F.frame ? `${F.frame} at ${fsp} in. on centre, ${F.sheathing || 'deck to be confirmed'} — as entered. ` : 'Not entered yet. ') + 'Span, grade and condition must be measured on site; the framing check for the added array load is by the engineer of record.', 'By engineer of record']);
+      }
     }
     return out;
   };
@@ -624,7 +660,7 @@
   // PV-5 structural
   function sheetStructural(D, E, ST) {
     let s = heading(40, 44, 'STRUCTURAL SUMMARY — ' + (ST.kind === 'ground' ? 'GROUND MOUNT' : 'ROOF MOUNT')), y = 62;
-    const t = table(40, y, [{ t: 'Item', w: 260 }, { t: 'Value', w: DW - 20 - 260 - 300 }, { t: 'Result', w: 300 }], ST.rows.map(r => [r[0], r[1], r[2] ? (/^(OVER|over)/.test(r[2]) ? r[2].replace(/^over/, 'OVER') : (/^By /.test(r[2]) ? r[2] : 'OK — ' + r[2])) : '']), { size: 11 }); s += t.svg; y += t.h + 26;
+    const t = table(40, y, [{ t: 'Item', w: 260 }, { t: 'Value', w: DW - 20 - 260 - 300 }, { t: 'Result', w: 300 }], ST.rows.map(r => [r[0], r[1], r[2] ? (/^(OVER|over)/.test(r[2]) ? r[2].replace(/^over/, 'OVER') : (/^(By|Compare) /.test(r[2]) ? r[2] : 'OK — ' + r[2])) : '']), { size: 11 }); s += t.svg; y += t.h + 26;
     for (const l of ST.notes) { const p = para(40, y, '• ' + l, 200, { size: 11 }); s += p.svg; y += p.h + 6; }
     return sheet(D, E, 'PV-5', 'Structural summary', s);
   }
