@@ -5288,6 +5288,11 @@ body.ds-mode-ground .ds-ground-only{display:block}
             <div class="ds-field"><label>Tilt (°)</label><input type="number" id="ds-ground-tilt" value="30" min="0" max="60"></div>
             <div class="ds-field"><label>Azimuth (°)</label><input type="number" id="ds-ground-az" value="180" min="0" max="360"></div>
           </div>
+          <div class="ds-row">
+            <div class="ds-field"><label>Row gap (ft)</label><input type="number" id="ds-ground-gap" min="0" max="100" step="0.5" placeholder="auto" oninput="renderGroundInfo()" title="Clear ground between one row and the next. Leave blank to use the no-shade gap for this latitude and tilt."></div>
+            <div class="ds-field"><label>Two-sided panels</label><select id="ds-ground-bifacial" onchange="renderGroundInfo()" title="Bifacial modules also collect light reflected from the ground. Choose Yes only if the selected module is bifacial."><option value="0">No</option><option value="1">Yes (bifacial)</option></select></div>
+          </div>
+          <div id="ds-ground-info" style="font-size:.68rem;line-height:1.45;color:#475569;margin:.1rem 0 .45rem"></div>
           <div class="ds-ground-btn-row">
             <button class="ds-ground-btn ds-avans-btn active" data-type="AVANS_8" onclick="setAvansType('AVANS_8')">AVANS 8.0 <span style="opacity:.6;font-size:.62rem">2×4</span></button>
             <button class="ds-ground-btn ds-avans-btn" data-type="AVANS_10" onclick="setAvansType('AVANS_10')">AVANS 10.0 <span style="opacity:.6;font-size:.62rem">2×5</span></button>
@@ -5968,6 +5973,16 @@ body.ds-mode-ground .ds-ground-only{display:block}
 
     <button class="ds-btn ds-btn-full" id="ds-calc" onclick="runDesignStudio()"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M11 2L5 11h4l-2 7 8-9h-4z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg> Calculate &amp; Model</button>
     <button class="ds-btn ds-btn-sec ds-btn-full" id="ds-pdf" onclick="exportProposal()" style="margin-top:.6rem;display:none"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M5 2h7l4 4v12H5V2z" stroke="currentColor" stroke-width="1.4"/><path d="M12 2v4h4" stroke="currentColor" stroke-width="1.4"/><path d="M7 10h6M7 13h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg> Export Proposal PDF</button>
+    <div id="ds-planset-card" style="display:none;margin-top:.6rem;padding:.7rem .75rem;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC">
+      <div style="font-weight:700;font-size:.8rem;color:#0F172A">Engineering plan set</div>
+      <div style="font-size:.66rem;color:#475569;line-height:1.45;margin:.2rem 0 .5rem">Cover, aerial site plan, array layout with circuit map, single-line diagram, electrical calculations, structural summary, labels and materials — 8 sheets, 11 × 17 in, print or SVG, each with a PE stamp box.</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem">
+        <label style="font-size:.62rem;color:#475569">Array to inverter / combiner (ft)<input type="number" id="ds-ps-len-array" value="60" min="5" max="2000" step="5" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px"></label>
+        <label style="font-size:.62rem;color:#475569">Inverter / combiner to service (ft)<input type="number" id="ds-ps-len-service" value="30" min="5" max="2000" step="5" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px"></label>
+      </div>
+      <button class="ds-btn ds-btn-sec ds-btn-full" id="ds-planset-btn" onclick="openPlanSet()" style="margin-top:.55rem">Open plan set</button>
+      <div id="ds-planset-msg" style="font-size:.66rem;color:#475569;margin-top:.35rem;min-height:1em"></div>
+    </div>
 
     <!-- Results (populated after Calculate) -->
     <div class="ds-results" id="ds-results">
@@ -7335,6 +7350,7 @@ async function fetchSolarInsights() {
   DS_STATE.disabledPanels.clear();
   DS_STATE.selectedGroundPanel = null;
   DS_STATE.nextGroundIdx = 100000;
+  DS_STATE.flatBackup = {}; DS_STATE.flatDesign = {};      // flat-roof layouts belong to the previous address
   if (DS_STATE.obstructions) {
     DS_STATE.obstructions.forEach(o => o.setMap(null));
     DS_STATE.obstructions = [];
@@ -7393,6 +7409,165 @@ async function fetchSolarInsights() {
 // ═════════════════════════════════════════════════════════════
 // RENDER SEGMENT CARDS
 // ═════════════════════════════════════════════════════════════
+// ═════════════════════════════════════════════════════════════
+// FLAT / LOW-SLOPE ROOF LAYOUT
+// ═════════════════════════════════════════════════════════════
+// Google lays panels flat on a low-slope roof. Real flat-roof systems use
+// ballasted racks: tilted rows facing south, or east–west "tent" pairs. This
+// builds that layout inside the usable roof area Google detected (the union
+// of its panel positions, which already avoids roof equipment and edges):
+//   • rows follow the building's own lines;
+//   • row spacing comes from this site's Dec 21 sun (no shade 9am–3pm);
+//   • every rack must sit wholly inside the usable area, plus any extra edge
+//     clearance typed in;
+//   • production is modeled as an open rack with the layout's coverage ratio.
+const FLAT_ROOF_MAX_PITCH = 7;       // degrees — at or below this a segment is treated as low-slope
+function _angDist(a, b) { return Math.abs(((a - b + 540) % 360) - 180); }
+function isLowSlopeSegment(i) { const sg = DS_STATE.roofSegments[i]; return !!sg && (sg.pitchDeg || 0) <= FLAT_ROOF_MAX_PITCH; }
+
+function flatRoofSourcePanels(segIdx) {
+  const bk = DS_STATE.flatBackup && DS_STATE.flatBackup[segIdx];
+  return bk ? bk : DS_STATE.allPanels.filter(p => !p.isGround && !p.flatRack && p.segmentIndex === segIdx);
+}
+
+function computeFlatRoofLayout(segIdx, system, tiltDeg, setbackM) {
+  const seg = DS_STATE.roofSegments[segIdx], src = flatRoofSourcePanels(segIdx);
+  if (!seg || !src.length) return null;
+  const W = DS_STATE.panelWidthM || 1.045, H = DS_STATE.panelHeightM || 1.879;      // short side, long side
+  const lat = DS_STATE.coords ? DS_STATE.coords.lat : src[0].center.latitude;
+  const segAz = seg.azimuthDeg || 180;
+  const dirs = [0, 1, 2, 3].map(k => (segAz + 90 * k) % 360);
+  const facing = system === 'ew' ? dirs.slice().sort((a, b) => _angDist(a, 90) - _angDist(b, 90))[0]
+                                 : dirs.slice().sort((a, b) => _angDist(a, 180) - _angDist(b, 180))[0];
+  const kOdd = Math.round((((facing - segAz) % 360) + 360) % 360 / 90) % 2 === 1;
+  const th = facing * Math.PI / 180, sinT = Math.sin(th), cosT = Math.cos(th);
+  const lat0 = src[0].center.latitude, lng0 = src[0].center.longitude;
+  const mLat = 111320, mLng = 111320 * Math.cos(lat0 * Math.PI / 180);
+  const toLocal = c => { const dE = (c.longitude - lng0) * mLng, dN = (c.latitude - lat0) * mLat; return [dE * cosT - dN * sinT, dE * sinT + dN * cosT]; };
+  const toWorld = (x, y) => ({ latitude: lat0 + (-x * sinT + y * cosT) / mLat, longitude: lng0 + (x * cosT + y * sinT) / mLng });
+  const TOL = 0.15;
+  const rects = src.map(q => {
+    const [x, y] = toLocal(q.center);
+    let hx = (q.orientation === 'LANDSCAPE' ? H : W) / 2, hy = (q.orientation === 'LANDSCAPE' ? W : H) / 2;
+    if (kOdd) { const t = hx; hx = hy; hy = t; }
+    return { x, y, hx: hx + TOL, hy: hy + TOL, kwh: q.yearlyEnergyDcKwh || 0 };
+  });
+  const bestKwh = Math.max(...rects.map(r => r.kwh), 0);
+  const inside = (px, py) => { for (const r of rects) if (Math.abs(px - r.x) <= r.hx && Math.abs(py - r.y) <= r.hy) return true; return false; };
+  const fits = (x0, x1, y0, y1) => {
+    const a = x0 - setbackM, b = x1 + setbackM, c = y0 - setbackM, d = y1 + setbackM;
+    for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) if (!inside(a + (b - a) * i / 4, c + (d - c) * j / 4)) return false;
+    return true;
+  };
+  const nearest = (x, y) => { let best = null, bd = Infinity; for (const r of rects) { const d = (r.x - x) ** 2 + (r.y - y) ** 2; if (d < bd) { bd = d; best = r; } } return best; };
+  const minX = Math.min(...rects.map(r => r.x - r.hx)), maxX = Math.max(...rects.map(r => r.x + r.hx));
+  const minY = Math.min(...rects.map(r => r.y - r.hy)), maxY = Math.max(...rects.map(r => r.y + r.hy));
+  const Wp = W * Math.cos(tiltDeg * Math.PI / 180);            // footprint of one module across the row
+  const stepX = H + 0.02;                                        // landscape modules, 2 cm apart along the row
+  const gap = system === 'ew' ? 0.25 : Math.max(0.25, rowGapNoShadeM(W, tiltDeg, facing, lat));
+  const pitch = system === 'ew' ? 2 * Wp + gap : Wp + gap;
+  let best = [];
+  for (let oi = 0; oi < 4; oi++) for (let oj = 0; oj < 4; oj++) {
+    const out = [];
+    for (let y = minY + oj * pitch / 4; y + (system === 'ew' ? 2 * Wp : Wp) <= maxY + 1e-6; y += pitch) {
+      for (let x = minX + oi * stepX / 4; x + H <= maxX + 1e-6; x += stepX) {
+        if (system === 'ew') {
+          // tent pair: ridge in the middle; +y half faces "facing" (east-ish), −y half faces the opposite way
+          if (fits(x, x + H, y, y + 2 * Wp)) { out.push({ x: x + H / 2, y: y + 1.5 * Wp, az: facing }); out.push({ x: x + H / 2, y: y + 0.5 * Wp, az: (facing + 180) % 360 }); }
+        } else if (fits(x, x + H, y, y + Wp)) out.push({ x: x + H / 2, y: y + Wp / 2, az: facing });
+      }
+    }
+    if (out.length > best.length) best = out;
+  }
+  const gcr = Math.max(0.05, Math.min(0.99, W / pitch));
+  return {
+    segIdx, system, tilt: tiltDeg, facing, gapM: gap, pitchM: pitch, gcr, sourceCount: src.length,
+    areaCoverage: system === 'ew' ? 2 * W / pitch : W / pitch,
+    panels: best.map(m => { const n = nearest(m.x, m.y); return { center: toWorld(m.x, m.y), azimuth: m.az, kwh: n ? n.kwh : 0, sunFrac: (n && bestKwh > 0) ? Math.min(1, n.kwh / bestKwh) : 1 }; })
+  };
+}
+
+function applyFlatRoofDesign(segIdx) {
+  const sys = (document.getElementById(`ds-flat-sys-${segIdx}`) || {}).value || 'flush';
+  const tilt = Math.max(5, Math.min(30, parseFloat((document.getElementById(`ds-flat-tilt-${segIdx}`) || {}).value) || 10));
+  const setbackFt = Math.max(0, parseFloat((document.getElementById(`ds-flat-setback-${segIdx}`) || {}).value) || 0);
+  DS_STATE.flatBackup = DS_STATE.flatBackup || {}; DS_STATE.flatDesign = DS_STATE.flatDesign || {};
+  // Put Google's own panels for this segment back first, then rebuild.
+  const hadDesign = !!DS_STATE.flatBackup[segIdx];
+  const wasActive = DS_STATE.allPanels.some(p => !p.isGround && p.segmentIndex === segIdx && DS_STATE.activePanels.has(p.idx));
+  if (hadDesign) {
+    DS_STATE.allPanels = DS_STATE.allPanels.filter(p => { if (p.flatRack && p.segmentIndex === segIdx) { DS_STATE.activePanels.delete(p.idx); return false; } return true; });
+    DS_STATE.allPanels.push(...DS_STATE.flatBackup[segIdx]);
+    delete DS_STATE.flatBackup[segIdx];
+  }
+  let info;
+  if (sys === 'flush') {
+    delete DS_STATE.flatDesign[segIdx];
+    if (hadDesign && wasActive) DS_STATE.allPanels.forEach(p => { if (!p.isGround && p.segmentIndex === segIdx) DS_STATE.activePanels.add(p.idx); });
+    info = null;
+  } else {
+    const L = computeFlatRoofLayout(segIdx, sys, tilt, setbackFt * 0.3048);
+    if (!L || !L.panels.length) {
+      DS_STATE.flatDesign[segIdx] = { system: sys, tilt, setbackFt, error: 'No rack fits inside the usable area with these settings. Reduce the edge clearance or the tilt.' };
+    } else {
+      const src = DS_STATE.allPanels.filter(p => !p.isGround && !p.flatRack && p.segmentIndex === segIdx);
+      DS_STATE.flatBackup[segIdx] = src;
+      src.forEach(p => DS_STATE.activePanels.delete(p.idx));
+      DS_STATE.allPanels = DS_STATE.allPanels.filter(p => !(src.includes(p)));
+      DS_STATE.nextFlatIdx = DS_STATE.nextFlatIdx || 500000;
+      for (const m of L.panels) {
+        const idx = DS_STATE.nextFlatIdx++;
+        DS_STATE.allPanels.push({ idx, center: m.center, orientation: 'LANDSCAPE', yearlyEnergyDcKwh: m.kwh, segmentIndex: segIdx,
+          tilt: L.tilt, azimuth: m.azimuth, sunFrac: m.sunFrac, flatRack: { system: sys, gcr: L.gcr, segIdx } });
+        DS_STATE.activePanels.add(idx);
+      }
+      DS_STATE.flatDesign[segIdx] = { system: sys, tilt: L.tilt, setbackFt, facing: L.facing, gapM: L.gapM, pitchM: L.pitchM, gcr: L.gcr, areaCoverage: L.areaCoverage, count: L.panels.length, sourceCount: L.sourceCount };
+    }
+  }
+  // Keep best-first order so the slider and presets still pick the sunniest positions.
+  const roof = DS_STATE.allPanels.filter(p => !p.isGround).sort((a, b) => b.yearlyEnergyDcKwh - a.yearlyEnergyDcKwh);
+  DS_STATE.allPanels = roof.concat(DS_STATE.allPanels.filter(p => p.isGround));
+  DS_STATE.maxPanels = roof.length;
+  const slider = document.getElementById('ds-slider');
+  if (slider) { slider.max = roof.length; slider.value = activeCountForMode(); }
+  ['ds-slider-max', 'ds-slider-maxlabel'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = roof.length; });
+  DS_STATE._shadeFactorByIdx = null;
+  try { renderPanels(); } catch (e) { console.warn('[FLAT] redraw failed', e); }
+  renderSegments();
+  if (typeof updateSliderDisplay === 'function') updateSliderDisplay(activeCountForMode());
+  updateSystemStats();
+  if (typeof refresh3DIfActive === 'function') refresh3DIfActive();
+}
+
+function flatRoofSegmentHtml(i) {
+  const d = (DS_STATE.flatDesign && DS_STATE.flatDesign[i]) || null;
+  if (!isLowSlopeSegment(i) && !d) return '';
+  const sg = DS_STATE.roofSegments[i], sys = d ? d.system : 'flush', ft = m => (m / 0.3048).toFixed(1);
+  const compass = a => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(a / 45) % 8];
+  let info = 'Low-slope roof: panels laid flat collect less sun and stay dirty. Pick a rack type and press Lay out.';
+  if (d && d.error) info = `<span style="color:#b91c1c">${d.error}</span>`;
+  else if (d) info = `<strong>${d.count} panels</strong> (Google's flat layout held ${d.sourceCount}). ` +
+      (d.system === 'ew' ? `East–west pairs at ${d.tilt}°, facing ${compass(d.facing)} and ${compass((d.facing + 180) % 360)}; ${ft(d.gapM)} ft service gap between pairs.`
+                         : `Rows at ${d.tilt}° facing ${compass(d.facing)} (${Math.round(d.facing)}°), ${ft(d.gapM)} ft clear between rows — no row-to-row shade 9am–3pm on Dec 21.`) +
+      ` Panels cover ${(d.areaCoverage * 100).toFixed(0)}% of the racked area. Ballast weight and roof capacity need an engineer's check.`;
+  return `
+        <div style="margin-top:.4rem;padding:.4rem .5rem;border:1px dashed #cbd5e1;border-radius:8px;background:#f8fafc">
+          <div style="font-size:.68rem;font-weight:700;color:#0B2545;margin-bottom:.25rem">Flat-roof design (${Math.round(sg.pitchDeg || 0)}° pitch)</div>
+          <div class="ds-seg-edit-row">
+            <div class="ds-field"><label>Racking</label><select id="ds-flat-sys-${i}">
+              <option value="flush"${sys === 'flush' ? ' selected' : ''}>Flat on the roof (as detected)</option>
+              <option value="south"${sys === 'south' ? ' selected' : ''}>Tilted rows facing south</option>
+              <option value="ew"${sys === 'ew' ? ' selected' : ''}>East–west pairs (most panels)</option></select></div>
+            <div class="ds-field"><label>Rack tilt °</label><input type="number" id="ds-flat-tilt-${i}" value="${d ? d.tilt : 10}" min="5" max="30" step="1"></div>
+          </div>
+          <div class="ds-seg-edit-row">
+            <div class="ds-field"><label>Extra edge clearance (ft)</label><input type="number" id="ds-flat-setback-${i}" value="${d ? d.setbackFt : 0}" min="0" max="20" step="0.5" title="Added on top of the usable area Google detected. Fire-code and parapet setbacks vary by town — confirm locally."></div>
+            <button class="ds-seg-edit-apply" onclick="applyFlatRoofDesign(${i})">Lay out</button>
+          </div>
+          <div style="font-size:.66rem;line-height:1.4;color:#475569;margin-top:.25rem">${info}</div>
+        </div>`;
+}
+
 function renderSegments() {
   const container = document.getElementById('ds-segments');
   if (!DS_STATE.roofSegments.length) {
@@ -7422,7 +7597,7 @@ function renderSegments() {
           <div class="ds-field"><label>Tilt °</label><input type="number" id="ds-seg-tilt-${i}" value="${effTilt}" min="0" max="60"></div>
           <div class="ds-field"><label>Azimuth °</label><input type="number" id="ds-seg-az-${i}" value="${effAz}" min="0" max="360"></div>
           <button class="ds-seg-edit-apply" id="ds-seg-apply-${i}" onclick="applySegmentAngles(${i})">Apply</button>
-        </div>
+        </div>${flatRoofSegmentHtml(i)}
       </div>`;
   }).join('');
 }
@@ -7695,6 +7870,7 @@ function getPanelAngles(panel) {
       azimuth: DS_STATE.panelAzOverride.get(panel.idx) ?? panel.azimuth ?? parseFloat(document.getElementById('ds-ground-az').value) ?? 180
     };
   }
+  if (panel.flatRack) return { tilt: panel.tilt, azimuth: panel.azimuth };   // racked on a flat roof: its own tilt and direction
   const segIdx = panel.segmentIndex;
   const seg = DS_STATE.roofSegments[segIdx] || { pitchDeg: 25, azimuthDeg: 180 };
   return {
@@ -8094,6 +8270,82 @@ function setAvansType(type) {
 // Return the current row (last-modified or last-created). Creates a
 // stub row if none exist yet — but this is only called when sections
 // exist, so the row should always be present.
+// ═════════════════════════════════════════════════════════════
+// ROW SPACING + COVERAGE — from the site's own winter sun, not a fixed number
+// ═════════════════════════════════════════════════════════════
+// Design rule used across the industry: on the shortest day (Dec 21) a row
+// must not shade the row behind it between 9:00 and 15:00 solar time.
+function winterSun(latDeg) {
+  const phi = latDeg * Math.PI / 180, dec = -23.44 * Math.PI / 180, w = 45 * Math.PI / 180;
+  const alt = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(w));
+  const az = Math.asin(Math.min(1, Math.cos(dec) * Math.sin(w) / Math.cos(alt)));
+  return { altDeg: alt * 180 / Math.PI, azFromSouthDeg: az * 180 / Math.PI };
+}
+// Clear gap (metres, measured on the ground along the facing direction) behind
+// a tilted table of slant length slantM so the next row is unshaded 9–3 on Dec 21.
+function rowGapNoShadeM(slantM, tiltDeg, azDeg, latDeg) {
+  const sun = winterSun(Math.abs(latDeg));
+  const alt = Math.max(4, sun.altDeg) * Math.PI / 180, g = sun.azFromSouthDeg * Math.PI / 180;
+  const dev = ((azDeg - 180) * Math.PI / 180);
+  const along = Math.max(Math.cos(g - dev), Math.cos(-g - dev), 0);
+  return slantM * Math.sin(tiltDeg * Math.PI / 180) / Math.tan(alt) * along;
+}
+function groundSlantM() { return (DS_STATE.panelHeightM || 1.879) * AVANS_ROWS_PER_SECTION; }
+function _groundTiltNow() { const v = parseFloat((document.getElementById('ds-ground-tilt') || {}).value); return isFinite(v) ? v : AVANS_TILT_DEFAULT; }
+function _groundAzNow() { const v = parseFloat((document.getElementById('ds-ground-az') || {}).value); return isFinite(v) ? v : 180; }
+function groundRowGapM(tilt, az) {
+  const el = document.getElementById('ds-ground-gap'), ft = el ? parseFloat(el.value) : NaN;
+  const lat = DS_STATE.coords ? DS_STATE.coords.lat : 41;
+  const need = Math.max(0.9, rowGapNoShadeM(groundSlantM(), tilt, az, lat));   // never less than a 3 ft walkway
+  if (isFinite(ft) && ft >= 0 && el.value !== '') return { gap: ft * 0.3048, need, auto: false };
+  return { gap: need, need, auto: true };
+}
+// What is actually drawn: closest spacing between tables that sit one behind
+// the other, and the ground coverage ratio that follows from it.
+function groundLayoutStats() {
+  const secs = new Map(); let lat0 = null, lng0 = null, A = null, tiltSum = 0, n = 0;
+  for (const p of DS_STATE.allPanels) {
+    if (!p.isGround || !DS_STATE.activePanels.has(p.idx)) continue;
+    const ang = getPanelAngles(p);
+    if (lat0 === null) { lat0 = p.center.latitude; lng0 = p.center.longitude; A = ang.azimuth * Math.PI / 180; }
+    const N = (p.center.latitude - lat0) * 111320, E = (p.center.longitude - lng0) * 111320 * Math.cos(lat0 * Math.PI / 180);
+    const f = N * Math.cos(A) + E * Math.sin(A), a = -N * Math.sin(A) + E * Math.cos(A);
+    let t = secs.get(p.arrayId); if (!t) { t = { f: 0, c: 0, a0: Infinity, a1: -Infinity }; secs.set(p.arrayId, t); }
+    t.f += f; t.c++; t.a0 = Math.min(t.a0, a - 0.55); t.a1 = Math.max(t.a1, a + 0.55);
+    tiltSum += ang.tilt; n++;
+  }
+  const list = [...secs.values()].map(t => ({ f: t.f / t.c, a0: t.a0, a1: t.a1 }));
+  let minPitch = null;
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const d = Math.abs(list[i].f - list[j].f);
+    if (d > 1 && list[i].a0 < list[j].a1 && list[j].a0 < list[i].a1) minPitch = minPitch === null ? d : Math.min(minPitch, d);
+  }
+  const tilt = n ? tiltSum / n : _groundTiltNow(), az = A === null ? _groundAzNow() : A * 180 / Math.PI;
+  const slant = groundSlantM(), lat = DS_STATE.coords ? DS_STATE.coords.lat : 41;
+  const needGap = Math.max(0.9, rowGapNoShadeM(slant, tilt, az, lat));
+  const needPitch = slant * Math.cos(tilt * Math.PI / 180) + needGap;
+  // One row (or rows side by side): nothing stands in front, so no row-to-row shade.
+  const gcr = minPitch ? Math.max(0.05, Math.min(0.99, slant / minPitch)) : 0.1;
+  return { tables: list.length, panels: n, tilt, az, slantM: slant, minPitchM: minPitch, needPitchM: needPitch, needGapM: needGap, gcr,
+           tooClose: !!(minPitch && minPitch < needPitch - 0.3), overlap: !!(minPitch && minPitch < slant * Math.cos(tilt * Math.PI / 180) - 0.05) };
+}
+function renderGroundInfo() {
+  const el = document.getElementById('ds-ground-info');
+  if (!el) return;
+  const tilt = _groundTiltNow(), az = _groundAzNow(), g = groundRowGapM(tilt, az), ft = m => (m / 0.3048).toFixed(1);
+  const lat = DS_STATE.coords ? DS_STATE.coords.lat : null, sun = winterSun(lat == null ? 41 : lat);
+  let h = `No-shade row gap at ${tilt}° tilt${lat == null ? ' (no address yet — latitude 41° assumed)' : ''}: <strong>${ft(g.need)} ft</strong> (Dec 21, 9am–3pm; sun ${sun.altDeg.toFixed(0)}° high). ` +
+          (g.auto ? 'New rows use it.' : `New rows use your ${ft(g.gap)} ft.` + (g.gap < g.need - 0.3 ? ' <span style="color:#b45309">Closer than the no-shade gap — winter production is reduced and the model counts it.</span>' : ''));
+  const st = groundLayoutStats();
+  if (st.panels) {
+    h += `<br>Placed: ${st.tables} table${st.tables === 1 ? '' : 's'}, ${st.panels} panels. ` +
+      (st.minPitchM ? `Closest rows are ${ft(st.minPitchM)} ft apart front-to-front (coverage ${(st.gcr * 100).toFixed(0)}%).` : 'One row deep — no row-to-row shade.');
+    if (st.overlap) h += ' <span style="color:#b91c1c">⚠ Two tables overlap.</span>';
+    else if (st.tooClose) h += ` <span style="color:#b45309">⚠ Rows are closer than the ${ft(st.needPitchM)} ft needed for no winter shade; production is modeled with that shade.</span>`;
+  }
+  el.innerHTML = h;
+}
+
 function _currentRowOrNew() {
   if (DS_STATE.currentAvansRowId != null) {
     const row = DS_STATE.avansRows.find(r => r.id === DS_STATE.currentAvansRowId);
@@ -8127,7 +8379,7 @@ function _startNewRowSouthOf(oldRow) {
   const rowDepthM = panelH * 2 * Math.cos(tilt * Math.PI / 180);  // 2 rows of panels per section
 
   // Total offset = row depth + 25 ft gap
-  const offsetM = rowDepthM + AVANS_INTER_ROW_GAP_M;
+  const offsetM = rowDepthM + groundRowGapM(tilt, az).gap;   // computed from this site's winter sun (or the typed gap)
 
   // Direction: along the row's LOCAL +Y "uphill" axis.
   // For az=180 (south-facing), +Y maps to world (cos(180°), sin(180°)) = (-1, 0) = NORTH.
@@ -9060,7 +9312,7 @@ function avansSectionLoadDemand(type, wind, snow, panelAreaFt2) {
   // Lateral force from wind shear on the section's frontal area
   // Frontal projection area ≈ totalArea × sin(tilt). For a 30° tilt,
   // frontal ≈ 0.5 × totalArea.
-  const frontal_ft2 = totalArea * Math.sin(30 * Math.PI / 180);
+  const frontal_ft2 = totalArea * Math.sin(Math.max(5, _groundTiltNow()) * Math.PI / 180);   // actual tilt
   const F_lateral_lbf = Math.abs(wind.p_downforce_psf) * frontal_ft2;
 
   // Number of foundation points per section. Per SEMS AVANS spec, each
@@ -9434,12 +9686,12 @@ function computeAvansFoundationSizing(sectionType) {
     DS_STATE.avansWindMph,
     DS_STATE.avansExposure,
     8,  // mean height ≈ 8 ft (6 ft ground clearance + half of panel projection)
-    AVANS_TILT_DEFAULT,
+    _groundTiltNow(),   // the tilt actually set, not a fixed 30°
     DS_STATE.avansRiskCategory
   );
   const snow = avansComputeSnowLoad(
     DS_STATE.avansSnowPsf,
-    AVANS_TILT_DEFAULT,
+    _groundTiltNow(),   // the tilt actually set, not a fixed 30°
     DS_STATE.avansExposure,
     DS_STATE.avansRiskCategory
   );
@@ -9839,7 +10091,7 @@ function applySegmentAngles(segIdx) {
 
   // Re-compute and update the polygons of panels in this segment
   for (const p of DS_STATE.allPanels) {
-    if (p.segmentIndex !== segIdx || p.isGround) continue;
+    if (p.segmentIndex !== segIdx || p.isGround || p.flatRack) continue;
     const poly = DS_STATE.panelPolygons.get(p.idx);
     if (!poly) continue;
     const corners = panelCorners(
@@ -10167,11 +10419,146 @@ function updateSystemStats() {
   // the inverter AC current grows with the panel count, which is what
   // determines whether the existing service can handle the backfeed.
   if (typeof recalcMpu === 'function') recalcMpu();
+  if (typeof renderGroundInfo === 'function') { try { renderGroundInfo(); } catch (e) {} }
 }
 
 // ═════════════════════════════════════════════════════════════
 // NREL PVWATTS + UTILITY RATES
 // ═════════════════════════════════════════════════════════════
+// ═════════════════════════════════════════════════════════════
+// SITE SURFACE DATA — Google Solar "data layers" (elevation + yearly sunlight)
+// ═════════════════════════════════════════════════════════════
+// Two small raster files for the area around the array:
+//   • surface elevation (DSM): ground, trees and buildings, in metres
+//   • annual flux: sunlight each spot receives in a year, shade included
+// Read here without any outside library. Used for ground arrays, where there
+// is no per-panel Google figure: shade from trees/buildings, anything standing
+// where a table is drawn, and the slope of the ground.
+function _utmForward(lat, lng, zone) {
+  const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2);
+  const phi = lat * Math.PI / 180, lam = lng * Math.PI / 180, lam0 = ((zone - 1) * 6 - 180 + 3) * Math.PI / 180;
+  const N = a / Math.sqrt(1 - e2 * Math.sin(phi) ** 2), T = Math.tan(phi) ** 2, C = ep2 * Math.cos(phi) ** 2, A = Math.cos(phi) * (lam - lam0);
+  const M = a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256) * phi - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * phi)
+          + (15 * e2 * e2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * phi) - (35 * e2 ** 3 / 3072) * Math.sin(6 * phi));
+  const x = k0 * N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * A ** 5 / 120) + 500000;
+  let y = k0 * (M + N * Math.tan(phi) * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A ** 6 / 720));
+  if (lat < 0) y += 10000000;
+  return [x, y];
+}
+async function _readGeoTiff(url) {
+  const ab = await (await fetch(url)).arrayBuffer(), dv = new DataView(ab);
+  const le = dv.getUint16(0) === 0x4949, ifd = dv.getUint32(4, le), n = dv.getUint16(ifd, le), T = {};
+  const SZ = { 1: 1, 2: 1, 3: 2, 4: 4, 12: 8 };
+  for (let i = 0; i < n; i++) {
+    const e = ifd + 2 + i * 12, tag = dv.getUint16(e, le), type = dv.getUint16(e + 2, le), cnt = dv.getUint32(e + 4, le);
+    const size = (SZ[type] || 1) * cnt, off = size <= 4 ? e + 8 : dv.getUint32(e + 8, le), v = [];
+    for (let j = 0; j < Math.min(cnt, 4096); j++) v.push(type === 3 ? dv.getUint16(off + j * 2, le) : type === 4 ? dv.getUint32(off + j * 4, le) : type === 12 ? dv.getFloat64(off + j * 8, le) : dv.getUint8(off + j));
+    T[tag] = v;
+  }
+  const w = T[256][0], h = T[257][0], bits = T[258][0], fmt = (T[339] || [1])[0], comp = (T[259] || [1])[0], spp = (T[277] || [1])[0];
+  if (spp !== 1) throw new Error('unexpected raster layout');
+  const tiled = !!T[322], tw = tiled ? T[322][0] : w, thh = tiled ? T[323][0] : (T[278] ? T[278][0] : h);
+  const offs = tiled ? T[324] : T[273], cnts = tiled ? T[325] : T[279];
+  const out = bits === 32 && fmt === 3 ? new Float32Array(w * h) : new Uint8Array(w * h), across = Math.ceil(w / tw);
+  for (let t = 0; t < offs.length; t++) {
+    let bytes = new Uint8Array(ab, offs[t], cnts[t]);
+    if (comp === 8 || comp === 32946) bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+    else if (comp !== 1) throw new Error('unsupported compression ' + comp);
+    const tx = (t % across) * tw, ty = Math.floor(t / across) * thh, tv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    for (let r = 0; r < thh && ty + r < h; r++) for (let c = 0; c < tw && tx + c < w; c++) {
+      const i = r * tw + c;
+      out[(ty + r) * w + tx + c] = out instanceof Float32Array ? tv.getFloat32(i * 4, le) : tv.getUint8(i);
+    }
+  }
+  let x0, y0, sx, sy;
+  if (T[33550] && T[33922]) { sx = T[33550][0]; sy = T[33550][1]; x0 = T[33922][3] - T[33922][0] * sx; y0 = T[33922][4] + T[33922][1] * sy; }
+  else if (T[34264]) { sx = T[34264][0]; sy = -T[34264][5]; x0 = T[34264][3]; y0 = T[34264][7]; }
+  else throw new Error('raster has no position information');
+  let epsg = null; const gk = T[34735] || [];
+  for (let i = 4; i + 3 < gk.length; i += 4) if (gk[i] === 3072) epsg = gk[i + 3];
+  if (!(epsg > 32600 && epsg < 32661) && !(epsg > 32700 && epsg < 32761)) throw new Error('unexpected map projection');
+  return { w, h, data: out, x0, y0, sx, sy, zone: epsg % 100 };
+}
+function _sampleRaster(L, lat, lng) {
+  const [x, y] = _utmForward(lat, lng, L.zone), c = Math.floor((x - L.x0) / L.sx), r = Math.floor((L.y0 - y) / L.sy);
+  if (c < 0 || r < 0 || c >= L.w || r >= L.h) return null;
+  const v = L.data[r * L.w + c];
+  return (isFinite(v) && v > -9000) ? { v, c, r } : null;
+}
+async function fetchSiteLayers(lat, lng, radiusM) {
+  const key = lat.toFixed(4) + ',' + lng.toFixed(4) + ',' + Math.round(radiusM / 10);
+  DS_STATE._layerCache = DS_STATE._layerCache || {};
+  if (DS_STATE._layerCache[key]) return DS_STATE._layerCache[key];
+  const job = (async () => {
+    const q = new URLSearchParams({ 'location.latitude': lat.toFixed(6), 'location.longitude': lng.toFixed(6), radiusMeters: Math.round(radiusM), view: 'IMAGERY_AND_ANNUAL_FLUX_LAYERS', requiredQuality: 'LOW', pixelSizeMeters: 0.5, key: DS_CONFIG.GOOGLE_MAPS_KEY });
+    const res = await fetch('https://solar.googleapis.com/v1/dataLayers:get?' + q);
+    const d = await res.json();
+    if (!res.ok || !d.annualFluxUrl || !d.dsmUrl) throw new Error((d.error && d.error.message) || 'no surface data for this location');
+    const K = '&key=' + DS_CONFIG.GOOGLE_MAPS_KEY;
+    const [flux, dsm, mask] = await Promise.all([_readGeoTiff(d.annualFluxUrl + K), _readGeoTiff(d.dsmUrl + K), d.maskUrl ? _readGeoTiff(d.maskUrl + K).catch(() => null) : null]);
+    const isBuilding = (c, r) => !!(mask && mask.w === dsm.w && mask.h === dsm.h && mask.data[r * dsm.w + c]);
+    // Bare-ground model. Lowest non-building surface point in each 20 m block,
+    // kept at its true position; points standing well above their neighbours
+    // (a block that is all tree canopy) are peeled off; the rest are blended.
+    const B = 40, bw = Math.ceil(dsm.w / B), bh = Math.ceil(dsm.h / B), pts = new Array(bw * bh).fill(null);
+    for (let r = 0; r < dsm.h; r++) for (let c = 0; c < dsm.w; c++) { const v = dsm.data[r * dsm.w + c]; if (!(v > -9000) || isBuilding(c, r)) continue; const k = Math.floor(r / B) * bw + Math.floor(c / B); if (!pts[k] || v < pts[k].z) pts[k] = { c, r, z: v }; }
+    for (let pass = 0; pass < 8; pass++) { const drop = [];
+      for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) { const me = pts[by * bw + bx]; if (!me) continue; const nb = [];
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const x = bx + dx, y = by + dy; if (x < 0 || y < 0 || x >= bw || y >= bh) continue; const q = pts[y * bw + x]; if (q) nb.push(q.z); }
+        if (nb.length < 3) continue; nb.sort((x, y) => x - y);
+        if (me.z > nb[Math.floor(nb.length * 0.25)] + 3.5) drop.push(by * bw + bx); }
+      if (!drop.length) break; drop.forEach(k => { pts[k] = null; }); }
+    const G = 10, gw = Math.ceil(dsm.w / G) + 1, gh = Math.ceil(dsm.h / G) + 1, grid = new Float32Array(gw * gh);
+    for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) { const c = gx * G, r = gy * G, bx = Math.min(bw - 1, Math.floor(c / B)), by = Math.min(bh - 1, Math.floor(r / B)); let sw = 0, sz = 0;
+      for (let reach = 1; reach <= 6 && sw === 0; reach++) for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) { const x = bx + dx, y = by + dy; if (x < 0 || y < 0 || x >= bw || y >= bh) continue; const q = pts[y * bw + x]; if (!q) continue; const d2 = (q.c - c) ** 2 + (q.r - r) ** 2 + 4, wgt = 1 / (d2 * d2); sw += wgt; sz += wgt * q.z; }
+      grid[gy * gw + gx] = sw > 0 ? sz / sw : NaN; }
+    const groundAt = (c, r) => { const fx = Math.max(0, Math.min(gw - 1.001, c / G)), fy = Math.max(0, Math.min(gh - 1.001, r / G)), x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0;
+      const g = (x, y) => grid[y * gw + x];
+      const v = g(x0, y0) * (1 - ax) * (1 - ay) + g(x0 + 1, y0) * ax * (1 - ay) + g(x0, y0 + 1) * (1 - ax) * ay + g(x0 + 1, y0 + 1) * ax * ay; return isFinite(v) ? v : g(x0, y0); };
+    // Open-sky reference: the sunniest open ground in the area (95th percentile of flux where nothing stands > 1 m).
+    const open = [];
+    for (let r = 0; r < flux.h; r += 2) for (let c = 0; c < flux.w; c += 2) { const fv = flux.data[r * flux.w + c]; if (!(fv > 0)) continue; const hgt = dsm.data[r * dsm.w + c] - groundAt(c, r); if (hgt < 1.5 && !isBuilding(c, r)) open.push(fv); }
+    open.sort((a, b) => a - b);
+    return { flux, dsm, groundAt, isBuilding, openRef: open.length > 50 ? open[Math.floor(open.length * 0.95)] : null, quality: d.imageryQuality || null,
+             imageryDate: d.imageryDate ? `${d.imageryDate.year}-${String(d.imageryDate.month).padStart(2, '0')}` : null };
+  })();
+  DS_STATE._layerCache[key] = job;
+  job.catch(() => { delete DS_STATE._layerCache[key]; });
+  return job;
+}
+// Shade, obstructions and slope for the ground tables that are drawn.
+async function analyzeGroundSite() {
+  const ps = DS_STATE.allPanels.filter(p => p.isGround && DS_STATE.activePanels.has(p.idx));
+  if (!ps.length) return null;
+  let la = 0, lo = 0; ps.forEach(p => { la += p.center.latitude; lo += p.center.longitude; }); la /= ps.length; lo /= ps.length;
+  let ext = 0; ps.forEach(p => { ext = Math.max(ext, Math.hypot((p.center.latitude - la) * 111320, (p.center.longitude - lo) * 111320 * Math.cos(la * Math.PI / 180))); });
+  const L = await Promise.race([fetchSiteLayers(la, lo, Math.min(175, Math.max(60, ext + 35))), new Promise((_, rej) => setTimeout(() => rej(new Error('surface data timed out')), 20000))]);
+  if (!L.openRef) throw new Error('no open ground found to compare against');
+  let fsum = 0, fn = 0, obstructed = 0, onBuilding = 0, tallest = 0; const pts = [], byIdx = new Map();
+  for (const p of ps) {
+    const fz = _sampleRaster(L.flux, p.center.latitude, p.center.longitude), dz = _sampleRaster(L.dsm, p.center.latitude, p.center.longitude);
+    if (!fz || !dz) continue;
+    const g = L.groundAt(dz.c, dz.r), hgt = dz.v - g;
+    const onBldg = L.isBuilding(dz.c, dz.r);
+    if (hgt >= 1.5 || onBldg) { obstructed++; if (onBldg) onBuilding++; tallest = Math.max(tallest, hgt); byIdx.set(p.idx, { obstructed: true, height: hgt, building: onBldg }); continue; }
+    const f = Math.max(0, Math.min(1, fz.v / L.openRef));
+    byIdx.set(p.idx, { sun: f }); fsum += f; fn++;
+    pts.push([(p.center.longitude - lo) * 111320 * Math.cos(la * Math.PI / 180), (p.center.latitude - la) * 111320, g]);
+  }
+  // Ground slope: best-fit plane through the ground elevations under the tables.
+  let slopePct = null, slopeDir = null;
+  if (pts.length >= 6) {
+    let sxx = 0, sxy = 0, syy = 0, sxz = 0, syz = 0, mx = 0, my = 0, mz = 0; pts.forEach(q => { mx += q[0]; my += q[1]; mz += q[2]; }); mx /= pts.length; my /= pts.length; mz /= pts.length;
+    pts.forEach(q => { const x = q[0] - mx, y = q[1] - my, z = q[2] - mz; sxx += x * x; sxy += x * y; syy += y * y; sxz += x * z; syz += y * z; });
+    const det = sxx * syy - sxy * sxy;
+    if (det > 1e-6) { const ax = (sxz * syy - syz * sxy) / det, ay = (syz * sxx - sxz * sxy) / det; slopePct = Math.hypot(ax, ay) * 100; slopeDir = (Math.atan2(-ax, -ay) * 180 / Math.PI + 360) % 360; }
+    else if (sxx > 1e-6) { slopePct = Math.abs(sxz / sxx) * 100; }
+  }
+  const raw = fn ? 1 - fsum / fn : 0;
+  return { checked: fn + obstructed, sunFrac: fn ? fsum / fn : 1, rawLossPct: raw * 100, factor: Math.min(1, (1 - raw) / 0.97), appliedLossPct: (1 - Math.min(1, (1 - raw) / 0.97)) * 100,
+           obstructed, onBuilding, tallestM: tallest, slopePct, slopeDir, quality: L.quality, imageryDate: L.imageryDate, byIdx };
+}
+
 // Stored solar table: NREL PVWatts v8 results for 1 kW (roof mount, 20° tilt,
 // due south, 14% losses) on a 1° grid over the Pennsylvania region, plus tilt ×
 // direction factors. Built 2026-12-27. Used only when the live NREL service
@@ -10202,7 +10589,7 @@ function _pvCacheLoad() {
   if (PV_CACHE.loaded) return; PV_CACHE.loaded = true;
   try {
     const o = JSON.parse(localStorage.getItem(PV_CACHE.KEY) || '{}'), now = Date.now();
-    Object.keys(o).forEach(k => { if (o[k] && now - o[k].t < PV_CACHE.TTL && typeof o[k].a === 'number' && Array.isArray(o[k].m) && o[k].m.length === 12 && o[k].m.every(x => typeof x === 'number')) PV_CACHE.mem.set(k, { t: +o[k].t, a: o[k].a, m: o[k].m, s: +o[k].s || null, c: +o[k].c || null, st: o[k].st ? smClean(String(o[k].st)) : null }); });
+    Object.keys(o).forEach(k => { if (o[k] && now - o[k].t < PV_CACHE.TTL && typeof o[k].a === 'number' && Array.isArray(o[k].m) && o[k].m.length === 12 && o[k].m.every(x => typeof x === 'number')) PV_CACHE.mem.set(k, { t: +o[k].t, a: o[k].a, m: o[k].m, s: +o[k].s || null, c: +o[k].c || null, st: o[k].st ? smClean(String(o[k].st)) : null, ws: o[k].ws ? smClean(String(o[k].ws)) : null, wd: isFinite(+o[k].wd) ? +o[k].wd : null }); });
   } catch (e) { /* storage unavailable — memory cache only */ }
 }
 function _pvCacheSave() {
@@ -10211,9 +10598,10 @@ function _pvCacheSave() {
     localStorage.setItem(PV_CACHE.KEY, JSON.stringify(Object.fromEntries(all)));
   } catch (e) { /* ignore */ }
 }
-async function _pvwattsPerKw(lat, lng, tilt, azimuth, losses, arrayType) {
+async function _pvwattsPerKw(lat, lng, tilt, azimuth, losses, arrayType, extra) {
+  const gcr = extra && extra.gcr > 0 ? (+extra.gcr).toFixed(2) : '', bif = extra && extra.bifaciality > 0 ? (+extra.bifaciality).toFixed(2) : '';
   _pvCacheLoad();
-  const key = [DS_CONFIG.PVWATTS_VERSION, (+lat).toFixed(3), (+lng).toFixed(3), tilt, azimuth, losses, arrayType, DS_CONFIG.MODULE_TYPE].join('|');
+  const key = [DS_CONFIG.PVWATTS_VERSION, (+lat).toFixed(3), (+lng).toFixed(3), tilt, azimuth, losses, arrayType, DS_CONFIG.MODULE_TYPE, gcr, bif].join('|');
   if (PV_CACHE.mem.has(key)) return Object.assign({ cached: true }, PV_CACHE.mem.get(key));
   if (PV_CACHE.pending.has(key)) return PV_CACHE.pending.get(key);
   const job = (async () => {
@@ -10221,6 +10609,8 @@ async function _pvwattsPerKw(lat, lng, tilt, azimuth, losses, arrayType) {
       api_key: DS_CONFIG.NREL_API_KEY, lat, lon: lng, system_capacity: 1, azimuth, tilt,
       array_type: arrayType, module_type: DS_CONFIG.MODULE_TYPE, losses, timeframe: 'monthly'
     });
+    if (gcr) params.set('gcr', gcr);                 // row-to-row shading from the drawn spacing
+    if (bif) params.set('bifaciality', bif);         // rear-side gain of two-sided modules
     const url = `https://developer.nlr.gov/api/pvwatts/${DS_CONFIG.PVWATTS_VERSION}.json?${params}`;
     // The NREL service is rate-limited (shared key) and occasionally busy.
     // Retry twice with a pause before giving up.
@@ -10238,7 +10628,9 @@ async function _pvwattsPerKw(lat, lng, tilt, azimuth, losses, arrayType) {
     }
     if (!data) throw lastErr || new Error('NREL PVWatts unavailable');
     const rec = { t: Date.now(), a: data.outputs.ac_annual, m: data.outputs.ac_monthly, s: data.outputs.solrad_annual, c: data.outputs.capacity_factor,
-                  st: data.station_info && data.station_info.city ? smClean(data.station_info.city + ', ' + data.station_info.state) : null };
+                  st: data.station_info && data.station_info.city ? smClean(data.station_info.city + ', ' + data.station_info.state) : null,
+                  ws: data.station_info && data.station_info.weather_data_source ? smClean(String(data.station_info.weather_data_source)) : null,
+                  wd: data.station_info && isFinite(+data.station_info.distance) ? +data.station_info.distance : null };
     PV_CACHE.mem.set(key, rec); _pvCacheSave();
     return rec;
   })();
@@ -10246,13 +10638,13 @@ async function _pvwattsPerKw(lat, lng, tilt, azimuth, losses, arrayType) {
   try { return await job; } finally { PV_CACHE.pending.delete(key); }
 }
 
-async function fetchPVWatts(systemKw, tilt, azimuth, losses, arrayType) {
+async function fetchPVWatts(systemKw, tilt, azimuth, losses, arrayType, extra) {
   if (!DS_STATE.coords) {
     return { ac_annual: systemKw * 1275, ac_monthly: null, source: 'regional_estimate' };
   }
   const { lat, lng } = DS_STATE.coords;
   try {
-    const rec = await _pvwattsPerKw(lat, lng, tilt, azimuth, losses, arrayType);
+    const rec = await _pvwattsPerKw(lat, lng, tilt, azimuth, losses, arrayType, extra);
     return {
       ac_annual: rec.a * systemKw,
       ac_monthly: rec.m.map(v => v * systemKw),
@@ -10260,6 +10652,7 @@ async function fetchPVWatts(systemKw, tilt, azimuth, losses, arrayType) {
       capacity_factor: rec.c,
       source: 'nrel_pvwatts',
       cached: !!rec.cached,
+      weather: rec.ws, weatherDistance: rec.wd,
       station: rec.st
     };
   } catch (e) {
@@ -10316,7 +10709,14 @@ async function runDesignStudio() {
     const panelW = parseFloat(document.getElementById('ds-panel-w').value);
     const count = activeCountForMode() || parseInt(document.getElementById('ds-slider').value) || 20;
     const losses = parseFloat(document.getElementById('ds-losses').value);
-    const arrayType = parseInt(document.getElementById('ds-array').value);
+    // Ground arrays are open racks, not roof-mounted: air moves behind the
+    // panels (cooler, slightly more output) and rows can shade one another.
+    const isGroundRun = DS_STATE.mountMode === 'ground';
+    const arrayType = isGroundRun ? 0 : parseInt(document.getElementById('ds-array').value);
+    const gStats = isGroundRun ? groundLayoutStats() : null;
+    const gBifacial = isGroundRun && (document.getElementById('ds-ground-bifacial') || {}).value === '1';
+    const pvExtra = isGroundRun ? { gcr: gStats.gcr, bifaciality: gBifacial ? 0.7 : 0 } : null;
+    let manualLayout = false, weatherSource = null;
     const cpw = parseFloat(document.getElementById('ds-cpw').value);
     const rate = parseFloat(document.getElementById('ds-rate').value);
     const esc = parseFloat(document.getElementById('ds-esc').value) / 100;
@@ -10340,15 +10740,26 @@ async function runDesignStudio() {
         // NREL requests small (the key is shared and limited to 1,000/hour —
         // a large building used to fire one request per roof plane) with a
         // negligible effect on annual production.
-        const key = `${Math.round(angles.tilt / 5) * 5}_${(Math.round(angles.azimuth / 10) * 10) % 360}`;
+        let key = `${Math.round(angles.tilt / 2) * 2}_${(Math.round(angles.azimuth / 5) * 5) % 360}`;
+        if (p.flatRack) key += '_F' + p.flatRack.system + p.flatRack.segIdx;      // racked flat-roof rows are modeled as open racks with their own spacing
         if (!groups.has(key)) {
           groups.set(key, { tilt: 0, azimuth: 0, count: 0, _t: 0, _sin: 0, _cos: 0 });
         }
         const g = groups.get(key);
         g.count++;
+        if (!p.isGround) { (g._ps || (g._ps = [])).push(p); (g._segs || (g._segs = new Set())).add(p.segmentIndex); }
+        if (p.flatRack) { g.arrayType = 0; g.extra = { gcr: p.flatRack.gcr }; g.flat = true; }
         g._t += angles.tilt;
         g._sin += Math.sin(angles.azimuth * Math.PI / 180);
         g._cos += Math.cos(angles.azimuth * Math.PI / 180);
+      }
+      // No panels drawn for this mode (no roof data here, or nothing placed
+      // yet): model the typed panel count at the typed tilt and direction,
+      // and say so — never report zero production as a modeled result.
+      if (groups.size === 0) {
+        manualLayout = true;
+        if (isGroundRun) { tilt = _groundTiltNow(); azimuth = _groundAzNow(); }
+        groups.set('manual', { tilt: 0, azimuth: 0, count, _t: tilt * count, _sin: Math.sin(azimuth * Math.PI / 180) * count, _cos: Math.cos(azimuth * Math.PI / 180) * count });
       }
       for (const g of groups.values()) {
         g.tilt = +(g._t / g.count).toFixed(1);
@@ -10374,24 +10785,94 @@ async function runDesignStudio() {
       const groupKw = (panelW * g.count) / 1000;
       if (groupKw <= 0) continue;
       groupPromises.push(
-        fetchPVWatts(groupKw, g.tilt, g.azimuth, losses, arrayType)
+        fetchPVWatts(groupKw, g.tilt, g.azimuth, losses, g.arrayType != null ? g.arrayType : arrayType, g.extra || pvExtra)
           .then(res => ({ res, kw: groupKw, group: g }))
       );
     }
     const groupResults = await Promise.all(groupPromises);
+
+    // ── Shade, from Google's yearly sunlight figure for each panel position ──
+    // PVWatts models an unshaded array. Google's per-panel figures include
+    // trees, chimneys and neighbouring buildings. Each panel's Google figure is
+    // divided by the NREL yield for its own pitch and direction, so orientation
+    // is not mistaken for shade; the sunniest tenth of positions on the roof set
+    // the unshaded reference. The standard losses already contain a 3% shade
+    // allowance, so only shade beyond 3% is deducted.
+    let shadeInfo = null;
+    if (!isGroundRun && !manualLayout) {
+      // Reference for "unshaded" is taken INSIDE each roof plane: the sunniest
+      // tenth of Google's positions on that same plane. Comparing across planes
+      // would mix in the two models' different treatment of pitch and direction
+      // (checked on 10 buildings: it overstated shade by 4–7 points on three).
+      const pct90 = arr => { const v = arr.slice().sort((x, y) => x - y); return v[Math.min(v.length - 1, Math.floor(v.length * 0.9))]; };
+      const ok = groupResults.filter(x => x.res.source === 'nrel_pvwatts' && x.res.ac_annual > 0 && x.group._ps && x.group._ps.length);
+      for (const gr of ok) {
+        if (gr.group.flat) continue;
+        const all = DS_STATE.allPanels.filter(p => !p.isGround && !p.flatRack && gr.group._segs.has(p.segmentIndex) && p.yearlyEnergyDcKwh > 0).map(p => p.yearlyEnergyDcKwh);
+        gr._ref = all.length ? pct90(all) : 0;
+        gr._q = gr._ref / (gr.res.ac_annual / gr.kw);            // plane's best sunlight per unit of NREL yield
+        gr._n = all.length;
+      }
+      // A whole plane sitting in shade has a low reference of its own. Catch it
+      // by comparing with the best plane, leaving 10% for model differences.
+      const big = ok.filter(x => !x.group.flat && x._n >= 4 && x._q > 0);
+      const qTop = big.length ? Math.max(...big.map(x => x._q)) : 0;
+      // Second check, for planes shaded evenly all over: Google's own total for the
+      // chosen panels against NREL's unshaded total. On unshaded buildings in this
+      // region Google reads 8–11% above NREL (measured on 10 test buildings). If a
+      // site falls below 1.07, the shortfall is treated as shade.
+      let extra = 1, wholeSite = null;
+      { let gAc = 0, nAc = 0, w0 = 0, wf = 0;
+        for (const gr of ok) { if (gr.group.flat) continue; nAc += gr.res.ac_annual;
+          for (const p of gr.group._ps) if (p.yearlyEnergyDcKwh > 0) { gAc += p.yearlyEnergyDcKwh; w0++; wf += gr._ref > 0 ? Math.min(1, p.yearlyEnergyDcKwh / gr._ref) : 1; } }
+        gAc *= (panelW / (DS_STATE.googlePanelW || 400)) * (1 - losses / 100);
+        if (nAc > 0 && w0 >= 4) { const implied = 1 - (gAc / nAc) / 1.07, within = 1 - wf / w0; wholeSite = { ratio: gAc / nAc, impliedPct: implied * 100 };
+          if (implied > within && implied < 0.6) extra = (1 - implied) / (1 - within); } }
+      const byIdx = new Map(); let raw = 0, applied = 0, kwSum = 0;
+      for (const gr of ok) {
+        let fs = 0, fn = 0;
+        // Cross-plane comparison was tried and dropped: on the 10-building check it read
+        // model differences between Google and NREL as shade. A plane that is evenly
+        // shaded all over is therefore NOT detected — the proposal says so.
+        const planeF = 1;
+        for (const p of gr.group._ps) {
+          if (!(p.yearlyEnergyDcKwh > 0)) continue;
+          const f = p.flatRack ? (p.sunFrac > 0 ? p.sunFrac : 1) : (gr._ref > 0 ? Math.min(1, p.yearlyEnergyDcKwh / gr._ref) * planeF * extra : extra);
+          byIdx.set(p.idx, f); fs += f; fn++;
+        }
+        if (!fn) continue;
+        const gf = fs / fn;
+        gr.shadeFactor = Math.min(1, gf / 0.97);
+        raw += gf * gr.kw; applied += gr.shadeFactor * gr.kw; kwSum += gr.kw;
+      }
+      if (kwSum > 0 && byIdx.size >= 2) shadeInfo = { rawLossPct: (1 - raw / kwSum) * 100, appliedLossPct: (1 - applied / kwSum) * 100, byIdx, panels: byIdx.size, wholeSiteCheck: extra < 1, googleToNrel: wholeSite ? wholeSite.ratio : null };
+      else for (const gr of ok) delete gr.shadeFactor;
+    }
+    DS_STATE._shadeFactorByIdx = shadeInfo ? shadeInfo.byIdx : null;
+
+    // Ground arrays: shade, obstructions and slope from Google's surface data.
+    let groundSite = null, groundSiteError = null;
+    if (isGroundRun && !manualLayout) {
+      try { groundSite = await analyzeGroundSite(); } catch (e) { groundSiteError = String(e && e.message || e); console.warn('[GROUND] surface data unavailable:', e); }
+      if (groundSite && groundSite.factor < 1) for (const gr of groupResults) if (gr.res.source === 'nrel_pvwatts') gr.shadeFactor = groundSite.factor;
+    }
+    DS_STATE._groundSite = groundSite;
+
     let okKw = 0, okKwh = 0, failedKw = 0, tblKw = 0, tblKwh = 0, tblMonthly = null;
-    for (const { res, kw } of groupResults) {
+    for (const { res, kw, shadeFactor } of groupResults) {
       if (res.source === 'stored_table') {
         tblKw += kw; tblKwh += res.ac_annual;
         tblMonthly = tblMonthly ? tblMonthly.map((v, i) => v + res.ac_monthly[i]) : res.ac_monthly.slice();
       }
       if (res.source === 'nrel_pvwatts' && typeof res.ac_annual === 'number') {
-        okKw += kw; okKwh += res.ac_annual;
+        const sf = shadeFactor > 0 ? shadeFactor : 1;
+        okKw += kw; okKwh += res.ac_annual * sf;
         if (res.ac_monthly) {
-          if (!acMonthly) acMonthly = res.ac_monthly.slice();
-          else acMonthly = acMonthly.map((v, i) => v + res.ac_monthly[i]);
+          if (!acMonthly) acMonthly = res.ac_monthly.map(v => v * sf);
+          else acMonthly = acMonthly.map((v, i) => v + res.ac_monthly[i] * sf);
         }
         if (res.station) stationInfo = res.station;
+        if (res.weather) weatherSource = res.weather;
       } else if (res.source === 'regional_estimate') {
         failedKw += kw;          // no coordinates yet
       } else {
@@ -10429,6 +10910,9 @@ async function runDesignStudio() {
       prodSub.textContent = productionSource === 'nrel_pvwatts' ? 'kWh/year (NREL PVWatts)'
         : productionSource === 'partial_estimate' ? 'kWh/year — PART ESTIMATED'
         : (googleYield > 0 ? 'kWh/year — ESTIMATE (Google data)' : (useTable ? 'kWh/year — ESTIMATE (stored solar table)' : 'kWh/year — ROUGH ESTIMATE'));
+      if (productionSource === 'nrel_pvwatts' && shadeInfo && shadeInfo.appliedLossPct >= 0.1) prodSub.textContent = `kWh/year (NREL PVWatts, shade −${shadeInfo.appliedLossPct.toFixed(1)}%)`;
+      if (productionSource === 'nrel_pvwatts' && isGroundRun) prodSub.textContent = 'kWh/year (NREL PVWatts, ground mount' + (groundSite && groundSite.appliedLossPct >= 0.1 ? `, shade −${groundSite.appliedLossPct.toFixed(1)}%` : '') + ')';
+      if (manualLayout) prodSub.textContent = prodSub.textContent.replace(')', ', no layout)');
       prodSub.style.color = productionSource === 'nrel_pvwatts' ? '' : '#b45309';
     }
     DS_STATE._productionWarning = productionSource === 'nrel_pvwatts' ? '' :
@@ -10579,12 +11063,17 @@ async function runDesignStudio() {
     }
 
     document.getElementById('ds-results').classList.add('show');
-    document.getElementById('ds-pdf').style.display = 'block';
+    document.getElementById('ds-pdf').style.display = 'block'; { const _pc = document.getElementById('ds-planset-card'); if (_pc) _pc.style.display = 'block'; }
 
     // Populate the Bill of Materials from the live panel count + selected inverter + racking
     renderBOM();
 
+    const mountInfo = { mode: DS_STATE.mountMode, arrayType, manualLayout, weatherSource,
+      shade: shadeInfo ? { rawLossPct: shadeInfo.rawLossPct, appliedLossPct: shadeInfo.appliedLossPct, panels: shadeInfo.panels, wholeSiteCheck: shadeInfo.wholeSiteCheck, googleToNrel: shadeInfo.googleToNrel } : null,
+      ground: isGroundRun ? Object.assign({ bifacial: gBifacial, site: groundSite ? { rawLossPct: groundSite.rawLossPct, appliedLossPct: groundSite.appliedLossPct, obstructed: groundSite.obstructed, onBuilding: groundSite.onBuilding, tallestM: groundSite.tallestM, slopePct: groundSite.slopePct, slopeDir: groundSite.slopeDir, quality: groundSite.quality, imageryDate: groundSite.imageryDate, checked: groundSite.checked } : null, siteError: groundSiteError }, gStats) : null,
+      flat: (!isGroundRun && DS_STATE.flatDesign) ? Object.keys(DS_STATE.flatDesign).map(k => Object.assign({ seg: +k + 1, active: DS_STATE.allPanels.filter(p => p.flatRack && p.segmentIndex === +k && DS_STATE.activePanels.has(p.idx)).length }, DS_STATE.flatDesign[k])).filter(d => !d.error && d.active > 0) : [] };
     DS_STATE.results = {
+      mountInfo,
       systemKw, count, panelW, tilt, azimuth,
       annualProd, specificYield, grossCost, netCost,
       year1Savings, paybackYear, totalSavings25,
@@ -11249,6 +11738,25 @@ function quoteReadiness() {
   if (r.specificYield && (r.specificYield < 650 || r.specificYield > 1900))
     add('note', `Production per kW (${Math.round(r.specificYield).toLocaleString()} kWh/kW) is outside the usual range.`, 'Check shading, panel selection and the losses setting.');
 
+  // ── Mounting / layout
+  const _mi = r.mountInfo || {};
+  if (_mi.manualLayout) add('warn', 'No panels are drawn for this design — production is for the typed panel count, tilt and direction, with no shade.', 'Place the array on the map (or pick roof panels) before quoting.');
+  if (_mi.mode === 'roof' && !_mi.manualLayout) {
+    const lowFlush = (DS_STATE.roofSegments || []).map((sg, i) => ({ i, sg })).filter(o => isLowSlopeSegment(o.i) && !(DS_STATE.flatDesign && DS_STATE.flatDesign[o.i] && !DS_STATE.flatDesign[o.i].error) &&
+      DS_STATE.allPanels.some(p => !p.isGround && !p.flatRack && p.segmentIndex === o.i && DS_STATE.activePanels.has(p.idx)));
+    if (lowFlush.length) add('warn', `Roof segment${lowFlush.length > 1 ? 's' : ''} ${lowFlush.map(o => o.i + 1).join(', ')} ${lowFlush.length > 1 ? 'are' : 'is'} low-slope (${lowFlush.map(o => Math.round(o.sg.pitchDeg || 0) + '°').join(', ')}) with panels laid flat. That is not how flat roofs are built, and the materials list assumes shingle-roof attachments.`, 'Open the segment in the roof list and choose a flat-roof rack type, then press Lay out.');
+  }
+  if (_mi.flat && _mi.flat.length) add('note', 'Flat-roof racks: ballast weight, roof structural capacity, wind uplift and the local fire-code edge setbacks are not checked by this tool. Edge clearance is measured from the usable area Google detected, not from the parapet.', 'Have the roof and the racking layout confirmed by the engineer and the site survey.');
+  if (_mi.ground) {
+    if (_mi.ground.overlap) add('warn', 'Two ground tables overlap on the map.', 'Drag them apart.');
+    else if (_mi.ground.tooClose) add('warn', `Ground rows are ${(_mi.ground.minPitchM / 0.3048).toFixed(1)} ft apart front-to-front; ${(_mi.ground.needPitchM / 0.3048).toFixed(1)} ft is needed for no winter shade at this latitude and tilt. Production includes the extra shade.`, 'Move the rows apart, lower the tilt, or accept the loss.');
+    const gs = _mi.ground.site;
+    if (gs && gs.obstructed > 0) add('warn', `${gs.obstructed} ground panel${gs.obstructed > 1 ? 's sit' : ' sits'} where ${gs.onBuilding === gs.obstructed ? 'a building' : `something about ${(gs.tallestM / 0.3048).toFixed(0)} ft tall`} stands on Google's surface data${gs.onBuilding === gs.obstructed ? '' : ' (trees or a structure)'}. Their production is still counted as if the spot were clear.`, 'Move those tables to open ground, or plan to clear the spot.');
+    if (gs && gs.slopePct != null && gs.slopePct > 10) add('warn', `The ground under the array slopes about ${gs.slopePct.toFixed(0)}%. The racking is rated for about 10° (18%) along the row, and row spacing here assumes level ground.`, 'Check the grade on site; steeper ground needs stepped rows or grading.');
+    if (!gs) add('warn', 'Tree and building shade could not be checked for this ground array (surface data unavailable), so production has no shade deduction.', 'Press Calculate again, or confirm shade at the site survey.');
+    else if (gs.quality && gs.quality !== 'HIGH') add('note', `Shade for the ground array comes from ${gs.quality.toLowerCase()}-resolution Google surface data.`, 'Confirm at the site survey.');
+    add('note', 'Wind, snow and frost values for the ground racking are the typed design values, not a site lookup.', 'Confirm with the stamped engineering.');
+  }
   // ── Escalation
   const se = DS_STATE.siteEsc, escPct = (+r.esc) * 100;
   if (se && se.kind === 'default') add('warn', 'The rate history file did not load, so escalation is a 3% placeholder rather than the measured figure.', 'Reload the page.');
@@ -11325,7 +11833,7 @@ function proposalBasisHtml(r) {
   row('Electricity rate', rateTxt);
   row('Annual usage', r.annualUseKwh > 0 ? `${Math.round(r.annualUseKwh).toLocaleString()} kWh — ${DS_STATE.billData && DS_STATE.billData.manual ? 'entered by hand' : 'from the uploaded bill'}${(DS_STATE.evLoad && DS_STATE.evLoad.annualKwh) || (DS_STATE.fleetLoad && DS_STATE.fleetLoad.totalAnnualKwh) ? ', plus planned EV charging' : ''}` : 'Not provided — all production valued at the retail rate');
   if (r.excessKwhYr1 > 1) row('Production beyond usage', `${Math.round(r.excessKwhYr1).toLocaleString()} kWh/yr valued at ${r.excessRate ? '$' + (+r.excessRate).toFixed(4) + '/kWh (Price to Compare, paid at the annual true-up)' : 'the retail rate (utility rule not on file)'}`);
-  row('Production model', r.productionSource === 'nrel_pvwatts' ? 'NREL PVWatts v8, typical-year weather for this location, modeled per roof plane' : (r.productionSource === 'partial_estimate' ? 'NREL PVWatts v8 for most roof planes; the rest estimated from their average' : 'Estimate — the NREL model was unavailable when this proposal was generated'));
+  row('Production model', r.productionSource === 'nrel_pvwatts' ? productionModelText(r) : (r.productionSource === 'partial_estimate' ? 'NREL PVWatts v8 for most roof planes; the rest estimated from their average' : 'Estimate — the NREL model was unavailable when this proposal was generated'));
   row('Rate escalation', `${(+r.esc * 100).toFixed(1)}% per year — ${r.escInfo && r.escInfo.label ? r.escInfo.label : 'assumption'}${DS_STATE.siteEsc && DS_STATE.siteEsc.kind === 'state4' && !(r.escInfo && r.escInfo.kind === 'manual') ? ' (' + DS_STATE.siteEsc.basisNote + ')' : ''}; assumed to continue for 25 years`);
   row('Upkeep', r.omPerKwYr > 0 ? `$${(+r.omPerKwYr).toFixed(0)} per kW per year (national lab benchmark for insurance, cleaning, repairs)` : 'None included');
   if (typeof INCENTIVE_DATA_REVIEWED !== 'undefined') row('Incentive data', `Reviewed ${fmt(INCENTIVE_DATA_REVIEWED)}; programs and prices change — confirm before contract`);
@@ -11703,7 +12211,13 @@ function groundPanelCountForOffset(offsetPct) {
   const evKwh    = (DS_STATE.evLoad && DS_STATE.evLoad.annualKwh) || 0;
   const fleetKwh = (DS_STATE.fleetLoad && DS_STATE.fleetLoad.totalAnnualKwh) || 0;
   const targetKwh = (baseKwh + evKwh + fleetKwh) * (offsetPct / 100);
-  const perPanelAcKwh = _estimatedGroundPanelDcKwhPerYear() * acFactor;
+  // Yield for THIS site, tilt and direction: the last modeled result if there
+    // is one, else the stored NREL table; the old fixed 1,300 only as a last resort.
+    let siteYield = 0;
+    if (DS_STATE.mountMode === 'ground' && DS_STATE._calcYieldKwhPerKw > 0) siteYield = DS_STATE._calcYieldKwhPerKw;
+    if (!siteYield && DS_STATE.coords) { try { const m = solarTableEstimate(DS_STATE.coords.lat, DS_STATE.coords.lng, _groundTiltNow(), _groundAzNow(), lossesPct, 0); if (m) siteYield = m.reduce((a, v) => a + v, 0); } catch (e) {} }
+    const _pw = parseFloat(document.getElementById('ds-panel-w')?.value) || DS_STATE.panelCapacityW || 440;
+    const perPanelAcKwh = siteYield > 0 ? (_pw / 1000) * siteYield : _estimatedGroundPanelDcKwhPerYear() * acFactor;
   if (perPanelAcKwh <= 0) return null;
   return Math.ceil(targetKwh / perPanelAcKwh);
 }
@@ -13024,6 +13538,22 @@ function updateIncentiveTotals() {
   DS_STATE.incentiveOngoingAnnual = ongoingAnnual;
 }
 
+function productionModelText(r) {
+  const mi = r.mountInfo || {}, g = mi.ground;
+  let t = `NREL PVWatts v8 on ${mi.weatherSource || 'National Solar Radiation Database'} typical-year weather for this site's 4 km grid cell; `;
+  if (g) {
+    t += `ground-mounted open rack at ${g.tilt.toFixed(0)}° tilt, ` + (g.minPitchM ? `rows ${(g.minPitchM / 0.3048).toFixed(1)} ft apart front-to-front (ground coverage ${(g.gcr * 100).toFixed(0)}%), row-to-row shade included` : 'one row deep (no row-to-row shade)') +
+         (g.bifacial ? '; two-sided (bifacial) modules, rear-side gain included' : '') +
+         (g.site ? `; shade from trees and buildings measured on Google surface data (imagery ${g.site.imageryDate || 'date not given'}): ${g.site.rawLossPct.toFixed(1)}% of sunlight lost, ${g.site.appliedLossPct.toFixed(1)}% deducted beyond the standard 3% allowance` + (g.site.slopePct != null ? `; ground slope about ${g.site.slopePct.toFixed(0)}%` : '') : '; tree and terrain shade NOT included (surface data unavailable) — confirm at the site survey');
+  } else if (mi.manualLayout) {
+    t += 'no panel layout drawn — modeled for the typed panel count, tilt and direction; shade not included';
+  } else {
+    if (mi.flat && mi.flat.length) t += mi.flat.map(d => `flat roof segment ${d.seg}: ${d.active} panels on ${d.system === 'ew' ? 'east–west racks' : 'south-facing racks'} at ${d.tilt}°, panels covering ${((d.areaCoverage || d.gcr) * 100).toFixed(0)}% of the racked area, modeled as an open rack with row-to-row shade`).join('; ') + '; ';
+    t += 'modeled per roof plane' + (mi.shade ? `; shade from Google per-panel sunlight data: ${mi.shade.rawLossPct.toFixed(1)}% of sunlight lost, ${mi.shade.appliedLossPct.toFixed(1)}% deducted beyond the standard 3% allowance` : '; shade data not available for this roof');
+  }
+  return t;
+}
+
 function computeShadeAnalysis() {
   const activeRoofPanels = DS_STATE.allPanels.filter(p =>
     !p.isGround && DS_STATE.activePanels.has(p.idx)
@@ -13039,7 +13569,8 @@ function computeShadeAnalysis() {
   // Per-panel shade factor: 0 = no shade, 1 = fully shaded vs the best panel
   const shadeFactors = activeRoofPanels.map(p => {
     const kwh = p.yearlyEnergyDcKwh || 0;
-    return { idx: p.idx, kwh, shade: 1 - (kwh / bestPanelKwh), segmentIndex: p.segmentIndex };
+    const _m = DS_STATE._shadeFactorByIdx;
+    return { idx: p.idx, kwh, shade: (_m && _m.has(p.idx)) ? 1 - _m.get(p.idx) : 1 - (kwh / bestPanelKwh), segmentIndex: p.segmentIndex };
   });
 
   const avgShade = shadeFactors.reduce((s, p) => s + p.shade, 0) / shadeFactors.length;
@@ -13092,7 +13623,8 @@ function computeShadeAnalysis() {
   const theoreticalMaxKwh = bestPanelKwh * activeRoofPanels.length;
   const actualKwh = activeRoofPanels.reduce((s, p) => s + (p.yearlyEnergyDcKwh || 0), 0);
   const shadeProdLoss = theoreticalMaxKwh - actualKwh;
-  const shadeLossPct = theoreticalMaxKwh > 0 ? (shadeProdLoss / theoreticalMaxKwh) * 100 : 0;
+  const _applied = !!(DS_STATE._shadeFactorByIdx && DS_STATE._shadeFactorByIdx.size);
+  const shadeLossPct = _applied ? avgShade * 100 : (theoreticalMaxKwh > 0 ? (shadeProdLoss / theoreticalMaxKwh) * 100 : 0);
 
   // Annual sunshine hours (weighted by active panels per segment)
   let weightedSun = 0, totalWeight = 0;
@@ -13105,7 +13637,7 @@ function computeShadeAnalysis() {
   return {
     panelCount: activeRoofPanels.length,
     avgShade, avgKwh, minKwh, maxKwh, bestShade, worstShade,
-    theoreticalMaxKwh, actualKwh, shadeProdLoss, shadeLossPct,
+    theoreticalMaxKwh, actualKwh, shadeProdLoss, shadeLossPct, applied: _applied,
     avgSunshineHours,
     buckets, segRollup, bestPanelKwh
   };
@@ -13232,6 +13764,42 @@ function buildMapSnapshotUrl(width = 640, height = 400) {
     new google.maps.LatLng(ne.lat(), ne.lng())
   ];
   return `${base}?${common.join('&')}&path=${encodeURIComponent(pathStyle + encodePath(hullPath))}`;
+}
+
+// Engineering plan set — the drawing and sizing engine is a separate file,
+// fetched only when someone asks for a plan set, so the page stays light.
+let _planSetLoading = null;
+function ensurePlanSet() {
+  if (window.SMPlanSet) return Promise.resolve();
+  if (_planSetLoading) return _planSetLoading;
+  _planSetLoading = new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'planset.js?v=2';
+    sc.onload = () => window.SMPlanSet ? resolve() : reject(new Error('plan set engine did not start'));
+    sc.onerror = () => { _planSetLoading = null; reject(new Error('could not download the plan set engine — check the connection and try again')); };
+    document.head.appendChild(sc);
+  });
+  return _planSetLoading;
+}
+async function openPlanSet() {
+  const msg = document.getElementById('ds-planset-msg'), btn = document.getElementById('ds-planset-btn');
+  const say = (t, bad) => { if (msg) { msg.textContent = t; msg.style.color = bad ? '#B91C1C' : '#475569'; } };
+  if (!DS_STATE.results) { say('Press Calculate first — the plan set is drawn from the finished design.', true); return; }
+  // Open the window right away (while the click is still "fresh") so the browser does not block it.
+  const win = window.open('', '_blank');
+  if (!win) { say('The browser blocked the new window. Allow pop-ups for this site and press the button again.', true); return; }
+  try { win.document.write('<!DOCTYPE html><title>Plan set</title><body style="font-family:Helvetica,Arial,sans-serif;padding:40px;color:#334155">Building the plan set — reading the roof surface, design temperatures and sizing the wiring…</body>'); } catch (e) {}
+  if (btn) btn.disabled = true; say('Building the plan set…');
+  try {
+    await ensurePlanSet();
+    const r = await SMPlanSet.open(win);
+    const fails = r.E.checks.filter(c => c.pass === false && !c.failText).length;
+    say(`Plan set opened in a new tab: ${r.sheets.length} sheets.` + (fails ? ` ${fails} electrical check${fails > 1 ? 's' : ''} did not pass — see sheet PV-4.` : '') + (r.E.notes.length ? ' Open items are listed on PV-4.' : ''), fails > 0);
+  } catch (e) {
+    console.error('[PLANSET]', e);
+    try { win.close(); } catch (e2) {}
+    say('Plan set could not be built: ' + (e && e.message || e), true);
+  } finally { if (btn) btn.disabled = false; }
 }
 
 async function exportProposal() {
@@ -13828,7 +14396,7 @@ async function exportProposal() {
   <!-- ========== EXECUTIVE SUMMARY ========== -->
   <div class="page-break"></div>
   <h2>Executive Summary</h2>
-  <p>This proposal summarizes a <strong>${r.systemKw.toFixed(2)} kW DC grid-tied solar photovoltaic system</strong> engineered for ${r.address || 'the site'}. Based on ${r.productionSource === 'nrel_pvwatts' ? 'NREL PVWatts v8 modeling with locally-calibrated TMY weather data' : 'regional production estimates'}, this system will produce an estimated <strong>${Math.round(r.annualProd).toLocaleString()} kWh annually</strong> in Year 1${DS_STATE.billData?.annualKwh ? (() => {
+  <p>This proposal summarizes a <strong>${r.systemKw.toFixed(2)} kW DC grid-tied solar photovoltaic system</strong> engineered for ${r.address || 'the site'}. Based on ${r.productionSource === 'nrel_pvwatts' ? 'NREL PVWatts v8 modeling on satellite-measured typical-year weather for this exact location (National Solar Radiation Database)' : 'regional production estimates'}, this system will produce an estimated <strong>${Math.round(r.annualProd).toLocaleString()} kWh annually</strong> in Year 1${DS_STATE.billData?.annualKwh ? (() => {
     const billKwh = DS_STATE.billData.annualKwh;
     const evKwh = (DS_STATE.evLoad && DS_STATE.evLoad.annualKwh) || 0;
     const fleetKwh = (DS_STATE.fleetLoad && DS_STATE.fleetLoad.totalAnnualKwh) || 0;
@@ -13855,7 +14423,7 @@ async function exportProposal() {
   <ul style="font-size:.82rem;line-height:1.75;padding-left:1.2rem">
     <li><strong>Payback in ${r.paybackYear != null ? r.paybackYear.toFixed(1) + ' years' : 'over 25 years'}</strong> based on today's utility rate of $${r.rate.toFixed(4)}/kWh rising ${(r.esc*100).toFixed(1)}% per year${r.escInfo && r.escInfo.label ? ' (' + r.escInfo.label + ')' : ''}, after upkeep costs.</li>
     <li><strong>${r.irr != null ? 'Rate of return of ' + (r.irr*100).toFixed(1) + '% per year' : 'The system does not pay back within 25 years at these assumptions'}</strong>${r.roi != null && r.irr != null ? ' — a 25-year net benefit of ' + (r.roi*100).toFixed(0) + '% of the net investment' : ''}.</li>
-    ${shade ? `<li><strong>Shade profile:</strong> ${shade.buckets[0].count} of ${shade.panelCount} panels (${Math.round(shade.buckets[0].count/shade.panelCount*100)}%) are in the unshaded tier. Average annual sunshine: <strong>${Math.round(shade.avgSunshineHours).toLocaleString()} hours</strong>. Shade-induced production loss vs best-case: <strong>${shade.shadeLossPct.toFixed(1)}%</strong>.</li>` : ''}
+    ${shade ? `<li><strong>Shade profile:</strong> ${shade.buckets[0].count} of ${shade.panelCount} panels (${Math.round(shade.buckets[0].count/shade.panelCount*100)}%) are in the unshaded tier. Average annual sunshine: <strong>${Math.round(shade.avgSunshineHours).toLocaleString()} hours</strong>. Sunlight lost to shade: <strong>${shade.shadeLossPct.toFixed(1)}%</strong>${shade.applied ? ' — already deducted from the production figure' : ''}.</li>` : ''}
     <li><strong>Environmental impact:</strong> Offsets approximately <strong>${co2OffsetTons.toFixed(1)} metric tons of CO₂</strong> over 25 years — equivalent to planting ${treesPlanted.toLocaleString()} trees or removing ${carsOffRoad} cars from the road for a year.</li>
   </ul>
 
@@ -13883,7 +14451,7 @@ async function exportProposal() {
   </div>
 
   <h3>Production Modeling</h3>
-  <p style="font-size:.82rem">Annual production estimated using <strong>${r.productionSource === 'nrel_pvwatts' ? 'NREL PVWatts v8' : (r.productionSource === 'partial_estimate' ? 'NREL PVWatts v8 (part estimated)' : 'an estimate (NREL model unavailable)')}</strong>${r.monthly ? ', calibrated to the nearest TMY3 weather station' : ''}. ${r.groupCount > 1 ? `Panels are grouped into <strong>${r.groupCount} tilt/azimuth clusters</strong> and each cluster is modeled independently, then aggregated.` : ''} Specific yield for this site: <strong>${Math.round(r.specificYield)} kWh per installed kW</strong>.</p>
+  <p style="font-size:.82rem">Annual production estimated using <strong>${r.productionSource === 'nrel_pvwatts' ? 'NREL PVWatts v8' : (r.productionSource === 'partial_estimate' ? 'NREL PVWatts v8 (part estimated)' : 'an estimate (NREL model unavailable)')}</strong>${r.monthly && r.productionSource !== 'regional_estimate' ? `, on typical-year weather for this site's own 4 km grid cell (${(r.mountInfo && r.mountInfo.weatherSource) || 'National Solar Radiation Database'})` : ''}. ${r.groupCount > 1 ? `Panels are grouped into <strong>${r.groupCount} tilt/azimuth clusters</strong> and each cluster is modeled independently, then aggregated.` : ''} Specific yield for this site: <strong>${Math.round(r.specificYield)} kWh per installed kW</strong>.</p>
 
   ${r.monthly ? (() => {
     const cons = DS_STATE.billData && DS_STATE.billData.monthlyConsumption;
@@ -13911,12 +14479,12 @@ async function exportProposal() {
   <!-- ========== SHADE ANALYSIS ========== -->
   ${shade ? `
   <h2>Shade Analysis</h2>
-  <p style="font-size:.82rem">Per-panel shade modeling uses Google Solar API satellite-derived flux data, which captures trees, chimneys, vents, neighboring buildings, and self-shading at 15-minute resolution across the full solar year. Every panel in the design is scored against the best-performing panel on this roof, and the aggregate impact is reported below.</p>
+  <p style="font-size:.82rem">Per-panel shade uses the Google Solar API's yearly sunlight figure for each panel position, which reflects trees, chimneys, vents and neighbouring buildings. Each position is compared with the sunniest positions on its own roof plane, so a north-facing plane is not counted as shaded. Evenly shaded planes are caught by a second check: Google's total for the chosen panels against the unshaded NREL total. ${shade.applied ? 'The production figure in this proposal already has this shade deducted (the part beyond the 3% shade allowance inside the standard system losses).' : 'This shade is reported for information; it is not deducted from the production figure.'} A site survey confirms it.</p>
 
   <div class="grid-4">
     <div class="box"><strong>Avg Sunshine Hours</strong><span>${Math.round(shade.avgSunshineHours).toLocaleString()}</span><span class="sub">hours/year</span></div>
     <div class="box"><strong>Avg Shade Factor</strong><span>${(shade.avgShade * 100).toFixed(1)}%</span><span class="sub">lower is better</span></div>
-    <div class="box"><strong>Production Loss</strong><span>${shade.shadeLossPct.toFixed(1)}%</span><span class="sub">vs best-panel case</span></div>
+    <div class="box"><strong>Production Loss</strong><span>${shade.shadeLossPct.toFixed(1)}%</span><span class="sub">${shade.applied ? 'sunlight lost to shade' : 'vs best-panel case'}</span></div>
     <div class="box"><strong>Best / Worst Panel</strong><span style="font-size:.9rem">${Math.round(shade.maxKwh)} / ${Math.round(shade.minKwh)}</span><span class="sub">kWh/year</span></div>
   </div>
 
@@ -14041,7 +14609,7 @@ async function exportProposal() {
   <!-- ========== DISCLAIMERS ========== -->
   <h2>Terms &amp; Disclaimers</h2>
   <div class="legal">
-    <p><strong>Production estimates</strong> are modeled using NREL PVWatts v8 with TMY3 weather data for the nearest station. Actual production may vary ±10% year-over-year due to weather variation, panel soiling, utility curtailment, and equipment tolerances. This proposal is not a binding quote — a detailed site survey will confirm roof structural capacity, electrical service adequacy, and final design.</p>
+    <p><strong>Production estimates</strong> are modeled using NREL PVWatts v8 with typical-year weather from the National Solar Radiation Database for this location. Actual production may vary ±10% year-over-year due to weather variation, panel soiling, utility curtailment, and equipment tolerances. This proposal is not a binding quote — a detailed site survey will confirm roof structural capacity, electrical service adequacy, and final design.</p>
     <p><strong>Incentive eligibility</strong> is subject to federal, state, and local law in effect at the time of installation. We recommend consulting a qualified tax advisor before claiming any federal tax credit. Solar Mason LLC does not provide tax or legal advice.</p>
     <p><strong>Utility interconnection</strong> (Permission to Operate) is contingent on approval by your local electric distribution company and is not guaranteed by Solar Mason. Typical PA interconnection timelines range from 2–8 weeks after installation is complete.</p>
     <p><strong>This proposal is valid for 30 days</strong> from the issue date. Equipment pricing, component availability, and labor rates are subject to change.</p>
@@ -15749,7 +16317,7 @@ function recalcMpu() {
 
   // ─── SUPPLY-SIDE CHECK (NEC 705.12 120% rule for PV backfeed) ───
   const acAmps = computeInverterAcAmps();
-  const pvBreakerAmps = Math.ceil((acAmps * 1.25) / 5) * 5;
+  const pvBreakerAmps = ([15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500, 600, 700, 800, 1000, 1200, 1600, 2000].find(a => a >= acAmps * 1.25) || Math.ceil(acAmps * 1.25 / 500) * 500);   // standard sizes, NEC 240.6
   const allowedFeed = existing * 1.20;
   const totalSupply = existing + pvBreakerAmps;
   const headroomAmps = allowedFeed - totalSupply;
@@ -16706,12 +17274,12 @@ const INVERTER_DB = {
     micro: [
       // model, peakACva, maxDCinputW, minPanelW, maxPanelW, voltage, notes
       { model: 'IQ8+',       peakAC: 300, maxDC: 440, minPanelW: 235, maxPanelW: 440, maxPerBranch: 13, voltage: '240V split', warranty: '25 years', notes: '60/120, 72/144-cell modules', datasheet: '/datasheets/inverters/enphase-iq8-series-residential.pdf' },
-      { model: 'IQ8M',       peakAC: 330, maxDC: 470, minPanelW: 260, maxPanelW: 470, maxPerBranch: 13, voltage: '240V split', warranty: '25 years', notes: 'Mid-range residential', datasheet: '/datasheets/inverters/enphase-iq8-series-residential.pdf' },
-      { model: 'IQ8A',       peakAC: 366, maxDC: 500, minPanelW: 295, maxPanelW: 500, maxPerBranch: 12, voltage: '240V split', warranty: '25 years', notes: 'Higher power residential', datasheet: '/datasheets/inverters/enphase-iq8-series-residential.pdf' },
-      { model: 'IQ8H',       peakAC: 384, maxDC: 530, minPanelW: 320, maxPanelW: 530, maxPerBranch: 11, voltage: '240V split', warranty: '25 years', notes: '240V split-phase backup-ready', datasheet: '/datasheets/inverters/enphase-iq8-series-residential.pdf' },
+      { model: 'IQ8M',       peakAC: 330, maxDC: 470, minPanelW: 260, maxPanelW: 470, maxPerBranch: 11, voltage: '240V split', warranty: '25 years', notes: 'Mid-range residential', datasheet: '/datasheets/inverters/enphase-iq8-series-residential.pdf' },
+      { model: 'IQ8A',       peakAC: 366, maxDC: 500, minPanelW: 295, maxPanelW: 500, maxPerBranch: 11, voltage: '240V split', warranty: '25 years', notes: 'Higher power residential', datasheet: '/datasheets/inverters/enphase-iq8-series-residential.pdf' },
+      { model: 'IQ8H',       peakAC: 384, maxDC: 530, minPanelW: 320, maxPanelW: 530, maxPerBranch: 10, voltage: '240V split', warranty: '25 years', notes: '240V split-phase backup-ready', datasheet: '/datasheets/inverters/enphase-iq8-series-residential.pdf' },
       { model: 'IQ8P',       peakAC: 480, maxDC: 650, minPanelW: 400, maxPanelW: 650, maxPerBranch:  8, voltage: '240V split', warranty: '25 years', notes: 'Large residential + commercial modules', datasheet: '/datasheets/inverters/enphase-iq8-commercial.pdf' },
-      { model: 'IQ8P-3P',    peakAC: 480, maxDC: 640, minPanelW: 380, maxPanelW: 640, maxPerBranch:  8, voltage: '208V 3-phase', warranty: '25 years', notes: 'Commercial 3-phase (120/208V 4W)', datasheet: '/datasheets/inverters/enphase-iq8-commercial.pdf' },
-      { model: 'IQ8H-3P',    peakAC: 384, maxDC: 540, minPanelW: 320, maxPanelW: 540, maxPerBranch: 11, voltage: '208V 3-phase', warranty: '25 years', notes: 'Commercial 3-phase (120/208V 4W)', datasheet: '/datasheets/inverters/enphase-iq8-commercial.pdf' },
+      { model: 'IQ8P-3P',    peakAC: 480, maxDC: 640, minPanelW: 380, maxPanelW: 640, maxPerBranch: 12, voltage: '208V 3-phase', warranty: '25 years', notes: 'Commercial 3-phase (120/208V 4W)', datasheet: '/datasheets/inverters/enphase-iq8-commercial.pdf' },
+      { model: 'IQ8H-3P',    peakAC: 384, maxDC: 540, minPanelW: 320, maxPanelW: 540, maxPerBranch: 15, voltage: '208V 3-phase', warranty: '25 years', notes: 'Commercial 3-phase (120/208V 4W)', datasheet: '/datasheets/inverters/enphase-iq8-commercial.pdf' },
     ],
     battery: [
       { model: 'IQ Battery 5P', capacityKwh: 5.0, continuousKw: 3.84, peakKw: 7.68, chemistry: 'LFP', warrantyYears: 15, voltage: '240V/208V split-phase', datasheet: '/datasheets/battery/enphase-iq-battery-5p.pdf', notes: '6 embedded microinverters, wall or pedestal mount' },
@@ -17939,11 +18507,12 @@ function computeBOM() {
     // silently emitting zero racking lines — which is why the BOM showed
     // modules + inverters + EV but no rails/clamps/attachments.
     const segPanelCounts = {};
-    let segTotalActive = 0;
+    let segTotalActive = 0, flatRackCount = 0; const flatRackSystems = new Set();
     for (const p of DS_STATE.allPanels) {
       if (p.isGround) continue;
       if (!DS_STATE.activePanels.has(p.idx)) continue;
       if (DS_STATE.disabledPanels.has(p.idx)) continue;
+      if (p.flatRack) { flatRackCount++; flatRackSystems.add(p.flatRack.system); continue; }   // ballasted racks, not rails
       const si = p.segmentIndex || 0;
       segPanelCounts[si] = (segPanelCounts[si] || 0) + 1;
       segTotalActive++;
@@ -17956,7 +18525,15 @@ function computeBOM() {
     }
     // If no Google Solar segments (manual ground-mount-to-roof toggle, or
     // offline), computeIronRidgeBOM falls back to rows of ~10 panels.
-    const ir = computeIronRidgeBOM(panel, activeCount, segments, DS_STATE.ironRidgeSeries);
+    const ir = computeIronRidgeBOM(panel, Math.max(0, activeCount - flatRackCount), segments, DS_STATE.ironRidgeSeries);
+    if (flatRackCount > 0) {
+      items.push({
+        category: 'Racking · Flat roof',
+        name: `Ballasted flat-roof racking — ${[...flatRackSystems].map(x => x === 'ew' ? 'east–west dual-tilt' : 'south-facing tilt').join(' + ')} (product to be selected)`,
+        meta: 'One module position each · non-penetrating · ballast blocks, wind deflectors and slip sheets per the manufacturer\'s site-specific ballast plan · roof structural review required',
+        qty: flatRackCount
+      });
+    }
 
     if (ir.railCount > 0) {
       items.push({
@@ -18392,6 +18969,8 @@ function liveReorientFromInputs() {
 
 document.getElementById('ds-ground-az').addEventListener('input', liveReorientFromInputs);
 document.getElementById('ds-ground-tilt').addEventListener('input', liveReorientFromInputs);
+['ds-ground-az', 'ds-ground-tilt'].forEach(id => document.getElementById(id).addEventListener('input', () => { try { renderGroundInfo(); } catch (e) {} }));
+window.addEventListener('load', () => { try { renderGroundInfo(); } catch (e) {} });
 
 ['ds-panel-w'].forEach(id => {
   document.getElementById(id).addEventListener('change', updateSystemStats);
