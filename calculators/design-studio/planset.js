@@ -91,7 +91,8 @@
       svc: { V, three, main: (mpu.result && mpu.result.mpuRequired && mpu.result.recommendedNewService) || mpu.existingAmps || 200, existing: mpu.existingAmps || 200, upgraded: !!(mpu.result && mpu.result.mpuRequired), label: String(mpu.voltage || '120/240') + ' V ' + (three ? '3-phase' : '1-phase') },
       project: { name: $v('ds-contact-name') || 'Customer', address: S.address || R.address || $v('ds-addr-input'), lat: S.coords && S.coords.lat, lng: S.coords && S.coords.lng,
                  utility: (S.site && S.site.utility && S.site.utility.name) || (site.utility && site.utility.name) || site.utilityName || '', county: site.county ? site.county + (site.state ? ', ' + site.state : '') : '', cls: S.customerClass || 'residential', date: (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date()) },
-      lenDc: Math.max(5, parseFloat($v('ds-ps-len-array')) || 60), lenAc: Math.max(5, parseFloat($v('ds-ps-len-service')) || 30)
+      lenDc: Math.max(5, parseFloat($v('ds-ps-len-array')) || 60), lenAc: Math.max(5, parseFloat($v('ds-ps-len-service')) || 30),
+      F: (typeof psFormValues === 'function' ? psFormValues() : {}), equip: Object.assign({}, S.psEquip || {}), parcel: S.psParcel ? S.psParcel.slice() : null
     };
   };
 
@@ -207,7 +208,7 @@
 
   // ═══════════ SITE ENGINE — roof outline and things standing on the roof (Google surface data) ═══════════
   PS.site = async function (D) {
-    const out = { outlines: [], obstructions: [], overlaps: 0, source: null, proj: null };
+    const out = { outlines: [], obstructions: [], overlaps: 0, source: null, proj: null, planes: [], coverage: null };
     let la = 0, lo = 0; D.panels.forEach(p => { la += p.center.latitude; lo += p.center.longitude; }); la /= D.n; lo /= D.n;
     const cosl = Math.cos(la * Math.PI / 180);
     out.center = { lat: la, lng: lo };
@@ -249,8 +250,8 @@
       out.outlines = (withPanels.length ? withPanels : out.outlines.sort((a, b) => b.area - a.area).slice(0, 1)).map(o => ({ pts: o.pts, area: o.area, raw: o.raw }));
       out._inside = q => out.outlines.some(o => inside(q, o.raw));
       // 2. Things standing above the roof planes (chimneys, roof-top units, skylight curbs, overhanging trees).
-      const segs = (D.S.roofSegments || []).map(s => { if (!s.center || s.planeHeightAtCenterMeters == null) return null; const q = out.proj(s.center.latitude, s.center.longitude), az = s.azimuthDeg * Math.PI / 180;
-        return { e: q[0], n: q[1], h: s.planeHeightAtCenterMeters, t: Math.tan(s.pitchDeg * Math.PI / 180), sx: Math.sin(az), sy: Math.cos(az), reach: Math.sqrt(s.areaMeters2 || 25) * 0.9 + 1.5 }; }).filter(Boolean);
+      const segs = (D.S.roofSegments || []).map((s, si) => { if (s.id == null) s.id = si; if (!s.center || s.planeHeightAtCenterMeters == null) return null; const q = out.proj(s.center.latitude, s.center.longitude), az = s.azimuthDeg * Math.PI / 180;
+        return { idx: s.id, e: q[0], n: q[1], h: s.planeHeightAtCenterMeters, pitch: s.pitchDeg, t: Math.tan(s.pitchDeg * Math.PI / 180), sx: Math.sin(az), sy: Math.cos(az), reach: Math.sqrt(s.areaMeters2 || 25) * 0.9 + 1.5 }; }).filter(Boolean);
       if (segs.length) {
         const flag = new Uint8Array(W * H), hgt = new Float32Array(W * H);
         for (let r = 1; r < H - 1; r++) for (let c = 1; c < W - 1; c++) { if (!isB(c, r)) continue; const e = pxE(c + 0.5), nn = pxN(r + 0.5); if (!near(e, nn, 9)) continue;
@@ -266,10 +267,30 @@
           if (!out._inside || out._inside([(ob.e0 + ob.e1) / 2, (ob.n0 + ob.n1) / 2])) out.obstructions.push(ob); }
         const hw = Math.max(D.S.panelWidthM || 1, D.S.panelHeightM || 1.7) / 2 * 0.8;
         P.forEach(q => { if (out.obstructions.some(o => q[0] > o.e0 - hw * 0.3 && q[0] < o.e1 + hw * 0.3 && q[1] > o.n0 - hw * 0.3 && q[1] < o.n1 + hw * 0.3)) out.overlaps++; });
+        // 3. Upper edge of each sloped roof plane that carries modules, and the clear distance from the top row to it.
+        const bySeg = {}; D.panels.forEach(p => { if (p.flatRack || p.isGround) return; (bySeg[p.segmentIndex] = bySeg[p.segmentIndex] || []).push(p); });
+        for (const k in bySeg) { const sg = segs.find(q => q.idx === +k); if (!sg || sg.t < 0.12) continue;
+          const pc = Math.round((sg.e + cx - dsm.x0) / dsm.sx), prr = Math.round((dsm.y0 - (sg.n + cy)) / dsm.sy), half = Math.ceil(sg.reach / dsm.sx) + 2, uv = [];
+          for (let r = Math.max(1, prr - half); r < Math.min(H - 1, prr + half); r++) for (let c = Math.max(1, pc - half); c < Math.min(W - 1, pc + half); c++) { if (!isB(c, r)) continue; const z = dsm.data[r * W + c]; if (!(z > -9000)) continue;
+            const e = pxE(c + 0.5), nn = pxN(r + 0.5); let best = Infinity, bi = -1;
+            for (const q of segs) { const de = e - q.e, dn = nn - q.n; if (Math.abs(de) > q.reach || Math.abs(dn) > q.reach) continue; const res = Math.abs(z - (q.h - q.t * (de * q.sx + dn * q.sy))); if (res < best) { best = res; bi = q.idx; } }
+            if (bi !== sg.idx || best > 0.35) continue; const de = e - sg.e, dn = nn - sg.n; uv.push([-(de * sg.sx + dn * sg.sy), de * sg.sy - dn * sg.sx]); }
+          if (uv.length < 20) continue;
+          const us = uv.map(q => q[0]).sort((a, b) => a - b), uTop = us[Math.floor(us.length * 0.995)] + dsm.sx / 2, top = uv.filter(q => q[0] > uTop - 0.9).map(q => q[1]);
+          let pTop = -Infinity; bySeg[k].forEach(p => PS.planCorners(D, p).forEach(c => { const q = out.proj(c.lat, c.lng), u = -((q[0] - sg.e) * sg.sx + (q[1] - sg.n) * sg.sy); if (u > pTop) pTop = u; }));
+          const cosP = 1 / Math.sqrt(1 + sg.t * sg.t), back = (u, v) => [sg.e - u * sg.sx + v * sg.sy, sg.n - u * sg.sy - v * sg.sx], v0 = Math.min(...top), v1 = Math.max(...top);
+          out.planes.push({ seg: +k, n: bySeg[k].length, pitch: sg.pitch, clearM: (uTop - pTop) / cosP, ridge: [back(uTop, v0), back(uTop, v1)], cosP, back, uTop, v0, v1 }); }
+        let modA = 0; D.panels.forEach(p => { if (!p.isGround) { const c = PS.planCorners(D, p).map(q => out.proj(q.lat, q.lng)); let a = 0; for (let i = 0; i < c.length; i++) { const u = c[i], w = c[(i + 1) % c.length]; a += u[0] * w[1] - w[0] * u[1]; } modA += Math.abs(a) / 2; } });
+        const roofA = out.outlines.reduce((a, o) => a + o.area, 0); out.coverage = roofA > 0 ? modA / roofA : null;
       }
     }
     return out;
   };
+
+  // Module outline as seen from above (the along-slope side is foreshortened by the tilt).
+  PS.planCorners = function (D, p) { const a = getPanelAngles(p), ct = Math.cos(a.tilt * Math.PI / 180), land = p.orientation === 'LANDSCAPE'; return panelCorners(p.center, D.S.panelWidthM * (land ? ct : 1), D.S.panelHeightM * (land ? 1 : ct), p.orientation, a.azimuth); };
+  // Fire-code setback from the upper roof edge (IRC R324.6.2): 18 in. when the array covers a third of the roof or less, 36 in. when more.
+  PS.setbackIn = function (D, site) { return site.coverage != null && site.coverage > 0.33 ? 36 : 18; };
 
   // ═══════════ STRUCTURAL ENGINE ═══════════
   PS.structural = function (D, bom) {
@@ -331,7 +352,7 @@
     const size = o.size || 11, lh = size * 1.3, padY = 5; let s = '', cy = y; const W = cols.reduce((a, c) => a + c.w, 0);
     const drawRow = (cells, head) => { const lines = cells.map((c, i) => wrap(c == null ? '' : c, Math.max(4, Math.floor(cols[i].w / (size * 0.53))))); const h = Math.max(...lines.map(l => l.length)) * lh + padY * 2;
       let cx = x; if (head) s += `<rect x="${x}" y="${cy}" width="${W}" height="${h}" fill="#e8eaed"/>`;
-      lines.forEach((ls, i) => { ls.forEach((l, j) => { const fill = /^(FAIL|OVER)/.test(l) ? '#b00020' : (/^OK\b/.test(l) ? '#0a6b2b' : null); s += T(cols[i].a === 'r' ? cx + cols[i].w - 6 : cx + 6, cy + padY + size + j * lh - 1, l, { size, bold: head || !!fill, anchor: cols[i].a === 'r' ? 'end' : null, fill }); }); cx += cols[i].w; });
+      lines.forEach((ls, i) => { ls.forEach((l, j) => { const fill = /^(FAIL|OVER|SHORT|MEASURE)/.test(l) ? '#b00020' : (/^OK\b/.test(l) ? '#0a6b2b' : null); s += T(cols[i].a === 'r' ? cx + cols[i].w - 6 : cx + 6, cy + padY + size + j * lh - 1, l, { size, bold: head || !!fill, anchor: cols[i].a === 'r' ? 'end' : null, fill }); }); cx += cols[i].w; });
       s += `<line x1="${x}" y1="${cy + h}" x2="${x + W}" y2="${cy + h}" stroke="#000" stroke-width="${head ? 1 : .4}"/>`; cy += h; };
     drawRow(cols.map(c => c.t), true); rows.forEach(r => drawRow(r, false));
     let cx = x; s += `<rect x="${x}" y="${y}" width="${W}" height="${cy - y}" fill="none" stroke="#000"/>`; cols.slice(0, -1).forEach(c => { cx += c.w; s += `<line x1="${cx}" y1="${y}" x2="${cx}" y2="${cy}" stroke="#000" stroke-width=".4"/>`; });
@@ -340,64 +361,113 @@
   const heading = (x, y, s) => T(x, y, s, { size: 15, bold: true }) + `<line x1="${x}" y1="${y + 6}" x2="${x + DW - 20}" y2="${y + 6}" stroke="#000" stroke-width="1"/>`;
 
   // PV-0 cover
+  PS.scope = function (D, E) {
+    if (D.F.scope) return D.F.scope;
+    return `Install a ${f1(D.kw, 2)} kW DC ${D.ground ? 'ground-mounted' : 'roof-mounted'} grid-tied photovoltaic system: ${D.n} ${D.mod.brand} ${D.mod.model} modules, ${E.inverter.label}${E.inverter.optimizer ? ' with ' + D.n + ' ' + E.inverter.optimizer + ' optimizers' : ''}, ` +
+      `${E.combiner ? 'an AC combiner panel, ' : ''}a lockable AC disconnect and ${E.interconnect.method === 'load' ? 'a ' + E.pvOcpd + ' A back-fed breaker in the existing ' + D.svc.main + ' A main panel' : 'a supply-side connection through a ' + E.pvOcpd + ' A fused disconnect'}. No battery storage. ${D.svc.upgraded ? 'Includes a new ' + D.svc.main + ' A service.' : 'Existing ' + D.svc.main + ' A service to remain.'}`;
+  };
   function sheetCover(D, E, T0, site, sheets) {
-    let s = '', y = 60; const x = 40;
-    s += T(x, y, 'PHOTOVOLTAIC SYSTEM — PLAN SET', { size: 24, bold: true }); y += 26; s += T(x, y, `${D.project.name} · ${D.project.address || ''}`, { size: 14 }); y += 34;
-    s += heading(x, y, 'SYSTEM SUMMARY'); y += 16;
+    let s = '', y = 60; const x = 40, F = D.F;
+    s += T(x, y, 'PHOTOVOLTAIC SYSTEM — PLAN SET', { size: 24, bold: true }); y += 26; s += T(x, y, `${D.project.name} · ${D.project.address || ''}`, { size: 14 }); y += 30;
+    const colW = (DW - 60) * 0.62, x2 = x + colW + 24, w2 = DW - 20 - colW - 24;
+    s += T(x, y, 'PROJECT', { size: 13, bold: true }); y += 8;
+    const tP = table(x, y, [{ t: 'Item', w: 190 }, { t: 'Value', w: colW - 190 }], [
+      ['Owner / site', `${D.project.name} — ${D.project.address || '—'}`],
+      ['Parcel / tax ID', F.parcel || '________________'],
+      ['Building department', F.ahj || D.project.county || '________________'],
+      ['Utility', D.project.utility || '________________'],
+      ['Contractor', (F.contractor || '________________') + (F.license ? ' · license ' + F.license : ' · license ____________') + (F.cphone ? ' · ' + F.cphone : '')],
+      ['Drawn by', (F.designer || '________________') + ' · ' + D.project.date],
+      ['Scope of work', PS.scope(D, E)]
+    ], { size: 10.5 }); s += tP.svg; let yL = y + tP.h + 22;
+    s += T(x, yL, 'SYSTEM SUMMARY', { size: 13, bold: true }); yL += 8;
     const prod = D.R.annualProd ? `${Math.round(D.R.annualProd).toLocaleString()} kWh per year (${typeof productionModelText === 'function' ? productionModelText(D.R) : 'NREL PVWatts'})` : 'not modeled yet';
-    const t1 = table(x, y, [{ t: 'Item', w: 250 }, { t: 'Value', w: DW - 290 }], [
+    const t1 = table(x, yL, [{ t: 'Item', w: 190 }, { t: 'Value', w: colW - 190 }], [
       ['DC size', `${f1(D.kw, 2)} kW — ${D.n} × ${D.mod.brand} ${D.mod.model}`],
       ['Inverters', E.inverter.label + (E.inverter.optimizer ? ` with ${D.n} × ${E.inverter.optimizer} optimizers` : '')],
       ['AC output', `${f1(E.Itot, 1)} A continuous at ${D.svc.label}`],
-      ['Mounting', D.ground ? 'Ground mount' : (D.panels.some(p => p.flatRack) ? 'Roof mount — includes ballasted flat-roof racks' : 'Roof mount, flush to the roof')],
+      ['Mounting', D.ground ? 'Ground mount' : (D.panels.some(p => p.flatRack) ? 'Roof mount — includes ballasted flat-roof racks' : 'Roof mount, flush to the roof') + (D.ground ? '' : ` · ${F.roofing || 'roof covering to be confirmed'} · ${F.stories || '—'}-story building`)],
+      ['Roof framing', D.ground ? 'n/a' : (F.frame ? `${F.frame} at ${F.fspacing} in. on centre, ${F.sheathing} deck` : 'to be measured on site')],
       ['Connection to the service', E.interconnect.method === 'load' ? `Back-fed ${E.pvOcpd} A breaker in the ${D.svc.main} A main panel` : `Supply-side connection with a ${E.pvOcpd} A fused disconnect`],
       ['Modeled production', prod],
-      ['Design temperatures', `${f1(T0.low, 0)} °C low (average of each year's coldest day), ${f1(T0.high, 0)} °C high (hot-day value, 99th percentile of daily highs) — ${T0.source}`],
-      ['Location', `${f1(D.project.lat, 5)}, ${f1(D.project.lng, 5)} · ${D.project.county || '—'} · ${D.project.utility || '—'}`]
-    ]); s += t1.svg; y += t1.h + 34;
-    s += heading(x, y, 'SHEET INDEX'); y += 16;
-    const t2 = table(x, y, [{ t: 'Sheet', w: 90 }, { t: 'Title', w: 420 }], sheets.map(q => [q[0], q[1]])); s += t2.svg;
-    const x2 = x + 560; let y2 = y; s += T(x2, y2 + 12, 'CODES AND STANDARDS', { size: 12, bold: true }); y2 += 30;
-    for (const l of ['National Electrical Code (NFPA 70) — article numbers follow the 2020/2023 editions. Confirm the edition adopted by the local authority.', 'Articles 690 (solar PV), 705 (interconnected sources), 240 (overcurrent), 250 (grounding), 310 (conductors).', 'ASCE 7 (wind and snow loads); International Building / Residential / Fire Codes as adopted locally.', 'UL 1741 / IEEE 1547 inverters; UL 2703 racking; UL 61730 modules.', 'Utility interconnection rules of ' + (D.project.utility || 'the serving utility') + '.']) { const p = para(x2, y2, '• ' + l, 92, { size: 11 }); s += p.svg; y2 += p.h + 5; }
-    y = Math.max(y + t2.h, y2) + 34;
-    s += heading(x, y, 'GENERAL NOTES'); y += 24;
+      ['Design temperatures', `${f1(T0.low, 0)} °C low, ${f1(T0.high, 0)} °C high — ${T0.source}`],
+      ['Design loads', `Wind ${D.S.avansWindMph || 115} mph, exposure ${D.S.avansExposure || 'B'}; ground snow ${D.S.avansSnowPsf != null ? D.S.avansSnowPsf : 30} psf`]
+    ], { size: 10.5 }); s += t1.svg; yL += t1.h + 22;
+    s += T(x, yL, 'GENERAL NOTES', { size: 13, bold: true }); yL += 18;
     for (const l of ['Field verify before installation: existing roof framing, main panel busbar rating and condition, wire lengths, equipment locations, fire-code setbacks and pathways, and local amendments.',
-      'Wind speed, snow load and soil values are the design values entered for this project. Design temperatures: ' + T0.source + '.',
-      site.source ? 'Roof outline and roof-top objects on PV-2 are traced from the ' + site.source + '. They are approximate (about ±0.5 m) and must be confirmed on site.' : 'No surface model was available: PV-2 shows the modules only.']) { const p = para(x, y, '• ' + l, 190, { size: 11.5 }); s += p.svg; y += p.h + 6; }
+      'All equipment listed and labeled by a recognized testing laboratory and installed to the makers\' instructions. Working clearance of 30 in. wide by 36 in. deep kept in front of electrical equipment (NEC 110.26).',
+      'Conductors exposed on the roof are PV wire or equal, rated 90 °C wet; raceways on the roof are held at least 7/8 in. above the surface.',
+      site.source ? 'Roof outline and roof-top objects on PV-2 are traced from the ' + site.source + ' (about ±0.5 m); confirm on site.' : 'No surface model was available: PV-2 shows the modules only.']) { const p = para(x, yL, '• ' + l, Math.floor(colW / 5.9), { size: 10.5 }); s += p.svg; yL += p.h + 5; }
+    // right column: vicinity map, sheet index, codes
+    let yR = y - 8; s += T(x2, yR, 'VICINITY MAP', { size: 13, bold: true }); yR += 8;
+    const vh = Math.round(w2 * 0.62);
+    s += site.vicinity ? `<image href="${esc(site.vicinity)}" xlink:href="${esc(site.vicinity)}" x="${x2}" y="${yR}" width="${w2}" height="${vh}" preserveAspectRatio="xMidYMid slice"/>` : `<rect x="${x2}" y="${yR}" width="${w2}" height="${vh}" fill="#eef0f2"/>` + T(x2 + w2 / 2, yR + vh / 2, 'Map not available', { size: 11, anchor: 'middle' });
+    s += `<rect x="${x2}" y="${yR}" width="${w2}" height="${vh}" fill="none" stroke="#000"/>` + north(x2 + w2 - 34, yR + 36, '');
+    yR += vh + 24; s += T(x2, yR, 'SHEET INDEX', { size: 13, bold: true }); yR += 8;
+    const t2 = table(x2, yR, [{ t: 'Sheet', w: 70 }, { t: 'Title', w: w2 - 70 }], sheets.map(q => [q[0], q[1]]), { size: 10.5 }); s += t2.svg; yR += t2.h + 22;
+    s += T(x2, yR, 'CODES AND STANDARDS', { size: 13, bold: true }); yR += 18;
+    for (const l of [`${F.nec ? F.nec + ' ' : ''}National Electrical Code (NFPA 70): Articles 690, 705, 240, 250, 310.`, `${F.bcode || ''} International Residential / Building / Fire Codes as adopted locally; ASCE 7 wind and snow loads.`, 'UL 1741 / IEEE 1547 inverters; UL 2703 racking; UL 61730 modules.', 'Interconnection rules of ' + (D.project.utility || 'the serving utility') + '.']) { const p = para(x2, yR, '• ' + l, Math.floor(w2 / 5.8), { size: 10.5 }); s += p.svg; yR += p.h + 4; }
     return sheet(D, E, 'PV-0', 'Cover sheet', s);
   }
 
   // PV-1 site plan on an aerial image
-  PS.aerial = async function (site) {
-    const la = site.center.lat, lo = site.center.lng, ext = Math.max(12, site.extent + 10);
-    let z = 21; const mpp = zz => 156543.03392 * Math.cos(la * Math.PI / 180) / Math.pow(2, zz); while (z > 14 && mpp(z) * 640 < ext * 2.6) z--;
+  PS.staticMap = async function (q) {
     const key = (typeof DS_CONFIG !== 'undefined' && DS_CONFIG.GOOGLE_MAPS_KEY) || '';
-    const url = `https://maps.googleapis.com/maps/api/staticmap?center=${la.toFixed(6)},${lo.toFixed(6)}&zoom=${z}&size=640x640&scale=2&maptype=satellite&key=${encodeURIComponent(key)}`;
-    const out = { z, mpp: mpp(z), data: null };
-    try { const res = await Promise.race([fetch(url), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 15000))]); if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await res.text().catch(() => '')).slice(0, 140)); const blob = await res.blob(); if (!/^image\//.test(blob.type)) throw new Error('not an image');
-      out.data = await new Promise((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = bad; fr.readAsDataURL(blob); }); } catch (e) { out.error = String(e.message || e); out.url = url.replace(/key=[^&]+/, 'key=…'); }
+    const res = await Promise.race([fetch('https://maps.googleapis.com/maps/api/staticmap?' + q + '&key=' + encodeURIComponent(key)), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 15000))]);
+    if (!res.ok) throw new Error('HTTP ' + res.status); const blob = await res.blob(); if (!/^image\//.test(blob.type)) throw new Error('not an image');
+    return await new Promise((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = bad; fr.readAsDataURL(blob); });
+  };
+  PS.aerial = async function (D, site) {
+    // frame everything that must be on the sheet: modules, marked equipment, property line
+    const pts = D.panels.map(p => [p.center.latitude, p.center.longitude]).concat(Object.values(D.equip).map(q => [q.lat, q.lng])).concat((D.parcel || []).map(q => [q.lat, q.lng]));
+    let a0 = Infinity, a1 = -Infinity, o0 = Infinity, o1 = -Infinity; pts.forEach(q => { a0 = Math.min(a0, q[0]); a1 = Math.max(a1, q[0]); o0 = Math.min(o0, q[1]); o1 = Math.max(o1, q[1]); });
+    const la = (a0 + a1) / 2, lo = (o0 + o1) / 2, ext = Math.max(12, Math.max((a1 - a0) * 110540, (o1 - o0) * 111320 * Math.cos(la * Math.PI / 180)) / 2 + 8);
+    let z = 21; const mpp = zz => 156543.03392 * Math.cos(la * Math.PI / 180) / Math.pow(2, zz); while (z > 14 && mpp(z) * 640 < ext * 2.3) z--;
+    const out = { z, mpp: mpp(z), data: null, lat: la, lng: lo };
+    try { out.data = await PS.staticMap(`center=${la.toFixed(6)},${lo.toFixed(6)}&zoom=${z}&size=640x640&scale=2&maptype=satellite`); } catch (e) { out.error = String(e.message || e); }
     return out;
   };
   function sheetSite(D, E, site) {
-    const la = site.center.lat, lo = site.center.lng, A = site.aerial || {}, z = A.z || 20, mpp = () => A.mpp || 0.1;
-    const IMG = 880, x0 = 40 + (DW - 40 - IMG) / 2, y0 = 70, url = A.data || '';
+    const A = site.aerial || {}, la = A.lat || site.center.lat, lo = A.lng || site.center.lng, z = A.z || 20, mpp = () => A.mpp || 0.1;
+    const IMG = 880, x0 = 40, y0 = 70, url = A.data || '';
     const wx = lng => (lng + 180) / 360 * 256 * Math.pow(2, z), wy = lat => { const sn = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * 256 * Math.pow(2, z); };
     const k = IMG / 640, px = (lat, lng) => [x0 + IMG / 2 + (wx(lng) - wx(lo)) * k, y0 + IMG / 2 + (wy(lat) - wy(la)) * k];
-    let s = heading(40, 44, 'SITE PLAN — AERIAL') + `<clipPath id="cpS"><rect x="${x0}" y="${y0}" width="${IMG}" height="${IMG}"/></clipPath>${url ? `<image href="${esc(url)}" xlink:href="${esc(url)}" x="${x0}" y="${y0}" width="${IMG}" height="${IMG}" preserveAspectRatio="none"/>` : `<rect x="${x0}" y="${y0}" width="${IMG}" height="${IMG}" fill="#eef0f2"/>` + T(x0 + IMG / 2, y0 + 40, 'Aerial image could not be loaded — modules shown in position only.', { size: 12, anchor: 'middle', fill: '#b00020' })}<g clip-path="url(#cpS)">`;
+    const dist = (a, b) => Math.hypot((a.lat - b.lat) * 110540, (a.lng - b.lng) * 111320 * Math.cos(a.lat * Math.PI / 180)), ft = m => f1(m / 0.3048, 0) + ' ft';
+    let s = heading(40, 44, 'SITE PLAN') + `<clipPath id="cpS"><rect x="${x0}" y="${y0}" width="${IMG}" height="${IMG}"/></clipPath>${url ? `<image href="${esc(url)}" xlink:href="${esc(url)}" x="${x0}" y="${y0}" width="${IMG}" height="${IMG}" preserveAspectRatio="none"/>` : `<rect x="${x0}" y="${y0}" width="${IMG}" height="${IMG}" fill="#eef0f2"/>` + T(x0 + IMG / 2, y0 + 40, 'Aerial image could not be loaded — positions only.', { size: 12, anchor: 'middle', fill: '#b00020' })}<g clip-path="url(#cpS)">`;
     for (const p of D.panels) { const a = getPanelAngles(p), c = panelCorners(p.center, D.S.panelWidthM, D.S.panelHeightM, p.orientation, a.azimuth); s += `<polygon points="${c.map(q => px(q.lat, q.lng).map(v => v.toFixed(1)).join(',')).join(' ')}" fill="rgba(20,60,160,.55)" stroke="#fff" stroke-width=".7"/>`; }
+    const rows = []; let minSet = null;
+    if (D.parcel) { const P = D.parcel, pp = P.map(q => px(q.lat, q.lng));
+      s += `<polygon points="${pp.map(q => q.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#000" stroke-width="4"/><polygon points="${pp.map(q => q.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#ffd400" stroke-width="2.2" stroke-dasharray="14 5 3 5"/>`;
+      P.forEach((a, i) => { const b = P[(i + 1) % P.length], m = [(pp[i][0] + pp[(i + 1) % P.length][0]) / 2, (pp[i][1] + pp[(i + 1) % P.length][1]) / 2]; s += `<rect x="${m[0] - 24}" y="${m[1] - 9}" width="48" height="17" rx="3" fill="rgba(255,255,255,.9)"/>` + T(m[0], m[1] + 4, ft(dist(a, b)), { size: 10.5, bold: true, anchor: 'middle' }); });
+      // shortest distance from any module centre to the property line
+      const cosl = Math.cos(la * Math.PI / 180), xy = q => [(q.lng - lo) * 111320 * cosl, (q.lat - la) * 110540], L = P.map(xy); let best = Infinity, bp = null;
+      for (const p of D.panels) { const c = xy({ lat: p.center.latitude, lng: p.center.longitude }); for (let i = 0; i < L.length; i++) { const a = L[i], b = L[(i + 1) % L.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))), qx = a[0] + t * dx, qy = a[1] + t * dy, d = Math.hypot(c[0] - qx, c[1] - qy); if (d < best) { best = d; bp = [c, [qx, qy]]; } } }
+      if (bp) { minSet = Math.max(0, best - Math.max(D.S.panelWidthM, D.S.panelHeightM) / 2); const back = q => px(la + q[1] / 110540, lo + q[0] / (111320 * cosl)), a = back(bp[0]), b = back(bp[1]);
+        s += `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#fff" stroke-width="2.4"/><line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#c62828" stroke-width="1.3" stroke-dasharray="5 3"/>`; }
+      rows.push(['Property line', `${P.length} corners as marked; sides labelled`]); rows.push(['Array to nearest property line', minSet != null ? '≈ ' + ft(minSet) : '—']); }
+    else rows.push(['Property line', 'Not marked. Add it in the program ("Draw property line") or from a survey.']);
+    const EQ = { meter: ['M', 'Utility meter', '#0f172a'], panel: ['P', 'Main service panel', '#1d4ed8'], disc: ['D', 'AC disconnect', '#b91c1c'], inv: ['I', E.topology === 'micro' ? 'AC combiner' : 'Inverter', '#047857'] };
+    const run = (a, b) => { if (!a || !b) return ''; const p1 = px(a.lat, a.lng), p2 = px(b.lat, b.lng); return `<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#fff" stroke-width="3.2"/><line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#047857" stroke-width="1.6" stroke-dasharray="8 4"/>`; };
+    const q = D.equip, svc = q.panel || q.meter;
+    if (q.inv) s += run({ lat: site.center.lat, lng: site.center.lng }, q.inv) + (q.disc ? run(q.inv, q.disc) + run(q.disc, svc) : run(q.inv, svc));
+    for (const kk in EQ) if (q[kk]) { const c = px(q[kk].lat, q[kk].lng); s += `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="12" fill="${EQ[kk][2]}" stroke="#fff" stroke-width="2"/>` + T(c[0], c[1] + 4.5, EQ[kk][0], { size: 12, bold: true, anchor: 'middle', fill: '#fff' }); }
     s += `</g><rect x="${x0}" y="${y0}" width="${IMG}" height="${IMG}" fill="none" stroke="#000"/>`;
     const m = mpp() / k, nice = [1, 2, 5, 10, 20, 50, 100, 200].map(v => v * 0.3048).find(v => v / m > 90) || 30.48, bx = x0 + 20, byy = y0 + IMG - 22;
     s += `<rect x="${bx - 8}" y="${byy - 22}" width="${nice / m + 16}" height="34" fill="rgba(255,255,255,.85)"/><line x1="${bx}" y1="${byy}" x2="${bx + nice / m}" y2="${byy}" stroke="#000" stroke-width="3"/>` + T(bx, byy - 7, `${Math.round(nice / 0.3048)} ft`, { size: 11, bold: true });
     s += north(x0 + IMG - 46, y0 + 56, 'true north');
-    const xr = x0 + IMG + 24; let y = y0 + 10;
-    for (const l of ['Blue: PV modules as designed.', 'Image: Google aerial imagery; module positions from the design. Imagery may be older than current site conditions.', 'Property lines, setbacks to lot lines, utility equipment and the path of conduit are not shown. Add from a survey or site visit.', D.ground ? 'Ground array: trenching route to the service to be laid out on site.' : 'Equipment (inverter, disconnect, meter) locations to be marked on site.']) { const p = para(xr, y, l, 34, { size: 11 }); s += p.svg; y += p.h + 10; }
+    const xr = x0 + IMG + 22, wr = DW - IMG - 44; let y = y0;
+    for (const kk in EQ) rows.push([`${EQ[kk][0]} — ${EQ[kk][1]}`, q[kk] ? 'marked' : 'not marked']);
+    if (q.meter && q.disc) { const d = dist(q.meter, q.disc) / 0.3048, ppl = /PPL/i.test(D.project.utility || ''); rows.push(['Disconnect to meter', `${f1(d, 0)} ft` + (ppl ? (d <= 3.5 ? ' — beside the meter, as PPL asks' : ' — PPL asks for the disconnect beside and in sight of the meter; another location needs PPL approval') : ' — keep in sight of the meter where the utility requires')]); }
+    rows.push(['Wire run, array to ' + (E.topology === 'micro' ? 'combiner' : 'inverter'), D.lenDc + ' ft']); rows.push(['Wire run to the service', D.lenAc + ' ft']);
+    const t = table(xr, y, [{ t: 'Item', w: wr * 0.42 }, { t: 'On this plan', w: wr * 0.58 }], rows, { size: 10.5 }); s += t.svg; y += t.h + 16;
+    for (const l of ['Blue: PV modules. Green dashed: wire route between marked equipment (straight lines; actual routing follows the building).' + (D.parcel ? ' Yellow: property line. Red dashed: shortest distance from the array to it.' : ''), 'Image: Google aerial imagery, which may be older than current site conditions. Property line as marked by the designer, not a survey.', D.ground ? 'Ground array: trench route to the service to be laid out on site.' : '']) { if (!l) continue; const p = para(xr, y + 8, l, Math.floor(wr / 5.7), { size: 10.5 }); s += p.svg; y += p.h + 8; }
     return sheet(D, E, 'PV-1', 'Site plan', s);
   }
   function north(x, y, label) { return `<g><circle cx="${x}" cy="${y}" r="26" fill="rgba(255,255,255,.9)" stroke="#000"/><path d="M${x} ${y - 22} L${x + 9} ${y + 12} L${x} ${y + 5} L${x - 9} ${y + 12} Z" fill="#000"/>${T(x, y - 30, 'N', { size: 14, bold: true, anchor: 'middle' })}${T(x, y + 40, label, { size: 8.5, anchor: 'middle' })}</g>`; }
 
   // PV-2 array layout (vector, to scale) with circuit map
   function sheetLayout(D, E, site) {
-    const pr = site.proj, polys = D.panels.map(p => { const a = getPanelAngles(p), ct = Math.cos(a.tilt * Math.PI / 180), land = p.orientation === 'LANDSCAPE', c = panelCorners(p.center, D.S.panelWidthM * (land ? ct : 1), D.S.panelHeightM * (land ? 1 : ct), p.orientation, a.azimuth); return { p, a, pts: c.map(q => pr(q.lat, q.lng)), ctr: pr(p.center.latitude, p.center.longitude) }; });
+    const pr = site.proj, polys = D.panels.map(p => { const a = getPanelAngles(p), c = PS.planCorners(D, p); return { p, a, pts: c.map(q => pr(q.lat, q.lng)), ctr: pr(p.center.latitude, p.center.longitude) }; });
     // circuit assignment: walk plane by plane, row by row
     const order = polys.slice().sort((A, B) => (A.p.segmentIndex || 0) - (B.p.segmentIndex || 0) || (Math.round(B.ctr[1] / 0.8) - Math.round(A.ctr[1] / 0.8)) || A.ctr[0] - B.ctr[0]);
     let gi = 0, used = 0; for (const q of order) { while (E.groups[gi] && used >= E.groups[gi].n) { gi++; used = 0; } q.g = Math.min(gi, Math.max(0, E.groups.length - 1)); used++; }
@@ -409,6 +479,9 @@
     let s = heading(40, 44, (D.ground ? 'GROUND ARRAY LAYOUT' : 'ROOF ARRAY LAYOUT') + ' AND CIRCUIT MAP') + `<defs><pattern id="hx" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#b00020" stroke-width="1.2"/></pattern></defs>`;
     for (const o of site.outlines) s += `<polygon points="${o.pts.map(pt).join(' ')}" fill="#f6f6f4" stroke="#000" stroke-width="1.6"/>`;
     for (const o of site.obstructions) s += `<rect x="${X(o.e0).toFixed(1)}" y="${Y(o.n1).toFixed(1)}" width="${((o.e1 - o.e0) * sc).toFixed(1)}" height="${((o.n1 - o.n0) * sc).toFixed(1)}" fill="url(#hx)" stroke="#b00020" stroke-width=".8"/>`;
+    const need = PS.setbackIn(D, site), res = D.project.cls !== 'commercial';
+    for (const pl of site.planes) { const a = pl.ridge[0], b = pl.ridge[1], off = need * 0.0254 * pl.cosP, c = pl.back(pl.uTop - off, pl.v0), d = pl.back(pl.uTop - off, pl.v1);
+      s += `<line x1="${X(a[0]).toFixed(1)}" y1="${Y(a[1]).toFixed(1)}" x2="${X(b[0]).toFixed(1)}" y2="${Y(b[1]).toFixed(1)}" stroke="#000" stroke-width="2.4"/><line x1="${X(c[0]).toFixed(1)}" y1="${Y(c[1]).toFixed(1)}" x2="${X(d[0]).toFixed(1)}" y2="${Y(d[1]).toFixed(1)}" stroke="#c62828" stroke-width="1.2" stroke-dasharray="7 4"/>`; }
     const lab = sc * Math.min(D.S.panelWidthM, D.S.panelHeightM) > 15;
     for (const o of polys) { s += `<polygon points="${o.pts.map(pt).join(' ')}" fill="${hues[o.g % hues.length]}" stroke="#000" stroke-width=".8"/>`; if (lab && E.groups[o.g]) s += T(X(o.ctr[0]), Y(o.ctr[1]) + 3.5, E.groups[o.g].id, { size: Math.min(10, sc * 0.5), anchor: 'middle' }); }
     // overall array dimensions
@@ -428,7 +501,12 @@
     if (site.source) notes.push(`Heavy line: roof edge traced from the ${site.source} (approximate).`);
     if (site.obstructions.length) notes.push(`Red hatch: ${site.obstructions.length} object${site.obstructions.length > 1 ? 's' : ''} standing 0.5 m or more above the roof plane (chimney, roof-top unit, skylight curb or overhanging tree), tallest about ${f1(Math.max(...site.obstructions.map(o => o.h)) / 0.3048, 0)} ft.` + (site.overlaps ? ` ${site.overlaps} module${site.overlaps > 1 ? 's' : ''} sit on or against one — check on site.` : ' No module sits on one.'));
     else if (site.source && !D.ground) notes.push('No object 0.5 m or taller was found standing on the roof planes near the array. Small vents and pipes are below the resolution of the data.');
-    if (!D.ground) notes.push('Fire-code access: ridge setbacks and pathways (IFC 1205 / IRC R324.6, typically 18 in. or 36 in.) to be verified against the adopted code.');
+    if (!D.ground && site.planes.length) {
+      const tol = 20, rws = site.planes.sort((a, b) => b.n - a.n).slice(0, 10).map(pl => { const inch = pl.clearM / 0.0254; return [`Roof ${pl.seg + 1}`, `${f1(inch, 0)} in.`, need + ' in.', inch >= need + tol ? 'OK' : (inch < need - tol ? 'SHORT' : 'MEASURE')]; });
+      const t3 = table(xr, y, [{ t: 'Top row to upper roof edge', w: wr * 0.34 }, { t: 'Clear', w: wr * 0.2, a: 'r' }, { t: 'Required', w: wr * 0.2, a: 'r' }, { t: 'Result', w: wr * 0.26 }], rws, { size: 10.5 }); s += t3.svg; y += t3.h + 12;
+      notes.push(`Heavy line: upper edge of each roof plane with modules. Red dashed line: ${need} in. fire setback below it${site.coverage != null ? ` (array covers ${f1(site.coverage * 100, 0)} % of the roof seen from above; IRC R324.6.2 asks 18 in. up to 33 %, 36 in. above)` : ''}. Measured on a ${site.source ? '0.5 m' : ''} surface grid, so readings within about 20 in. of the limit say MEASURE: confirm with a tape on the roof.`);
+      notes.push(res ? 'Pathways: IRC R324.6.1 asks for two 36 in. pathways from eave to ridge on separate roof planes, one on the street or driveway side. Show them here once confirmed on site.' : 'Commercial roofs: IFC 1205.3 asks for a 6 ft clear perimeter (4 ft where both building axes are 250 ft or less) and pathways to roof access and equipment. Confirm with the fire official.');
+    } else if (!D.ground) notes.push('Fire-code setbacks and pathways (IRC R324.6 / IFC 1205) could not be measured here; confirm on the roof.');
     if (D.ground && D.R.mountInfo && D.R.mountInfo.ground) { const g = D.R.mountInfo.ground; notes.push(`Rows: ${f1((g.minPitchM || 0) / 0.3048, 1)} ft centre to centre (closest pair); coverage ratio ${f1((g.gcr || 0) * 100, 0)} %.` + (g.site && g.site.slopePct != null ? ` Ground slope about ${f1(g.site.slopePct, 0)} %.` : '')); }
     notes.push('Circuit map is a starting point: the installer may regroup modules within the limits on PV-4.');
     for (const l of notes) { const p = para(xr, y + 10, l, Math.floor(wr / 5.6), { size: 10.5 }); s += p.svg; y += p.h + 8; }
@@ -436,7 +514,7 @@
   }
 
   // PV-3 single-line diagram
-  function sheetSLD(D, E) {
+  function sheetSLD(D, E, LBL) {
     let s = heading(40, 44, 'SINGLE-LINE DIAGRAM'); const cy = 330, tags = E.circuits;
     const box = (x, w, h, title, lines, o = {}) => { let g = `<rect x="${x}" y="${cy - h / 2}" width="${w}" height="${h}" fill="#fff" stroke="#000" stroke-width="${o.heavy ? 2 : 1.3}" ${o.dash ? 'stroke-dasharray="6 4"' : ''}/>`; g += T(x + w / 2, cy - h / 2 - 8, title, { size: 11.5, bold: true, anchor: 'middle' }); let yy = cy + h / 2 + 16; for (const l of lines) for (const ll of wrap(l, Math.max(18, Math.floor((w + 46) / 5.6)))) { g += T(x + w / 2, yy, ll, { size: 10, anchor: 'middle' }); yy += 13; } return g; };
     const wire = (x1, x2, tag) => `<line x1="${x1}" y1="${cy}" x2="${x2}" y2="${cy}" stroke="#000" stroke-width="1.6"/>` + (tag ? `<circle cx="${(x1 + x2) / 2}" cy="${cy - 20}" r="11" fill="#fff" stroke="#000"/>${T((x1 + x2) / 2, cy - 16, tag, { size: 11, bold: true, anchor: 'middle' })}<line x1="${(x1 + x2) / 2}" y1="${cy - 9}" x2="${(x1 + x2) / 2}" y2="${cy}" stroke="#000" stroke-width=".7"/>` : '');
@@ -459,6 +537,7 @@
       nodes.push({ w: 130, h: 120, title: 'MAIN SERVICE PANEL', lines: [`${D.svc.main} A bus, ${D.svc.main} A main breaker` + (D.svc.upgraded ? ' — NEW' : ' — existing'), 'tap between the meter and the main breaker, listed connectors (NEC 705.11)'], dash: false, below: true, draw: x => '' }); }
     nodes.push({ w: 70, h: 70, title: 'UTILITY METER', lines: ['bi-directional (net)', D.project.utility || ''], draw: x => `<circle cx="${x + 35}" cy="${cy}" r="22" fill="#fff" stroke="#000" stroke-width="1.4"/>${T(x + 35, cy + 5, 'M', { size: 16, bold: true, anchor: 'middle' })}` });
     nodes.push({ w: 90, h: 70, title: 'UTILITY GRID', lines: [D.svc.label], draw: x => `<path d="M${x + 20} ${cy} q8 -18 16 0 t16 0 t16 0" fill="none" stroke="#000" stroke-width="1.6"/>` });
+    nodes.forEach(nd => { const kk = /DISCONNECT/.test(nd.title) ? 'disc' : /MAIN SERVICE/.test(nd.title) ? 'svc' : /INVERTER/.test(nd.title) ? 'inv' : null, ls = kk ? (LBL || []).filter(l => l.at === kk).map(l => l.no) : []; if (ls.length) nd.lines = nd.lines.concat(['Labels ' + ls.join(', ') + ' — see PV-6']); });
     const inline = nodes.filter(nd => !nd.below), totalW = inline.reduce((a, nd) => a + nd.w, 0), gap = Math.max(38, Math.min(84, (DW - 60 - totalW) / (inline.length - 1)));
     let x = 40 + Math.max(0, (DW - 40 - totalW - gap * (inline.length - 1)) / 2), prevEnd = null, tapX = null;
     for (const nd of nodes) {
@@ -513,24 +592,27 @@
   }
 
   // PV-6 labels
-  function sheetLabels(D, E) {
-    let s = heading(40, 44, 'WARNING LABELS AND PLACARDS'); const micro = E.topology === 'micro';
-    const L = [];
-    L.push({ c: '#c62828', t: 'PHOTOVOLTAIC SYSTEM DISCONNECT', b: [], where: 'AC disconnect', ref: 'NEC 690.13(B)' });
-    L.push({ c: '#c62828', t: 'WARNING — ELECTRIC SHOCK HAZARD', b: ['TERMINALS ON THE LINE AND LOAD SIDES MAY BE', 'ENERGIZED IN THE OPEN POSITION'], where: 'AC disconnect', ref: 'NEC 690.13(B)' });
-    L.push({ c: '#c62828', t: 'PHOTOVOLTAIC AC POWER SOURCE', b: [`RATED AC OUTPUT CURRENT: ${f1(E.Itot, 1)} A`, `NOMINAL OPERATING AC VOLTAGE: ${E.acVolts} V`], where: 'Point of connection', ref: 'NEC 690.54' });
-    L.push({ c: '#f9a825', dark: true, t: 'SOLAR PV SYSTEM EQUIPPED WITH RAPID SHUTDOWN', b: ['TURN RAPID SHUTDOWN SWITCH TO THE "OFF" POSITION', 'TO SHUT DOWN PV SYSTEM AND REDUCE', 'SHOCK HAZARD IN THE ARRAY'], where: 'Service equipment, within 3 ft', ref: 'NEC 690.56(C)' });
-    L.push({ c: '#c62828', t: 'RAPID SHUTDOWN SWITCH FOR SOLAR PV SYSTEM', b: [], where: 'At the initiating switch', ref: 'NEC 690.56(C)(2)' });
-    if (E.interconnect.method === 'load') L.push({ c: '#c62828', t: 'WARNING — POWER SOURCE OUTPUT CONNECTION', b: ['DO NOT RELOCATE THIS OVERCURRENT DEVICE'], where: 'Beside the back-fed PV breaker', ref: 'NEC 705.12(B)(3)(2)' });
-    L.push({ c: '#c62828', t: 'WARNING — DUAL POWER SOURCE', b: ['SECOND SOURCE IS PHOTOVOLTAIC SYSTEM'], where: 'Main service panel', ref: 'NEC 705.12(C)' });
-    L.push({ c: '#c62828', t: 'CAUTION — MULTIPLE SOURCES OF POWER', b: ['PV DISCONNECT LOCATED: ____________________', '(installer to fill in and add a location map)'], where: 'Service equipment — directory', ref: 'NEC 705.10' });
-    if (!micro) { L.push({ c: '#c62828', t: 'PHOTOVOLTAIC DC DISCONNECT', b: [`MAXIMUM DC VOLTAGE: ${f1(E.dcMaxV || 0, 0)} V`], where: 'Inverter DC disconnect', ref: 'NEC 690.53' }); L.push({ c: '#c62828', t: 'WARNING: PHOTOVOLTAIC POWER SOURCE', b: [], where: 'DC raceways and boxes, every 10 ft', ref: 'NEC 690.31(D)(2)' }); }
+  PS.labels = function (D, E) {
+    const micro = E.topology === 'micro', L = [];
+    L.push({ at: 'disc', c: '#c62828', t: 'PHOTOVOLTAIC SYSTEM DISCONNECT', b: [], where: 'AC disconnect', ref: 'NEC 690.13(B)' });
+    L.push({ at: 'disc', c: '#c62828', t: 'WARNING — ELECTRIC SHOCK HAZARD', b: ['TERMINALS ON THE LINE AND LOAD SIDES MAY BE', 'ENERGIZED IN THE OPEN POSITION'], where: 'AC disconnect', ref: 'NEC 690.13(B)' });
+    L.push({ at: 'svc', c: '#c62828', t: 'PHOTOVOLTAIC AC POWER SOURCE', b: [`RATED AC OUTPUT CURRENT: ${f1(E.Itot, 1)} A`, `NOMINAL OPERATING AC VOLTAGE: ${E.acVolts} V`], where: 'Point of connection', ref: 'NEC 690.54' });
+    L.push({ at: 'svc', c: '#f9a825', dark: true, t: 'SOLAR PV SYSTEM EQUIPPED WITH RAPID SHUTDOWN', b: ['TURN RAPID SHUTDOWN SWITCH TO THE "OFF" POSITION', 'TO SHUT DOWN PV SYSTEM AND REDUCE', 'SHOCK HAZARD IN THE ARRAY'], where: 'Service equipment, within 3 ft', ref: 'NEC 690.56(C)' });
+    L.push({ at: 'disc', c: '#c62828', t: 'RAPID SHUTDOWN SWITCH FOR SOLAR PV SYSTEM', b: [], where: 'At the initiating switch', ref: 'NEC 690.56(C)(2)' });
+    if (E.interconnect.method === 'load') L.push({ at: 'svc', c: '#c62828', t: 'WARNING — POWER SOURCE OUTPUT CONNECTION', b: ['DO NOT RELOCATE THIS OVERCURRENT DEVICE'], where: 'Beside the back-fed PV breaker', ref: 'NEC 705.12(B)(3)(2)' });
+    L.push({ at: 'svc', c: '#c62828', t: 'WARNING — DUAL POWER SOURCE', b: ['SECOND SOURCE IS PHOTOVOLTAIC SYSTEM'], where: 'Main service panel', ref: 'NEC 705.12(C)' });
+    L.push({ at: 'svc', c: '#c62828', t: 'CAUTION — MULTIPLE SOURCES OF POWER', b: ['PV DISCONNECT LOCATED: ____________________', '(installer to fill in and add a location map)'], where: 'Service equipment — directory', ref: 'NEC 705.10' });
+    if (!micro) { L.push({ at: 'inv', c: '#c62828', t: 'PHOTOVOLTAIC DC DISCONNECT', b: [`MAXIMUM DC VOLTAGE: ${f1(E.dcMaxV || 0, 0)} V`], where: 'Inverter DC disconnect', ref: 'NEC 690.53' }); L.push({ at: 'dc', c: '#c62828', t: 'WARNING: PHOTOVOLTAIC POWER SOURCE', b: [], where: 'DC raceways and boxes, every 10 ft', ref: 'NEC 690.31(D)(2)' }); }
+    L.forEach((l, i) => { l.no = i + 1; }); return L;
+  };
+  function sheetLabels(D, E, L) {
+    let s = heading(40, 44, 'WARNING LABELS AND PLACARDS');
     const cw = (DW - 60) / 3, ch = 148; L.forEach((l, i) => { const x = 40 + (i % 3) * (cw + 10), y = 74 + Math.floor(i / 3) * (ch + 56);
       s += `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="6" fill="${l.c}" stroke="#000"/>`; const fg = l.dark ? '#000' : '#fff';
       const tl = wrap(l.t, 30); tl.forEach((q, j) => { s += T(x + cw / 2, y + 34 + j * 22, q, { size: 18, bold: true, anchor: 'middle', fill: fg }); });
       l.b.forEach((q, j) => { s += T(x + cw / 2, y + 40 + tl.length * 22 + j * 17, q, { size: 12.5, bold: true, anchor: 'middle', fill: fg }); });
-      s += T(x + 2, y + ch + 16, `${l.where} — ${l.ref}`, { size: 10.5 }); });
-    s += T(40, SH - 44, 'Labels: reflective, weather-resistant, permanently fixed; red background with white letters (rapid-shutdown label yellow where required). Wording and article numbers follow NEC 2020/2023 — match the edition adopted locally.', { size: 10.5 });
+      s += `<circle cx="${x + 12}" cy="${y + ch + 13}" r="10" fill="#fff" stroke="#000"/>` + T(x + 12, y + ch + 17, String(l.no), { size: 10.5, bold: true, anchor: 'middle' }) + T(x + 28, y + ch + 17, `${l.where} — ${l.ref}`, { size: 10.5 }); });
+    s += T(40, SH - 44, 'Labels: reflective, weather-resistant, permanently fixed; red background with white letters (rapid-shutdown label yellow where required). Numbers match the label call-outs on the single-line diagram, PV-3.', { size: 10.5 });
     return sheet(D, E, 'PV-6', 'Labels and placards', s);
   }
 
@@ -550,34 +632,157 @@
     return sheet(D, E, 'PV-7', 'Bill of materials', s);
   }
 
+  // PV-3A three-line diagram: every conductor drawn separately
+  function sheetThreeLine(D, E) {
+    let s = heading(40, 44, 'THREE-LINE DIAGRAM'); const three = D.svc.three, load = E.interconnect.method === 'load', micro = E.topology === 'micro';
+    const hots = three ? ['L1', 'L2', 'L3'] : ['L1', 'L2'], lines = hots.concat(['N', 'G']), y0 = 250, dy = 46, yOf = i => y0 + i * dy;
+    const col = { L1: '#000', L2: '#c62828', L3: '#1d4ed8', N: '#6b7280', G: '#0a7d32' };
+    const stages = [];
+    stages.push({ t: micro ? 'MICROINVERTER BRANCH CIRCUITS' : (E.inverter.count > 1 ? `INVERTERS (${E.inverter.count})` : 'INVERTER'), sub: micro ? `${E.inverter.branches} branch circuit${E.inverter.branches > 1 ? 's' : ''}, up to ${E.inverter.perBranch} ${E.inverter.model} each` : `${E.inverter.model}, ${f1(E.inverter.Iu, 1)} A each`, dev: 'src', w: 190 });
+    if (E.combiner) stages.push({ t: 'AC COMBINER PANEL', sub: `${E.combiner.bus} A bus · (${E.combiner.breakers}) ${E.combiner.each} A breakers`, dev: 'brk', a: E.combiner.each, w: 170 });
+    stages.push({ t: 'AC DISCONNECT', sub: load ? 'non-fused, lockable' : `fused ${E.pvOcpd} A, service-rated`, dev: load ? 'sw' : 'swf', a: E.pvOcpd, w: 170 });
+    stages.push({ t: load ? 'MAIN SERVICE PANEL' : 'SUPPLY-SIDE CONNECTION', sub: load ? `${D.svc.main} A bus · ${E.pvOcpd} A back-fed breaker` : `at the ${D.svc.main} A service, ahead of the main breaker`, dev: load ? 'brk' : 'tap', a: E.pvOcpd, w: 190 });
+    stages.push({ t: 'UTILITY METER', sub: D.project.utility || 'net meter', dev: 'meter', w: 130 });
+    const totalW = stages.reduce((a, q) => a + q.w, 0), gap = Math.min(120, (DW - 60 - totalW) / (stages.length - 1)); let x = 40 + (DW - 40 - totalW - gap * (stages.length - 1)) / 2;
+    const circ = E.circuits.filter(c => c.cond && !c.dc); let prev = null;
+    stages.forEach((st, si) => { const top = y0 - 44, h = dy * (lines.length - 1) + 88;
+      if (prev != null) { lines.forEach((ln, i) => { if (st.dev === 'meter' && ln === 'G') return; s += `<line x1="${prev}" y1="${yOf(i)}" x2="${x}" y2="${yOf(i)}" stroke="${col[ln]}" stroke-width="${ln === 'G' ? 1.4 : 2}" ${ln === 'G' ? 'stroke-dasharray="7 4"' : ''}/>`; });
+        const c = circ[Math.min(si - 1, circ.length - 1)]; if (c && st.dev !== 'meter') { const by = yOf(lines.length - 1) + 30; s += T((prev + x) / 2, by, `circuit ${c.tag}`, { size: 10, bold: true, anchor: 'middle' }) + T((prev + x) / 2, by + 13, cuName(c.cond.sz), { size: 9.5, anchor: 'middle' }) + T((prev + x) / 2, by + 25, cuName(c.egc) + ' ground', { size: 9.5, anchor: 'middle' }); } }
+      s += `<rect x="${x}" y="${top}" width="${st.w}" height="${h}" fill="#fff" stroke="#000" stroke-width="1.5"/>` + T(x + st.w / 2, top - 22, st.t, { size: 11.5, bold: true, anchor: 'middle' }) + T(x + st.w / 2, top - 8, st.sub, { size: 9.5, anchor: 'middle' });
+      const cx = x + st.w / 2;
+      lines.forEach((ln, i) => { const yy = yOf(i), hot = i < hots.length;
+        if (st.dev === 'meter' && ln === 'G') return;
+        s += T(x + 8, yy - 6, ln, { size: 9.5, bold: true, fill: col[ln] });
+        if (hot && (st.dev === 'brk')) s += `<line x1="${x}" y1="${yy}" x2="${cx - 14}" y2="${yy}" stroke="${col[ln]}" stroke-width="2"/><path d="M${cx - 14} ${yy} q14 -16 28 0" fill="none" stroke="${col[ln]}" stroke-width="2"/><line x1="${cx + 14}" y1="${yy}" x2="${x + st.w}" y2="${yy}" stroke="${col[ln]}" stroke-width="2"/>` + (i === 0 ? T(cx, yy - 16, st.a + ' A', { size: 9.5, anchor: 'middle' }) : '');
+        else if (hot && (st.dev === 'sw' || st.dev === 'swf')) s += `<line x1="${x}" y1="${yy}" x2="${cx - 30}" y2="${yy}" stroke="${col[ln]}" stroke-width="2"/><line x1="${cx - 30}" y1="${yy}" x2="${cx - 8}" y2="${yy - 13}" stroke="${col[ln]}" stroke-width="2"/><circle cx="${cx - 30}" cy="${yy}" r="2.4" fill="${col[ln]}"/><circle cx="${cx - 4}" cy="${yy}" r="2.4" fill="${col[ln]}"/>` + (st.dev === 'swf' ? `<line x1="${cx - 4}" y1="${yy}" x2="${cx + 12}" y2="${yy}" stroke="${col[ln]}" stroke-width="2"/><rect x="${cx + 12}" y="${yy - 5}" width="24" height="10" fill="#fff" stroke="${col[ln]}" stroke-width="1.4"/><line x1="${cx + 36}" y1="${yy}" x2="${x + st.w}" y2="${yy}" stroke="${col[ln]}" stroke-width="2"/>` : `<line x1="${cx - 4}" y1="${yy}" x2="${x + st.w}" y2="${yy}" stroke="${col[ln]}" stroke-width="2"/>`) + (i === 0 && st.dev === 'swf' ? T(cx + 24, yy - 12, st.a + ' A', { size: 9.5, anchor: 'middle' }) : '');
+        else if (st.dev === 'meter') s += `<line x1="${x}" y1="${yy}" x2="${x + st.w}" y2="${yy}" stroke="${col[ln]}" stroke-width="2"/>`;
+        else if (st.dev === 'src') s += `<line x1="${cx}" y1="${yy}" x2="${x + st.w}" y2="${yy}" stroke="${col[ln]}" stroke-width="${ln === 'G' ? 1.4 : 2}" ${ln === 'G' ? 'stroke-dasharray="7 4"' : ''}/><circle cx="${cx}" cy="${yy}" r="3" fill="${col[ln]}"/>`;
+        else s += `<line x1="${x}" y1="${yy}" x2="${x + st.w}" y2="${yy}" stroke="${col[ln]}" stroke-width="${ln === 'G' ? 1.4 : 2}" ${ln === 'G' ? 'stroke-dasharray="7 4"' : ''}/>` + (ln === 'G' ? `<circle cx="${cx}" cy="${yy}" r="3" fill="${col[ln]}"/>` : (st.dev === 'tap' && hot ? `<circle cx="${cx}" cy="${yy}" r="4" fill="${col[ln]}"/>` : ''));
+      });
+      if (st.dev === 'meter') s += `<circle cx="${cx}" cy="${yOf((hots.length - 1) / 2)}" r="24" fill="#fff" stroke="#000" stroke-width="1.5"/>` + T(cx, yOf((hots.length - 1) / 2) + 5, 'kWh', { size: 12, bold: true, anchor: 'middle' });
+      if (st.dev === 'src') s += T(cx - 60, yOf(1), micro ? 'from roof' : 'DC in', { size: 9.5 });
+      if (/MAIN SERVICE|SUPPLY-SIDE/.test(st.t)) { const gy = yOf(lines.length - 1); s += `<line x1="${cx + 30}" y1="${yOf(hots.length)}" x2="${cx + 30}" y2="${gy}" stroke="#0a7d32" stroke-width="1.4"/><circle cx="${cx + 30}" cy="${yOf(hots.length)}" r="3" fill="#0a7d32"/>` + T(cx + 36, (yOf(hots.length) + gy) / 2 + 3, 'main bonding jumper', { size: 8.5 }) + `<line x1="${cx}" y1="${gy}" x2="${cx}" y2="${gy + 46}" stroke="#0a7d32" stroke-width="1.4"/><line x1="${cx - 12}" y1="${gy + 46}" x2="${cx + 12}" y2="${gy + 46}" stroke="#0a7d32"/><line x1="${cx - 7}" y1="${gy + 51}" x2="${cx + 7}" y2="${gy + 51}" stroke="#0a7d32"/><line x1="${cx - 3}" y1="${gy + 56}" x2="${cx + 3}" y2="${gy + 56}" stroke="#0a7d32"/>` + T(cx, gy + 72, 'grounding electrode (existing)', { size: 9, anchor: 'middle' }); }
+      prev = x + st.w; x += st.w + gap; });
+    let y = yOf(lines.length - 1) + 130;
+    const t = table(40, y, [{ t: 'Conductor', w: 120 }, { t: 'Colour (typical)', w: 220 }, { t: 'Notes', w: DW - 360 }], [
+      ['L1' + (three ? ', L2, L3' : ', L2'), three ? 'black, red, blue (208 V) or brown, orange, yellow (480 V)' : 'black, red', 'Ungrounded conductors. Every pole opens together at breakers and at the disconnect.'],
+      ['N', 'white or grey', 'Grounded conductor. Not switched. Bonded to ground only at the service equipment.'],
+      ['G', 'green or bare', 'Equipment grounding conductor, with every circuit; bonds every enclosure, the racking and module frames.']], { size: 10.5 }); s += t.svg; y += t.h + 16;
+    s += T(40, y, 'Conductor and breaker sizes for each circuit are on PV-3 and PV-4. Module-side wiring (factory leads' + (micro ? ' to microinverters' : ' and DC strings') + ') is shown on PV-3.', { size: 10.5 });
+    return sheet(D, E, 'PV-3A', 'Three-line diagram', s);
+  }
+
+  // PV-5A roof attachment detail (sloped roofs)
+  function sheetAttach(D, E, bom) {
+    const F = D.F; let s = heading(40, 44, 'ROOF ATTACHMENT DETAIL'); const ox = 70, oy = 380;
+    const att = bom.find(i => /Attachment/i.test(i.category)), rail = bom.find(i => /Racking · Rail/.test(i.category));
+    let g = `<defs><pattern id="wd" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(20)"><line x1="0" y1="5" x2="10" y2="5" stroke="#9a7b4f" stroke-width="1"/></pattern></defs>`;
+    g += `<rect x="0" y="0" width="640" height="80" fill="url(#wd)" stroke="#000" stroke-width="1.3"/>`;                          // rafter
+    g += `<rect x="0" y="-16" width="640" height="16" fill="#e7dcc6" stroke="#000"/>`;                                           // deck
+    g += `<rect x="0" y="-24" width="640" height="8" fill="#6b7280" stroke="#000" stroke-width=".8"/>`;                          // roof covering
+    g += `<rect x="230" y="-29" width="180" height="5" fill="#cbd5e1" stroke="#000" stroke-width=".8"/>`;                        // flashing
+    g += `<rect x="296" y="-44" width="48" height="15" fill="#94a3b8" stroke="#000"/><rect x="300" y="-92" width="12" height="48" fill="#94a3b8" stroke="#000"/>`;   // L-foot
+    g += `<line x1="330" y1="-48" x2="330" y2="56" stroke="#000" stroke-width="3.2"/><rect x="323" y="-53" width="14" height="6" fill="#000"/>`;                    // lag screw
+    g += `<rect x="250" y="-126" width="170" height="34" fill="#dbe4ee" stroke="#000" stroke-width="1.2"/>`;                    // rail
+    g += `<rect x="20" y="-150" width="330" height="24" fill="#eef3fb" stroke="#000" stroke-width="1.2"/><rect x="362" y="-150" width="258" height="24" fill="#eef3fb" stroke="#000" stroke-width="1.2"/><rect x="346" y="-158" width="20" height="32" fill="#475569" stroke="#000"/>`;   // modules + mid clamp
+    g += `<line x1="352" y1="0" x2="352" y2="56" stroke="#000" stroke-width=".7"/><line x1="346" y1="0" x2="358" y2="0" stroke="#000"/><line x1="346" y1="56" x2="358" y2="56" stroke="#000"/>`;
+    s += `<g transform="translate(${ox} ${oy})">${g}</g>`;
+    const calls = [[560, -138, `PV module — ${D.mod.brand} ${D.mod.model}`], [356, -152, 'Mid clamp, bonds module frames (UL 2703)'], [410, -110, rail ? rail.name : 'Mounting rail'], [308, -70, 'L-foot, stainless hardware'],
+      [400, -27, att ? att.name : 'Flashed roof attachment'], [620, -20, `Roof covering: ${F.roofing || 'to be confirmed'}`], [620, -8, `Roof deck: ${F.sheathing || 'to be confirmed'}`],
+      [333, 30, '5/16 in. stainless lag screw into the framing member, pilot hole sealed'], [354, 44, '2-1/2 in. minimum thread embedment'], [600, 50, F.frame ? `Framing: ${F.frame} at ${F.fspacing} in. on centre` : 'Framing: size and spacing to be measured on site']];
+    const lx = ox + 690; calls.forEach((c, i) => { const px = ox + c[0], py = oy + c[1], ly = oy - 190 + i * 32; s += `<polyline points="${px},${py} ${lx - 26},${ly} ${lx - 6},${ly}" fill="none" stroke="#000" stroke-width=".8"/><circle cx="${px}" cy="${py}" r="2.4"/>` + T(lx, ly + 4, c[2], { size: 11 }); });
+    const wLb = (D.mod.weight_kg || 22) * 2.20462, aFt2 = ((D.mod.length_mm || 1762) / 304.8) * ((D.mod.width_mm || 1134) / 304.8), pitched = D.panels.filter(p => !p.flatRack).length, W = DW - 20;
+    const t = table(40, 560, [{ t: 'Attachment schedule', w: 300 }, { t: 'Value', w: W / 2 - 300 }, { t: 'Attachment schedule', w: 260 }, { t: 'Value', w: W / 2 - 260 }], [
+      ['Roof framing', F.frame ? `${F.frame} at ${F.fspacing} in. on centre` : 'to be measured on site', 'Rail', rail ? rail.name : 'per racking maker'],
+      ['Roof deck / covering', `${F.sheathing || '—'} / ${F.roofing || '—'}`, 'Fastener', '5/16 in. × 4 in. stainless lag screw, one per attachment, 2-1/2 in. minimum thread embedment'],
+      ['Attachment', att ? `${att.name} — ${att.qty} total` : 'flashed attachment', 'Module weight', `${f1(wLb, 1)} lb each; ${f1(wLb / aFt2 + 0.5, 2)} psf with racking`],
+      ['Attachment spacing along the rail', `${F.attspace || 48} in. maximum, into framing members, staggered between rails`, 'Dead load per attachment', att && att.qty ? `${f1(pitched * (wLb + 0.5 * aFt2) / att.qty, 0)} lb` : '—'],
+      ['Array height above roof', '10 in. or less, parallel to the roof', 'Flashing / sealing', 'Flashing lapped under the upslope course; penetration sealed with roofing sealant']], { size: 10.5 }); s += t.svg;
+    s += T(40, SH - 60, 'Section through one attachment, looking across the slope. Not to scale. Attachment spacing and fastener size are confirmed against the racking maker\'s span tables for the wind and snow loads on PV-5.', { size: 10.5 });
+    if (D.panels.some(p => p.flatRack)) s += T(40, SH - 44, 'Ballasted flat-roof racks: ballast layout and slip-sheet detail per the racking maker\'s project drawings.', { size: 10.5 });
+    return sheet(D, E, 'PV-5A', 'Roof attachment detail', s);
+  }
+
+  // DS sheets: equipment data sheets, first pages rendered from the PDFs on the site
+  PS.datasheetList = function (D, E) {
+    const S = D.S, out = [], add = (label, url) => { if (url && !out.some(o => o.url === url)) out.push({ label, url }); };
+    add(`Module — ${D.mod.brand} ${D.mod.model}`, D.mod.datasheet);
+    if (E.topology === 'micro') { const r = ((INVERTER_DB[S.inverterBrand] || {}).micro || []).find(m => m.model === E.inverter.model); add(`Microinverter — ${E.inverter.model}`, r && r.datasheet); }
+    else if (E.topology === 'string') { const r = ((INVERTER_DB[S.inverterBrand] || {}).stringInverter || []).find(m => m.model === E.inverter.model); add(`Inverter — ${E.inverter.model}`, r && r.datasheet);
+      if (E.inverter.optimizer) { const o = (INVERTER_DB.solaredge.optimizer || []).find(m => m.model === E.inverter.optimizer); add(`Optimizer — ${E.inverter.optimizer}`, o && o.datasheet); } }
+    else { const r = (INVERTER_DB.central || []).find(m => m.model === E.inverter.model); add(`Inverter — ${E.inverter.model}`, r && r.datasheet); }
+    return out;
+  };
+  PS.datasheets = async function (D, E) {
+    const list = PS.datasheetList(D, E), pages = [];
+    if (!list.length || typeof ensurePdfJs !== 'function') return { list, pages };
+    try {
+      const lib = await Promise.race([ensurePdfJs(), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 15000))]);
+      for (const it of list) { try {
+        const pdf = await lib.getDocument({ url: it.url }).promise, n = Math.min(pdf.numPages, 2);
+        for (let i = 1; i <= n; i++) { const pg = await pdf.getPage(i), v0 = pg.getViewport({ scale: 1 }), sc = Math.min(1500 / v0.height, 1500 / v0.width, 2.2), vp = pg.getViewport({ scale: sc }), cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+          const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); await pg.render({ canvasContext: cx, viewport: vp }).promise;
+          pages.push({ label: it.label, page: i, of: pdf.numPages, w: cv.width, h: cv.height, data: cv.toDataURL('image/jpeg', 0.82), url: it.url }); }
+      } catch (e) { it.error = String(e && e.message || e); } }
+    } catch (e) { list.forEach(it => { it.error = String(e && e.message || e); }); }
+    return { list, pages };
+  };
+  function sheetData(D, E, pg, num) {
+    const maxW = DW - 40, maxH = SH - 110, k = Math.min(maxW / pg.w, maxH / pg.h), w = pg.w * k, h = pg.h * k;
+    const s = heading(40, 44, `EQUIPMENT DATA SHEET — ${pg.label}`) + `<image href="${pg.data}" xlink:href="${pg.data}" x="${40 + (maxW - w) / 2}" y="62" width="${w}" height="${h}"/>` + T(40, SH - 30, `Maker's data sheet, page ${pg.page} of ${pg.of}. Full document: solarmason.com${pg.url}`, { size: 10 });
+    return sheet(D, E, num, 'Equipment data sheet', s);
+  }
+
+  // Article numbers by code edition (text on the sheets is written to the 2020 numbering)
+  function necEdition(svg, ed) {
+    const swap = ed === '2017' ? [['705.12(B)(3)(2)', '705.12(B)(2)(3)(b)'], ['NEC 705.11', 'NEC 705.12(A)'], ['(NEC 705.11)', '(NEC 705.12(A))'], ['690.31(D)(2)', '690.31(G)(3)'], ['690.56(C)(2)', '690.56(C)(3)'], ['NEC 705.12(C)', 'NEC 705.12(B)(3)']]
+      : ed === '2023' ? [['690.56(C)(2)', '690.12(D)(2)'], ['NEC 690.56(C)', 'NEC 690.12(D)'], ['NEC 690.53', 'NEC 690.7(D)']] : [];
+    for (const [a, b] of swap) svg = svg.split(a).join(b);
+    return svg;
+  }
+
   // ═══════════ BUILD + OPEN ═══════════
   PS.build = async function () {
     const D = PS.collect();
     if (!D.n) throw new Error('There are no panels in the design yet. Place panels and press Calculate first.');
     const [T0, site] = await Promise.all([PS.designTemps(D.project.lat, D.project.lng), PS.site(D)]);
-    site.aerial = await PS.aerial(site);
-    const E = PS.electrical(D, T0), bom = (typeof computeBOM === 'function' ? computeBOM() : []) || [], ST = PS.structural(D, bom);
-    const index = [['PV-0', 'Cover sheet'], ['PV-1', 'Site plan (aerial)'], ['PV-2', D.ground ? 'Ground array layout and circuit map' : 'Roof array layout and circuit map'], ['PV-3', 'Single-line diagram'], ['PV-4', 'Electrical calculations'], ['PV-5', 'Structural summary'], ['PV-6', 'Labels and placards'], ['PV-7', 'Bill of materials']];
-    const sheets = [sheetCover(D, E, T0, site, index), sheetSite(D, E, site), sheetLayout(D, E, site), sheetSLD(D, E), sheetCalcs(D, E, T0), sheetStructural(D, E, ST), sheetLabels(D, E), sheetBOM(D, E, bom)];
-    return { D, E, T0, site, ST, bom, sheets, index };
+    const E = PS.electrical(D, T0), bom = (typeof computeBOM === 'function' ? computeBOM() : []) || [], ST = PS.structural(D, bom), LBL = PS.labels(D, E);
+    const [aerial, vic, ds] = await Promise.all([PS.aerial(D, site), PS.staticMap(`center=${site.center.lat.toFixed(5)},${site.center.lng.toFixed(5)}&zoom=14&size=480x300&scale=2&maptype=roadmap&markers=color:red%7C${site.center.lat.toFixed(5)},${site.center.lng.toFixed(5)}`).catch(() => null), PS.datasheets(D, E)]);
+    site.aerial = aerial; site.vicinity = vic;
+    const sloped = !D.ground && D.panels.some(p => !p.flatRack);
+    const index = [['PV-0', 'Cover sheet'], ['PV-1', 'Site plan'], ['PV-2', D.ground ? 'Ground array layout and circuit map' : 'Roof array layout, fire setbacks and circuit map'], ['PV-3', 'Single-line diagram'], ['PV-3A', 'Three-line diagram'], ['PV-4', 'Electrical calculations'], ['PV-5', 'Structural summary']]
+      .concat(sloped ? [['PV-5A', 'Roof attachment detail']] : []).concat([['PV-6', 'Labels and placards'], ['PV-7', 'Bill of materials']]).concat(ds.pages.map((pg, i) => ['DS-' + (i + 1), pg.label + (pg.of > 1 ? ` (page ${pg.page})` : '')]));
+    let sheets = [sheetCover(D, E, T0, site, index), sheetSite(D, E, site), sheetLayout(D, E, site), sheetSLD(D, E, LBL), sheetThreeLine(D, E), sheetCalcs(D, E, T0), sheetStructural(D, E, ST)]
+      .concat(sloped ? [sheetAttach(D, E, bom)] : []).concat([sheetLabels(D, E, LBL), sheetBOM(D, E, bom)]).concat(ds.pages.map((pg, i) => sheetData(D, E, pg, 'DS-' + (i + 1))));
+    sheets = sheets.map(sv => necEdition(sv, D.F.nec || '2020'));
+    // what is still blank, so the page can say so
+    const missing = [];
+    if (!D.F.contractor) missing.push('contractor name'); if (!D.F.license) missing.push('contractor license'); if (!D.F.parcel) missing.push('parcel number'); if (!D.F.ahj) missing.push('building department');
+    if (sloped && !D.F.frame) missing.push('roof framing'); if (!D.parcel) missing.push('property line');
+    for (const [k, n] of [['meter', 'utility meter'], ['panel', 'main panel'], ['disc', 'AC disconnect'], ['inv', 'inverter / combiner']]) if (!D.equip[k]) missing.push(n + ' position');
+    const noSheet = ds.list.filter(it => it.error || !ds.pages.some(pg => pg.url === it.url)).map(it => it.label);
+    return { D, E, T0, site, ST, bom, sheets, index, missing, noSheet, ds };
   };
   PS.html = function (r) {
-    const title = 'Plan set — ' + (r.D.project.address || r.D.project.name);
+    const title = 'Plan set — ' + (r.D.project.address || r.D.project.name), util = id => /^(PV-0|PV-1|PV-3|DS-)/.test(id) && id !== 'PV-3A';
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>@page{size:17in 11in;margin:0}body{margin:0;background:#5b6470;font-family:Helvetica,Arial,sans-serif}.bar{position:sticky;top:0;z-index:5;background:#101820;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bar b{margin-right:auto;font-size:14px}.bar button{font:inherit;font-size:13px;padding:7px 14px;border-radius:6px;border:1px solid #fff;background:#fff;color:#101820;cursor:pointer}.bar span{font-size:12px;opacity:.85}.pg{margin:18px auto;width:min(96vw,1632px);background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.pg svg{display:block;width:100%;height:auto}
-@media print{.bar{display:none}body{background:#fff}.pg{margin:0;width:17in;height:11in;box-shadow:none;page-break-after:always;break-after:page}.pg svg{width:17in;height:11in}}</style></head><body>
-<div class="bar"><b>${esc(title)}</b><span>${r.sheets.length} sheets · 11 × 17 in landscape</span><button id="bp">Print / save as PDF</button><button id="bs">Download sheets as SVG</button></div>
-${r.sheets.map(s => `<div class="pg">${s}</div>`).join('\n')}
+@media print{.bar{display:none}body{background:#fff}.pg{margin:0;width:17in;height:11in;box-shadow:none;page-break-after:always;break-after:page}.pg svg{width:17in;height:11in}body.utilonly .pg:not(.u){display:none}}</style></head><body>
+<div class="bar"><b>${esc(title)}</b><span>${r.sheets.length} sheets · 11 × 17 in landscape</span><button id="bp">Print / save as PDF</button><button id="bu">Print utility package</button><button id="bs">Download sheets as SVG</button></div>
+${r.sheets.map((s, i) => `<div class="pg${util(r.index[i][0]) ? ' u' : ''}">${s}</div>`).join('\n')}
 </body></html>`;
   };
   PS.open = async function (win) {
     const r = await PS.build();
     const w = win || window.open('', '_blank'); if (!w) throw new Error('The browser blocked the new window. Allow pop-ups for this site and try again.');
     w.document.open(); w.document.write(PS.html(r)); w.document.close();
-    const wire = () => { const d = w.document, bp = d.getElementById('bp'), bs = d.getElementById('bs'); if (!bp) return;
-      bp.onclick = () => w.print();
-      bs.onclick = () => { d.querySelectorAll('.pg svg').forEach((sv, i) => setTimeout(() => { const blob = new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(sv)], { type: 'image/svg+xml' }), a = d.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (sv.getAttribute('data-sheet') || 'sheet-' + i) + '.svg'; d.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }, i * 350)); }; };
-    wire(); PS.last = r; return r;
+    const d = w.document, bp = d.getElementById('bp'), bs = d.getElementById('bs'), bu = d.getElementById('bu');
+    if (bp) {
+      bp.onclick = () => { d.body.classList.remove('utilonly'); w.print(); };
+      bu.onclick = () => { d.body.classList.add('utilonly'); w.print(); setTimeout(() => d.body.classList.remove('utilonly'), 1500); };      // cover, site plan, single-line diagram, data sheets
+      bs.onclick = () => { d.querySelectorAll('.pg svg').forEach((sv, i) => setTimeout(() => { const blob = new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(sv)], { type: 'image/svg+xml' }), a = d.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (sv.getAttribute('data-sheet') || 'sheet-' + i) + '.svg'; d.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }, i * 350)); };
+    }
+    PS.last = r; return r;
   };
   window.SMPlanSet = PS;
 })();

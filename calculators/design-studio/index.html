@@ -5975,11 +5975,33 @@ body.ds-mode-ground .ds-ground-only{display:block}
     <button class="ds-btn ds-btn-sec ds-btn-full" id="ds-pdf" onclick="exportProposal()" style="margin-top:.6rem;display:none"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M5 2h7l4 4v12H5V2z" stroke="currentColor" stroke-width="1.4"/><path d="M12 2v4h4" stroke="currentColor" stroke-width="1.4"/><path d="M7 10h6M7 13h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg> Export Proposal PDF</button>
     <div id="ds-planset-card" style="display:none;margin-top:.6rem;padding:.7rem .75rem;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC">
       <div style="font-weight:700;font-size:.8rem;color:#0F172A">Engineering plan set</div>
-      <div style="font-size:.66rem;color:#475569;line-height:1.45;margin:.2rem 0 .5rem">Cover, aerial site plan, array layout with circuit map, single-line diagram, electrical calculations, structural summary, labels and materials — 8 sheets, 11 × 17 in, print or SVG, each with a PE stamp box.</div>
+      <div style="font-size:.66rem;color:#475569;line-height:1.45;margin:.2rem 0 .5rem">Cover, aerial site plan, array layout with circuit map, single-line diagram, electrical calculations, structural summary, labels and materials — 8 sheets, 11 × 17 in, print or SVG, each with a PE stamp box. Fill in the details below for a complete set.</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem">
         <label style="font-size:.62rem;color:#475569">Array to inverter / combiner (ft)<input type="number" id="ds-ps-len-array" value="60" min="5" max="2000" step="5" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px"></label>
         <label style="font-size:.62rem;color:#475569">Inverter / combiner to service (ft)<input type="number" id="ds-ps-len-service" value="30" min="5" max="2000" step="5" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px"></label>
       </div>
+      <details id="ds-ps-details" style="margin-top:.55rem;border-top:1px solid #E2E8F0;padding-top:.45rem">
+        <summary style="cursor:pointer;font-size:.7rem;font-weight:700;color:#0F172A">Plan set details <span id="ds-ps-progress" style="font-weight:400;color:#475569"></span></summary>
+        <div style="font-size:.64rem;font-weight:700;color:#0F172A;margin-top:.7rem;text-transform:uppercase;letter-spacing:.03em">Who is on the cover sheet</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.45rem"><label style="font-size:.62rem;color:#475569">Contractor<input type="text" id="ds-ps-contractor" value="" placeholder="Company name"  oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">Contractor license no.<input type="text" id="ds-ps-license" value="" placeholder="e.g. PA123456"  oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">Contractor phone<input type="tel" id="ds-ps-cphone" value="" placeholder=""  oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">Drawn by<input type="text" id="ds-ps-designer" value="" placeholder="Name"  oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">Parcel / tax ID no.<input type="text" id="ds-ps-parcel" value="" placeholder="From the county record"  oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">Building department<input type="text" id="ds-ps-ahj" value="" placeholder="e.g. City of Scranton"  oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label></div>
+        <label style="font-size:.62rem;color:#475569;display:block;margin-top:.45rem">Scope of work (leave blank to write it from the design)<textarea id="ds-ps-scope" rows="2" oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem;resize:vertical"></textarea></label>
+        <div style="font-size:.64rem;font-weight:700;color:#0F172A;margin-top:.7rem;text-transform:uppercase;letter-spacing:.03em">Codes in force</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.45rem"><label style="font-size:.62rem;color:#475569">Electrical code edition<select id="ds-ps-nec" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="2017">NEC 2017</option><option value="2020" selected>NEC 2020</option><option value="2023">NEC 2023</option></select></label><label style="font-size:.62rem;color:#475569">Building code edition<select id="ds-ps-bcode" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="2018">2018 IRC / IBC / IFC</option><option value="2021" selected>2021 IRC / IBC / IFC</option><option value="2024">2024 IRC / IBC / IFC</option></select></label></div>
+        <div style="font-size:.6rem;color:#64748B;margin-top:.2rem">Ask the building department which editions they enforce; it sets the article numbers printed on the sheets.</div>
+        <div style="font-size:.64rem;font-weight:700;color:#0F172A;margin-top:.7rem;text-transform:uppercase;letter-spacing:.03em" class="ds-ps-roofonly">Roof framing (from the attic or site visit)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.45rem" class="ds-ps-roofonly"><label style="font-size:.62rem;color:#475569">Framing<select id="ds-ps-frame" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="" selected>Not measured yet</option><option value="2x4 rafters">2×4 rafters</option><option value="2x6 rafters">2×6 rafters</option><option value="2x8 rafters">2×8 rafters</option><option value="2x10 rafters">2×10 rafters</option><option value="2x12 rafters">2×12 rafters</option><option value="2x4 engineered trusses">2×4 engineered trusses</option><option value="steel purlins">Steel purlins</option></select></label><label style="font-size:.62rem;color:#475569">Spacing<select id="ds-ps-fspacing" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="16">16 in. on centre</option><option value="24" selected>24 in. on centre</option><option value="12">12 in. on centre</option><option value="32">32 in. on centre</option><option value="48">48 in. on centre</option></select></label><label style="font-size:.62rem;color:#475569">Roof covering<select id="ds-ps-roofing" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="asphalt shingle" selected>Asphalt shingle</option><option value="standing-seam metal">Standing-seam metal</option><option value="corrugated metal">Corrugated metal</option><option value="concrete tile">Concrete tile</option><option value="slate">Slate</option><option value="membrane (TPO / EPDM)">Membrane (TPO / EPDM)</option></select></label><label style="font-size:.62rem;color:#475569">Attachment spacing<select id="ds-ps-attspace" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="48" selected>48 in. maximum</option><option value="32">32 in. maximum</option><option value="64">64 in. maximum</option><option value="72">72 in. maximum</option></select></label><label style="font-size:.62rem;color:#475569">Building height<select id="ds-ps-stories" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="1">1 story</option><option value="2" selected>2 stories</option><option value="3">3 stories</option></select></label><label style="font-size:.62rem;color:#475569">Roof deck<select id="ds-ps-sheathing" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="1/2 in. plywood / OSB" selected>1/2 in. plywood / OSB</option><option value="5/8 in. plywood / OSB">5/8 in. plywood / OSB</option><option value="1x skip sheathing">1× board sheathing</option><option value="metal deck">Metal deck</option></select></label></div>
+        <div style="font-size:.64rem;font-weight:700;color:#0F172A;margin-top:.7rem;text-transform:uppercase;letter-spacing:.03em">Mark the equipment on the map</div>
+        <div style="font-size:.6rem;color:#64748B;margin-top:.2rem">Press a button, then click the spot on the map. Drag a marker to move it. Wire lengths above are filled in from the marked positions.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.35rem;margin-top:.4rem">
+          <button type="button" style="font:inherit;font-size:.66rem;padding:.38rem .3rem;border:1px solid #94A3B8;border-radius:6px;background:#fff;color:#0F172A;cursor:pointer" id="ds-ps-b-meter" onclick="psPlace('meter')">Utility meter</button>
+          <button type="button" style="font:inherit;font-size:.66rem;padding:.38rem .3rem;border:1px solid #94A3B8;border-radius:6px;background:#fff;color:#0F172A;cursor:pointer" id="ds-ps-b-panel" onclick="psPlace('panel')">Main panel</button>
+          <button type="button" style="font:inherit;font-size:.66rem;padding:.38rem .3rem;border:1px solid #94A3B8;border-radius:6px;background:#fff;color:#0F172A;cursor:pointer" id="ds-ps-b-disc" onclick="psPlace('disc')">AC disconnect</button>
+          <button type="button" style="font:inherit;font-size:.66rem;padding:.38rem .3rem;border:1px solid #94A3B8;border-radius:6px;background:#fff;color:#0F172A;cursor:pointer" id="ds-ps-b-inv" onclick="psPlace('inv')">Inverter / combiner</button>
+          <button type="button" style="font:inherit;font-size:.66rem;padding:.38rem .3rem;border:1px solid #94A3B8;border-radius:6px;background:#fff;color:#0F172A;cursor:pointer" id="ds-ps-b-parcel" onclick="psDrawParcel()">Draw property line</button>
+          <button type="button" style="font:inherit;font-size:.66rem;padding:.38rem .3rem;border:1px solid #94A3B8;border-radius:6px;background:#fff;color:#0F172A;cursor:pointer" onclick="psClearMarks()">Clear marks</button>
+        </div>
+        <div id="ds-ps-mapmsg" style="font-size:.62rem;color:#475569;margin-top:.3rem;min-height:1em"></div>
+      </details>
       <button class="ds-btn ds-btn-sec ds-btn-full" id="ds-planset-btn" onclick="openPlanSet()" style="margin-top:.55rem">Open plan set</button>
       <div id="ds-planset-msg" style="font-size:.66rem;color:#475569;margin-top:.35rem;min-height:1em"></div>
     </div>
@@ -7351,6 +7373,7 @@ async function fetchSolarInsights() {
   DS_STATE.selectedGroundPanel = null;
   DS_STATE.nextGroundIdx = 100000;
   DS_STATE.flatBackup = {}; DS_STATE.flatDesign = {};      // flat-roof layouts belong to the previous address
+  if (typeof psResetForNewAddress === 'function') psResetForNewAddress();
   if (DS_STATE.obstructions) {
     DS_STATE.obstructions.forEach(o => o.setMap(null));
     DS_STATE.obstructions = [];
@@ -8955,6 +8978,7 @@ function toggleGroundPlacement() {
     // The currentAvansRowId is updated inside placeAvansArray() so that
     // subsequent button taps extend THIS new row, not a previous one.
     DS_STATE.groundMapClickListener = DS_STATE.map.addListener('click', (e) => {
+      if (DS_STATE._psMode) return;      // marking equipment or the property line
       placeAvansArray(
         { latitude: e.latLng.lat(), longitude: e.latLng.lng() },
         DS_STATE.groundPlacementType || 'AVANS_8'
@@ -8965,6 +8989,7 @@ function toggleGroundPlacement() {
     // Google Maps suppresses the default zoom-on-dblclick when a dblclick
     // listener is registered, so users can dbl-tap without the map zooming.
     DS_STATE.groundMapDblClickListener = DS_STATE.map.addListener('dblclick', (e) => {
+      if (DS_STATE._psMode) return;
       placeAvansArray(
         { latitude: e.latLng.lat(), longitude: e.latLng.lng() },
         DS_STATE.groundPlacementType || 'AVANS_8'
@@ -13766,15 +13791,110 @@ function buildMapSnapshotUrl(width = 640, height = 400) {
   return `${base}?${common.join('&')}&path=${encodeURIComponent(pathStyle + encodePath(hullPath))}`;
 }
 
+// ─── Plan set details: form, equipment marks and property line ───
+const PS_FIELDS = ['contractor', 'license', 'cphone', 'designer', 'parcel', 'ahj', 'scope', 'nec', 'bcode', 'frame', 'fspacing', 'roofing', 'attspace', 'stories', 'sheathing'];
+const PS_KEEP = ['contractor', 'license', 'cphone', 'designer', 'nec', 'bcode'];      // remembered between projects on this device
+const PS_EQUIP = { meter: ['M', 'Utility meter', '#0F172A'], panel: ['P', 'Main panel', '#1D4ED8'], disc: ['D', 'AC disconnect', '#B91C1C'], inv: ['I', 'Inverter / combiner', '#047857'] };
+DS_STATE.psEquip = {}; DS_STATE.psParcel = null; DS_STATE._psMarkers = {}; DS_STATE._psMode = null;
+function psFormValues() { const o = {}; for (const f of PS_FIELDS) { const e = document.getElementById('ds-ps-' + f); o[f] = e ? smClean(String(e.value || '')).slice(0, 600) : ''; } return o; }
+function psSaveForm() {
+  try { const v = psFormValues(), keep = {}; PS_KEEP.forEach(k => { keep[k] = v[k]; }); localStorage.setItem('sm_ps_form_v1', JSON.stringify(keep)); } catch (e) {}
+  psProgress();
+}
+function psLoadForm() {
+  try { const v = JSON.parse(localStorage.getItem('sm_ps_form_v1') || '{}'); PS_KEEP.forEach(k => { const e = document.getElementById('ds-ps-' + k); if (e && typeof v[k] === 'string' && v[k]) e.value = v[k]; }); } catch (e) {}
+  psProgress();
+}
+function psProgress() {
+  const v = psFormValues(), ground = DS_STATE.mountMode === 'ground';
+  const need = ['contractor', 'license', 'parcel', 'ahj'].concat(ground ? [] : ['frame']);
+  const done = need.filter(k => v[k]).length + Object.keys(DS_STATE.psEquip).length + (DS_STATE.psParcel ? 1 : 0), total = need.length + 5;
+  const el = document.getElementById('ds-ps-progress'); if (el) el.textContent = `— ${done} of ${total} filled in`;
+  document.querySelectorAll('.ds-ps-roofonly').forEach(e => { e.style.display = ground ? 'none' : ''; });
+  for (const k in PS_EQUIP) { const b = document.getElementById('ds-ps-b-' + k); if (b) { b.style.background = DS_STATE._psMode === k ? '#FEF3C7' : (DS_STATE.psEquip[k] ? '#DCFCE7' : '#fff'); b.textContent = (DS_STATE.psEquip[k] ? '✓ ' : '') + PS_EQUIP[k][1]; } }
+  const pb = document.getElementById('ds-ps-b-parcel'); if (pb) { pb.style.background = DS_STATE._psMode === 'parcel' ? '#FEF3C7' : (DS_STATE.psParcel ? '#DCFCE7' : '#fff'); pb.textContent = DS_STATE._psMode === 'parcel' ? 'Finish property line' : (DS_STATE.psParcel ? '✓ Property line' : 'Draw property line'); }
+}
+function psMapMsg(t, bad) { const e = document.getElementById('ds-ps-mapmsg'); if (e) { e.textContent = t; e.style.color = bad ? '#B91C1C' : '#475569'; } }
+function psMapReady() {
+  if (!DS_STATE.map || typeof google === 'undefined') { psMapMsg('Enter the address first so the map is on screen.', true); return false; }
+  if (DS_STATE.cesiumMode) { psMapMsg('Switch to the flat (2D) map view to mark positions, then come back.', true); return false; }
+  if (DS_STATE._psClickMap !== DS_STATE.map) { DS_STATE._psClickMap = DS_STATE.map; DS_STATE.map.addListener('click', psMapClick); }
+  return true;
+}
+function psDist(a, b) { return Math.hypot((a.lat - b.lat) * 110540, (a.lng - b.lng) * 111320 * Math.cos(a.lat * Math.PI / 180)); }
+function psSetMarker(kind, pos) {
+  DS_STATE.psEquip[kind] = pos;
+  if (DS_STATE._psMarkers[kind]) DS_STATE._psMarkers[kind].setMap(null);
+  const m = new google.maps.Marker({ position: pos, map: DS_STATE.map, draggable: true, title: PS_EQUIP[kind][1], zIndex: 9000,
+    label: { text: PS_EQUIP[kind][0], color: '#fff', fontWeight: '700', fontSize: '12px' },
+    icon: { path: google.maps.SymbolPath.CIRCLE, scale: 11, fillColor: PS_EQUIP[kind][2], fillOpacity: 1, strokeColor: '#fff', strokeWeight: 2 } });
+  m.addListener('dragend', e => { DS_STATE.psEquip[kind] = { lat: e.latLng.lat(), lng: e.latLng.lng() }; psAfterMarks(); });
+  DS_STATE._psMarkers[kind] = m; psAfterMarks();
+}
+function psArrayCenter() { const ground = DS_STATE.mountMode === 'ground', ps = DS_STATE.allPanels.filter(p => !!p.isGround === ground && DS_STATE.activePanels.has(p.idx)); if (!ps.length) return null; let la = 0, lo = 0; ps.forEach(p => { la += p.center.latitude; lo += p.center.longitude; }); return { lat: la / ps.length, lng: lo / ps.length }; }
+// Wire lengths from the marked positions: straight line × 1.25 for routing, plus a rise allowance.
+function psAfterMarks() {
+  const q = DS_STATE.psEquip, c = psArrayCenter(), ground = DS_STATE.mountMode === 'ground', notes = [];
+  const r5 = ft => Math.max(5, Math.ceil(ft / 5) * 5), rise = ground ? 6 : 12 * (parseInt(document.getElementById('ds-ps-stories')?.value) || 2);
+  if (q.inv && c) { const ft = r5(psDist(q.inv, c) / 0.3048 * 1.25 + rise); const e = document.getElementById('ds-ps-len-array'); if (e) e.value = ft; notes.push(`array to inverter ≈ ${ft} ft`); }
+  const svc = q.panel || q.meter; if (q.inv && svc) { const ft = r5(((q.disc ? psDist(q.inv, q.disc) + psDist(q.disc, svc) : psDist(q.inv, svc)) / 0.3048) * 1.25 + 6); const e = document.getElementById('ds-ps-len-service'); if (e) e.value = ft; notes.push(`inverter to service ≈ ${ft} ft`); }
+  if (q.meter && q.disc) notes.push(`disconnect is ${(psDist(q.meter, q.disc) / 0.3048).toFixed(0)} ft from the meter`);
+  psMapMsg(notes.length ? 'Wire lengths set from the marks: ' + notes.join('; ') + '. Overwrite them if you have measured runs.' : 'Marked.');
+  psProgress();
+}
+function psPlace(kind) {
+  if (!psMapReady()) return;
+  if (DS_STATE._psMode === 'parcel') psFinishParcel();
+  DS_STATE._psMode = DS_STATE._psMode === kind ? null : kind;
+  psMapMsg(DS_STATE._psMode ? `Click the map where the ${PS_EQUIP[kind][1].toLowerCase()} is.` : 'Cancelled.');
+  psProgress();
+}
+function psMapClick(e) {
+  const mode = DS_STATE._psMode; if (!mode) return;
+  const pos = { lat: e.latLng.lat(), lng: e.latLng.lng() };
+  if (mode === 'parcel') { DS_STATE._psParcelPts.push(pos); DS_STATE._psParcelLine.setPath(DS_STATE._psParcelPts); psMapMsg(`${DS_STATE._psParcelPts.length} corner${DS_STATE._psParcelPts.length > 1 ? 's' : ''} marked. Click each corner of the lot in order, then press "Finish property line".`); return; }
+  DS_STATE._psMode = null; psSetMarker(mode, pos);
+}
+function psDrawParcel() {
+  if (!psMapReady()) return;
+  if (DS_STATE._psMode === 'parcel') { psFinishParcel(); return; }
+  if (DS_STATE._psParcelPoly) { DS_STATE._psParcelPoly.setMap(null); DS_STATE._psParcelPoly = null; }
+  DS_STATE.psParcel = null; DS_STATE._psParcelPts = []; DS_STATE._psMode = 'parcel';
+  DS_STATE._psParcelLine = new google.maps.Polyline({ map: DS_STATE.map, path: [], strokeColor: '#FACC15', strokeWeight: 3, clickable: false });
+  psMapMsg('Click each corner of the lot in order, then press "Finish property line". Use the county parcel map or a survey for the corners.'); psProgress();
+}
+function psFinishParcel() {
+  const pts = DS_STATE._psParcelPts || []; DS_STATE._psMode = null;
+  if (DS_STATE._psParcelLine) { DS_STATE._psParcelLine.setMap(null); DS_STATE._psParcelLine = null; }
+  if (pts.length < 3) { psMapMsg('A property line needs at least 3 corners. Nothing was saved.', true); psProgress(); return; }
+  DS_STATE.psParcel = pts.slice();
+  DS_STATE._psParcelPoly = new google.maps.Polygon({ map: DS_STATE.map, paths: pts, strokeColor: '#FACC15', strokeWeight: 3, fillOpacity: 0, clickable: false });
+  psMapMsg(`Property line saved (${pts.length} corners). It is drawn on the site plan with side lengths and the distance to the array.`); psProgress();
+}
+function psClearMarks(silent) {
+  for (const k in DS_STATE._psMarkers) { try { DS_STATE._psMarkers[k].setMap(null); } catch (e) {} }
+  DS_STATE._psMarkers = {}; DS_STATE.psEquip = {}; DS_STATE._psMode = null;
+  if (DS_STATE._psParcelPoly) { DS_STATE._psParcelPoly.setMap(null); DS_STATE._psParcelPoly = null; }
+  if (DS_STATE._psParcelLine) { DS_STATE._psParcelLine.setMap(null); DS_STATE._psParcelLine = null; }
+  DS_STATE.psParcel = null; if (!silent) psMapMsg('Marks cleared.'); psProgress();
+}
+function psResetForNewAddress() {
+  psClearMarks(true);
+  ['parcel', 'ahj', 'scope', 'frame'].forEach(k => { const e = document.getElementById('ds-ps-' + k); if (e) e.value = ''; });
+  psProgress();
+}
+
 // Engineering plan set — the drawing and sizing engine is a separate file,
 // fetched only when someone asks for a plan set, so the page stays light.
+document.addEventListener('DOMContentLoaded', () => { try { psLoadForm(); } catch (e) {} });
+if (document.readyState !== 'loading') { try { psLoadForm(); } catch (e) {} }
 let _planSetLoading = null;
 function ensurePlanSet() {
   if (window.SMPlanSet) return Promise.resolve();
   if (_planSetLoading) return _planSetLoading;
   _planSetLoading = new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    sc.src = 'planset.js?v=2';
+    sc.src = 'planset.js?v=3';
     sc.onload = () => window.SMPlanSet ? resolve() : reject(new Error('plan set engine did not start'));
     sc.onerror = () => { _planSetLoading = null; reject(new Error('could not download the plan set engine — check the connection and try again')); };
     document.head.appendChild(sc);
@@ -13785,6 +13905,7 @@ async function openPlanSet() {
   const msg = document.getElementById('ds-planset-msg'), btn = document.getElementById('ds-planset-btn');
   const say = (t, bad) => { if (msg) { msg.textContent = t; msg.style.color = bad ? '#B91C1C' : '#475569'; } };
   if (!DS_STATE.results) { say('Press Calculate first — the plan set is drawn from the finished design.', true); return; }
+  if (DS_STATE._psMode === 'parcel') psFinishParcel();
   // Open the window right away (while the click is still "fresh") so the browser does not block it.
   const win = window.open('', '_blank');
   if (!win) { say('The browser blocked the new window. Allow pop-ups for this site and press the button again.', true); return; }
@@ -13794,7 +13915,8 @@ async function openPlanSet() {
     await ensurePlanSet();
     const r = await SMPlanSet.open(win);
     const fails = r.E.checks.filter(c => c.pass === false && !c.failText).length;
-    say(`Plan set opened in a new tab: ${r.sheets.length} sheets.` + (fails ? ` ${fails} electrical check${fails > 1 ? 's' : ''} did not pass — see sheet PV-4.` : '') + (r.E.notes.length ? ' Open items are listed on PV-4.' : ''), fails > 0);
+    say(`Plan set opened in a new tab: ${r.sheets.length} sheets.` + (fails ? ` ${fails} electrical check${fails > 1 ? 's' : ''} did not pass — see sheet PV-4.` : '') + (r.E.notes.length ? ' Open items are listed on PV-4.' : '') + (r.missing && r.missing.length ? ` Still blank on the sheets: ${r.missing.join(', ')}. Fill them in under "Plan set details" and open it again.` : ' Every plan set detail is filled in.') + (r.noSheet && r.noSheet.length ? ` No data sheet could be attached for: ${r.noSheet.join('; ')} — add the maker's PDF to the submittal by hand.` : ''), fails > 0);
+    if (r.missing && r.missing.length) { const dt = document.getElementById('ds-ps-details'); if (dt) dt.open = true; }
   } catch (e) {
     console.error('[PLANSET]', e);
     try { win.close(); } catch (e2) {}
