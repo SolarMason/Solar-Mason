@@ -5119,6 +5119,12 @@ body.ds-mode-ground .ds-ground-only{display:block}
            5. Electrical Service toggle (1Φ / 3Φ)
            6. Contact fields (name, phone, email, notes)
          ════════════════════════════════════════════════════════════════ -->
+    <!-- Project guide: five steps from address to printed plan set, with the one thing to do next -->
+    <div id="ds-guide" style="margin:0 0 .6rem;padding:.6rem .7rem;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC">
+      <div style="font-weight:700;font-size:.74rem;color:#0F172A">Your project, step by step</div>
+      <div id="ds-guide-steps" style="display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.4rem"></div>
+      <div id="ds-guide-next" style="font-size:.7rem;color:#0F172A;line-height:1.45;margin-top:.45rem"></div>
+    </div>
     <details class="ds-panel" data-sec="step1" open>
       <summary><h3><span class="step step-icon"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="7" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M4 17c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span> Customer</h3></summary>
       <div class="ds-panel-body">
@@ -5996,6 +6002,11 @@ body.ds-mode-ground .ds-ground-only{display:block}
         <div style="font-size:.64rem;font-weight:700;color:#0F172A;margin-top:.7rem;text-transform:uppercase;letter-spacing:.03em">Main service panel (from the panel label)</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.45rem"><label style="font-size:.62rem;color:#475569">Busbar rating<select id="ds-ps-busbar" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="" selected>Not read yet (taken as equal to the main breaker)</option><option value="100">100 A</option><option value="125">125 A</option><option value="150">150 A</option><option value="200">200 A</option><option value="225">225 A</option><option value="400">400 A</option></select></label><label style="font-size:.62rem;color:#475569">If the solar breaker does not fit the panel<select id="ds-ps-mainopt" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="" selected>Connect ahead of the main breaker (supply side)</option><option value="derate">Fit a smaller main breaker instead</option></select></label></div>
         <div style="font-size:.6rem;color:#64748B;margin-top:.2rem">Many 200 A panels carry a 225 A busbar, which lets a larger solar breaker fit. A smaller main breaker is only allowed when the building's calculated load stays under it.</div>
+        <div style="font-size:.64rem;font-weight:700;color:#0F172A;margin-top:.7rem;text-transform:uppercase;letter-spacing:.03em">Utility transformer (ask the utility; leave blank to estimate)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;margin-top:.45rem"><label style="font-size:.62rem;color:#475569">Size (kVA)<input type="number" id="ds-ps-utilkva" value="" placeholder="estimated" min="5" max="5000" step="0.5" oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">Impedance (%Z)<input type="number" id="ds-ps-utilz" value="" placeholder="estimated" min="0.5" max="10" step="0.01" oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">Service wire length (ft)<input type="number" id="ds-ps-svclen" value="" placeholder="50" min="5" max="1000" step="5" oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label></div>
+        <div style="font-size:.6rem;color:#64748B;margin-top:.2rem">These set the fault current that every breaker and switch must be rated for (sheet PV-4A). The plan set estimates them until you have the utility's numbers.</div>
+        <div style="font-size:.64rem;font-weight:700;color:#0F172A;margin-top:.7rem;text-transform:uppercase;letter-spacing:.03em" class="ds-ps-groundonly">Fence and warning signs (ground arrays)</div>
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:.5rem;margin-top:.45rem" class="ds-ps-groundonly"><label style="font-size:.62rem;color:#475569">Fence<select id="ds-ps-fence" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="7ft" selected>7 ft chain-link fence</option><option value="6ft">6 ft chain link + 1 ft barbed wire</option><option value="none">No fence on this project</option></select></label><label style="font-size:.62rem;color:#475569">Clear of modules (ft)<input type="number" id="ds-ps-fenceclr" value="" placeholder="10" min="3" max="50" step="1" oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">Sign spacing (ft)<input type="number" id="ds-ps-signspace" value="" placeholder="65" min="20" max="200" step="5" oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label></div>
         <div style="font-size:.64rem;font-weight:700;color:#0F172A;margin-top:.7rem;text-transform:uppercase;letter-spacing:.03em">Design loads for this address</div>
         <div style="font-size:.6rem;color:#64748B;margin-top:.2rem">The program starts at 115 mph and 30 psf. Look up the real values for the address in the ASCE 7 Hazard Tool (ascehazardtool.org) or ask the building department, type them here, then say where they came from. Where a government body has published a local value, it is offered below.</div>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;margin-top:.4rem"><label style="font-size:.62rem;color:#475569">Wind (mph)<input type="number" id="ds-ps-wind" min="80" max="200" step="1" value="115" onchange="psSetLoad('wind', this.value)" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">Exposure<select id="ds-ps-exposure" onchange="psSetLoad('exposure', this.value)" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="B">B suburban</option><option value="C" selected>C open</option><option value="D">D coastal</option></select></label><label style="font-size:.62rem;color:#475569">Ground snow (psf)<input type="number" id="ds-ps-snow" min="0" max="300" step="1" value="30" onchange="psSetLoad('snow', this.value)" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label></div>
@@ -13806,7 +13817,7 @@ function buildMapSnapshotUrl(width = 640, height = 400) {
 }
 
 // ─── Plan set details: form, equipment marks and property line ───
-const PS_FIELDS = ['contractor', 'license', 'cphone', 'designer', 'parcel', 'ahj', 'scope', 'nec', 'bcode', 'frame', 'fspacing', 'roofing', 'attspace', 'stories', 'sheathing', 'loadsrc', 'owner', 'rev', 'revnote', 'rspan', 'species', 'busbar', 'mainopt'];
+const PS_FIELDS = ['contractor', 'license', 'cphone', 'designer', 'parcel', 'ahj', 'scope', 'nec', 'bcode', 'frame', 'fspacing', 'roofing', 'attspace', 'stories', 'sheathing', 'loadsrc', 'owner', 'rev', 'revnote', 'rspan', 'species', 'busbar', 'mainopt', 'utilkva', 'utilz', 'svclen', 'fence', 'fenceclr', 'signspace'];
 const PS_KEEP = ['contractor', 'license', 'cphone', 'designer', 'nec', 'bcode'];      // remembered between projects on this device
 const PS_EQUIP = { meter: ['M', 'Utility meter', '#0F172A'], panel: ['P', 'Main panel', '#1D4ED8'], disc: ['D', 'AC disconnect', '#B91C1C'], inv: ['I', 'Inverter / combiner', '#047857'] };
 DS_STATE.psEquip = {}; DS_STATE.psParcel = null; DS_STATE._psMarkers = {}; DS_STATE._psMode = null;
@@ -13819,13 +13830,55 @@ function psLoadForm() {
   try { const v = JSON.parse(localStorage.getItem('sm_ps_form_v1') || '{}'); PS_KEEP.forEach(k => { const e = document.getElementById('ds-ps-' + k); if (e && typeof v[k] === 'string' && v[k]) e.value = v[k]; }); } catch (e) {}
   psProgress();
 }
+// ── Project guide ──
+const DS_GUIDE = [
+  { k: 'address', t: 'Address', go: () => { const e = document.getElementById('ds-addr-input'); dsGuideShow(e); e && e.focus(); },
+    done: () => !!(DS_STATE.coords && DS_STATE.address), next: 'Type the project address, or drop in a utility bill and the address, usage and rate fill themselves in.' },
+  { k: 'layout', t: 'Panel layout', go: () => dsGuideShow(document.getElementById('ds-map')),
+    done: () => DS_STATE.activePanels && DS_STATE.activePanels.size > 0, next: 'Panels are placed for you once the roof data arrives. Click panels on the map to switch them on or off, or choose ground mount.' },
+  { k: 'results', t: 'Production and price', go: () => dsGuideShow(document.getElementById('ds-calc')),
+    done: () => !!DS_STATE.results, next: 'Press Calculate to get production, savings and the equipment list.' },
+  { k: 'details', t: 'Plan set details', go: () => { const d = document.getElementById('ds-ps-details'); if (d) d.open = true; dsGuideShow(d || document.getElementById('ds-planset-card')); },
+    done: () => { const g = dsGuideGaps(); return g.length === 0; }, next: () => 'Still needed for a complete plan set: ' + dsGuideGaps().join(', ') + '.' },
+  { k: 'planset', t: 'Plan set', go: () => dsGuideShow(document.getElementById('ds-planset-btn')),
+    done: () => !!DS_STATE._planSetOpened && DS_STATE._planSetOpened === DS_STATE.address, next: 'Everything is filled in. Open the plan set, check the sheets, then print or save it as a PDF.' }];
+function dsGuideShow(el) { if (!el) return; let d = el.closest ? el.closest('details') : null; while (d) { d.open = true; d = d.parentElement && d.parentElement.closest ? d.parentElement.closest('details') : null; } try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { el.scrollIntoView(); } el.style.transition = 'box-shadow .3s'; el.style.boxShadow = '0 0 0 3px #FBBF24'; setTimeout(() => { el.style.boxShadow = ''; }, 1600); }
+function dsGuideGaps() {
+  const v = psFormValues(), ground = DS_STATE.mountMode === 'ground', g = [];
+  if (!v.contractor) g.push('contractor name'); if (!v.license) g.push('contractor license'); if (!v.ahj) g.push('building department'); if (!v.parcel) g.push('parcel number');
+  if (!ground && !v.frame) g.push('roof framing'); if (!v.loadsrc) g.push('where the wind and snow values came from');
+  const eq = DS_STATE.psEquip || {}, miss = Object.keys(PS_EQUIP).filter(k => !eq[k]).length; if (miss) g.push(miss + ' equipment position' + (miss > 1 ? 's' : '') + ' on the map'); if (!DS_STATE.psParcel) g.push('property line');
+  return g;
+}
+function dsGuide() {
+  const box = document.getElementById('ds-guide-steps'), nx = document.getElementById('ds-guide-next'); if (!box || !nx) return;
+  const st = DS_GUIDE.map(s => { try { return !!s.done(); } catch (e) { return false; } }), cur = st.findIndex((d, i) => !d && (i < 4 || st.slice(0, 4).every(Boolean)));
+  const first = st.findIndex(d => !d), at = first < 0 ? -1 : (first === 3 && !st[2] ? 2 : first), key = st.join('') + at + (at === 3 ? dsGuideGaps().join('|') : '');
+  if (box.dataset.key === key) return; box.dataset.key = key; box.textContent = '';
+  DS_GUIDE.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = (st[i] ? '✓ ' : (i + 1) + '. ') + s.t;
+    b.style.cssText = 'font:inherit;font-size:.66rem;font-weight:700;padding:.28rem .5rem;border-radius:999px;cursor:pointer;border:1px solid ' + (st[i] ? '#16A34A' : i === at ? '#B45309' : '#CBD5E1') + ';background:' + (st[i] ? '#DCFCE7' : i === at ? '#FEF3C7' : '#fff') + ';color:#0F172A';
+    b.setAttribute('aria-current', i === at ? 'step' : 'false'); b.onclick = () => s.go(); box.appendChild(b); });
+  nx.textContent = '';
+  if (at < 0) { nx.textContent = 'All five steps are done. Save the project file to pick this job up again later.'; return; }
+  const s = DS_GUIDE[at], t = document.createElement('span'); t.textContent = 'Next: ' + (typeof s.next === 'function' ? s.next() : s.next) + ' '; nx.appendChild(t);
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Take me there'; b.style.cssText = 'font:inherit;font-size:.66rem;font-weight:700;padding:.2rem .55rem;border:1px solid #0F172A;border-radius:6px;background:#0F172A;color:#fff;cursor:pointer'; b.onclick = () => s.go(); nx.appendChild(b);
+}
+setInterval(() => { try { dsGuide(); } catch (e) {} }, 1500);
 function psProgress() {
   try { psLoadHint(); } catch (e) {}
+  try { // Suggest the building department from the town in the address (once per address); the user can overwrite it.
+    const e = document.getElementById('ds-ps-ahj'), ad = String(DS_STATE.address || ''), m = ad.split(',').map(x => x.trim());
+    const si = m.findIndex(x => /^[A-Z]{2}( \d{5}(-\d{4})?)?$/.test(x)), town = si > 0 ? m[si - 1] : '';
+    if (e && !e._ahjHook) { e._ahjHook = true; e.addEventListener('input', () => { DS_STATE._ahjTouched = String(DS_STATE.address || ''); }); }
+    if (e && !e.value && DS_STATE._ahjTouched !== ad && /^[A-Za-z .'-]{2,40}$/.test(town)) { e.value = town + ' building department'; e.title = 'Suggested from the address. Change it if another office issues the permit.'; }
+  } catch (e) {}
+  try { dsGuide(); } catch (e) {}
   const v = psFormValues(), ground = DS_STATE.mountMode === 'ground';
   const need = ['contractor', 'license', 'parcel', 'ahj', 'loadsrc'].concat(ground ? [] : ['frame']);
   const done = need.filter(k => v[k]).length + Object.keys(DS_STATE.psEquip).length + (DS_STATE.psParcel ? 1 : 0), total = need.length + 5;
   const el = document.getElementById('ds-ps-progress'); if (el) el.textContent = `— ${done} of ${total} filled in`;
   document.querySelectorAll('.ds-ps-roofonly').forEach(e => { e.style.display = ground ? 'none' : ''; });
+  document.querySelectorAll('.ds-ps-groundonly').forEach(e => { e.style.display = ground ? '' : 'none'; });
   for (const k in PS_EQUIP) { const b = document.getElementById('ds-ps-b-' + k); if (b) { b.style.background = DS_STATE._psMode === k ? '#FEF3C7' : (DS_STATE.psEquip[k] ? '#DCFCE7' : '#fff'); b.textContent = (DS_STATE.psEquip[k] ? '✓ ' : '') + PS_EQUIP[k][1]; } }
   const pb = document.getElementById('ds-ps-b-parcel'); if (pb) { pb.style.background = DS_STATE._psMode === 'parcel' ? '#FEF3C7' : (DS_STATE.psParcel ? '#DCFCE7' : '#fff'); pb.textContent = DS_STATE._psMode === 'parcel' ? 'Finish property line' : (DS_STATE.psParcel ? '✓ Property line' : 'Draw property line'); }
 }
@@ -14027,7 +14080,7 @@ function ensurePlanSet() {
   if (_planSetLoading) return _planSetLoading;
   _planSetLoading = new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    sc.src = 'planset.js?v=6';
+    sc.src = 'planset.js?v=7';
     sc.onload = () => window.SMPlanSet ? resolve() : reject(new Error('plan set engine did not start'));
     sc.onerror = () => { _planSetLoading = null; reject(new Error('could not download the plan set engine — check the connection and try again')); };
     document.head.appendChild(sc);
@@ -14048,6 +14101,7 @@ async function openPlanSet() {
     await ensurePlanSet();
     const r = await SMPlanSet.open(win);
     const fails = r.E.checks.filter(c => c.pass === false && !c.failText).length;
+    DS_STATE._planSetOpened = DS_STATE.address;
     say(`Plan set opened in a new tab: ${r.sheets.length} sheets.` + (fails ? ` ${fails} electrical check${fails > 1 ? 's' : ''} did not pass — see sheet PV-4.` : '') + (r.E.notes.length ? ' Open items are listed on PV-4.' : '') + (r.missing && r.missing.length ? ` Still blank on the sheets: ${r.missing.join(', ')}. Fill them in under "Plan set details" and open it again.` : ' Every plan set detail is filled in.') + (r.noSheet && r.noSheet.length ? ` No data sheet could be attached for: ${r.noSheet.join('; ')} — add the maker's PDF to the submittal by hand.` : ''), fails > 0);
     if (r.missing && r.missing.length) { const dt = document.getElementById('ds-ps-details'); if (dt) dt.open = true; }
   } catch (e) {

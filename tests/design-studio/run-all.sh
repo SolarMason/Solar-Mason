@@ -8,6 +8,7 @@ run() { name=$1; shift; node "$@" > "out/$name.txt" 2>&1; rc=$?; pe=$(grep -ci '
 run full full.js t "$F"; run features feat.js t "$F"; run features-phone feat.js tm "$F" 390 844; run readiness ready.js "$F"
 run finance fin.js quick; run ground gtest.js; run flatroof ftest.js; run new new.js; run map-marks click.js; run project-file proj.js; run project-ground proj2.js; run datasheets dsr.js
 for c in micro string flat ground; do run "planset-$c" pstest.js $c; done
+INV=SE120K run planset-transformer pstest.js flat; run guide guide.js
 grep -h "IDENTICAL\|^total " out/project-file.txt out/project-ground.txt out/datasheets.txt
 [ "$(grep -c "IDENTICAL: true" out/project-file.txt out/project-ground.txt | grep -c ":1")" = 2 ] || { echo "project file round trip NOT identical"; fail=1; }
 [ $fail = 0 ] && echo "ALL CLEAN" || echo "SOMETHING FAILED — see tests/design-studio/out/"

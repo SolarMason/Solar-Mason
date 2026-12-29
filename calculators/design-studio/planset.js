@@ -35,6 +35,16 @@
   // Enphase IQ8 continuous output current (A) and maximum DC input voltage — Enphase IQ8 data sheets in /datasheets/inverters.
   const ENPHASE = { 'IQ8+': [1.21, 60], 'IQ8M': [1.35, 60], 'IQ8A': [1.45, 60], 'IQ8H': [1.58, 60], 'IQ8P': [1.98, 65], 'IQ8P-3P': [2.28, 63], 'IQ8H-3P': [1.83, 60] };
 
+  // Short-circuit "C" values, 600 V copper, three single conductors: [steel conduit, non-magnetic conduit] — Bussmann point-to-point method, Table 2.
+  const CVAL = { '14': [389, 389], '12': [617, 617], '10': [981, 982], '8': [1557, 1559], '6': [2425, 2430], '4': [3806, 3826], '3': [4774, 4811], '2': [5907, 6044], '1': [7293, 7493], '1/0': [8925, 9317], '2/0': [10755, 11424], '3/0': [12844, 13923], '4/0': [15082, 16673], '250': [16483, 18594], '300': [18177, 20868], '350': [19704, 22737], '400': [20566, 24297], '500': [22185, 26706] };
+  // Typical transformer impedance (%Z, nameplate) by kVA — Bussmann Table 5. Used only until the real nameplate value is typed in.
+  const XF3 = [45, 75, 112.5, 150, 225, 300, 500, 750, 1000, 1500, 2000, 2500], XF1 = [25, 37.5, 50, 75, 100, 167];
+  const xfZ = (kva, three, V) => !three ? (kva <= 75 ? 1.5 : 1.6) : kva >= 2000 ? 4.0 : kva >= 750 ? 3.5 : V > 300 ? (kva <= 112.5 ? 1.0 : kva <= 300 ? 1.2 : 1.3) : ({ 45: 1.0, 75: 1.0, 112.5: 1.11, 150: 1.07, 225: 1.12, 300: 1.11, 500: 1.24 }[kva] || 1.0);
+  const AIC_STD = [10, 14, 18, 22, 25, 35, 42, 65, 100, 200];
+  const KCMIL = { '14': 4.11, '12': 6.53, '10': 10.38, '8': 16.51, '6': 26.24, '4': 41.74, '3': 52.62, '2': 66.36, '1': 83.69, '1/0': 105.6, '2/0': 133.1, '3/0': 167.8, '4/0': 211.6, '250': 250, '300': 300, '350': 350, '400': 400, '500': 500 };
+  // Grounding electrode conductor, copper, by the largest service conductor (NEC Table 250.66).
+  const gecFor = kc => kc <= 66.4 ? '8' : kc <= 105.6 ? '6' : kc <= 167.8 ? '4' : kc <= 350 ? '2' : kc <= 600 ? '1/0' : kc <= 1100 ? '2/0' : '3/0';
+
   // Conductor that satisfies terminal rating, conditions of use and overcurrent protection.
   function pickConductor(I, ocpd, ccc, ambC, minSz) {
     const ct = tempCorr90(ambC), cf = fillAdj(ccc), minI = minSz ? cuIdx(minSz) : 0;
@@ -167,7 +177,7 @@
       const inv3 = /3/.test(String(inv.voltage || '')) && !/1Φ/.test(String(inv.voltage || ''));
       const Iinv = Math.ceil((inv.ratedAC * 1000 / ((inv3 ? Math.sqrt(3) : 1) * invV)) * 2) / 2;
       Itot = Iinv * count;
-      if (invV !== V) E.notes.push(`Inverter output is ${invV} V but the service is ${D.svc.label}: a transformer or a different inverter model is needed. Engineer to resolve.`);
+      E._invV = invV; E._inv3 = inv3;
       let left = n; for (let s = 0; s < strings; s++) { const q = Math.min(perString, left); if (q > 0) E.groups.push({ id: 'S' + (s + 1), n: q, kind: 'string' }); left -= q; }
       E.inverter = { label: `${count} × ${se ? 'SolarEdge ' : ''}${inv.model} inverter`, model: inv.model, count, Iu: Iinv, strings: E.groups.length, perString, optimizer, se };
       if (se) {
@@ -200,6 +210,19 @@
       add({ tag: '1', from: 'Module strings', to: 'DC combiner boxes → central inverter', I: (mod.isc || 0) * 1.25, I125: (mod.isc || 0) * 1.56, dc: true, volts: inv.dcVoltage || 1000, wire: 'Engineer to design', egc: '—', conduit: '—', ocpd: 0, vd: NaN, len: 0, kind: 'dc-string', note: 'String fusing and combiner design by the engineer.' });
     }
 
+    // Transformer between the inverters and the service where their voltages differ
+    if (topo === 'string' && E._invV && E._invV !== V) {
+      const invV = E._invV, kvaNeed = Itot * (E._inv3 ? Math.sqrt(3) : 1) * invV / 1000;
+      if (!E._inv3 || !three) E.notes.push(`Inverter output is ${invV} V but the service is ${D.svc.label}, and one of them is single-phase: choose an inverter model that matches the service. Engineer to resolve.`);
+      else { const kva = XF3.find(k => k >= kvaNeed - 1e-6) || Math.ceil(kvaNeed / 500) * 500, Ipri = kva * 1000 / (Math.sqrt(3) * invV), Isec = kva * 1000 / (Math.sqrt(3) * V), z = xfZ(kva, true, Math.max(invV, V));
+        E.xfmr = { kva, priV: invV, secV: V, Ipri, Isec, z, ocpdPri: nextOcpd(1.25 * Itot), IpvSec: Itot * invV / V };
+        const one = !E.combiner && E.circuits.find(c => c.kind === 'inv-out');
+        if (one) { one.to = `Transformer, ${invV} V side`; one.note = `${kva} kVA transformer; overcurrent protection on both sides (NEC 450.3(B)).`; E.xfmr.tag = one.tag; }
+        else mkCircuit(String(E.circuits.length + 1), 'AC combiner panel', `Transformer, ${invV} V side`, Itot, { len: 10, volts: invV, ph3: true, neutral: false, kind: 'xf-pri', note: `${kva} kVA transformer; overcurrent protection on both sides (NEC 450.3(B)).` });
+        E.checks.push({ name: 'Transformer size', value: `${f1(kvaNeed, 1)} kVA of inverter output at ${invV} V`, limit: `${kva} kVA, ${invV} V to ${D.svc.label}`, pass: true, ref: 'NEC 450.3(B)' });
+        E.assumptions.push(`The inverters deliver ${invV} V and the service is ${D.svc.label}, so a ${kva} kVA dry-type transformer is placed between the AC combiner and the AC disconnect. Winding arrangement, grounding of the inverter side and the impedance (${z} % assumed) are confirmed on the transformer submittal.`);
+        Itot = E.xfmr.IpvSec; }
+    }
     // Battery storage
     let Ibat = 0;
     if (D.bat && topo !== 'central') {
@@ -228,7 +251,7 @@
     const allowed = 1.2 * bus - mainA;
     E.interconnect = { method: loadSide ? 'load' : 'supply', bus, main: mainA, allowed, pvOcpd, derated, busTyped };
     E.bus = bus; E.mainA = mainA; E.mainDerated = derated;
-    const feeder = mkCircuit(lastTag, E.combiner ? 'AC combiner panel' : 'Inverter', (loadSide ? 'Main service panel (back-fed breaker)' : 'Supply-side connection') + ' via AC disconnect', Isrc, { len: D.lenAc, volts: V, ph3: three, neutral: true, ocpdType: loadSide ? 'breaker' : 'fuse', kind: 'feeder' });
+    const feeder = mkCircuit(lastTag, E.xfmr ? `Transformer, ${V} V side` : E.combiner ? 'AC combiner panel' : 'Inverter', (loadSide ? 'Main service panel (back-fed breaker)' : 'Supply-side connection') + ' via AC disconnect', Isrc, { len: D.lenAc, volts: V, ph3: three, neutral: true, ocpdType: loadSide ? 'breaker' : 'fuse', kind: 'feeder' });
     E.feeder = feeder;
     E.checks.push({ name: srcName + ' overcurrent device', value: f1(Isrc, 1) + ' A × 1.25 = ' + f1(1.25 * Isrc, 1) + ' A → ' + pvOcpd + ' A', limit: 'next standard size', pass: true, ref: 'NEC 690.9, 240.6' });
     E.checks.push({ name: 'Busbar 120 % rule', value: `${mainA} A main${derated ? ' (reduced from ' + D.svc.main + ' A)' : ''} + ${pvOcpd} A ${srcName} = ${mainA + pvOcpd} A`, limit: `${f1(1.2 * bus, 0)} A (120 % of a ${bus} A bus)`, pass: loadSide, ref: 'NEC 705.12(B)(3)(2)', failText: 'Does not fit → supply-side connection used' });
@@ -245,6 +268,17 @@
     const vdTotal = path(); E.vdTotal = vdTotal; E.upsized = E.circuits.filter(c => c.base).map(c => c.tag);
     E.checks.push({ name: 'Total voltage drop, array to service', value: f1(vdTotal, 2) + ' %', limit: '3 % recommended', pass: vdTotal <= 3, ref: 'NEC 210.19 informational note' });
     E.assumptions.push(`Wire lengths are the typed values: ${D.lenDc} ft array to inverter/combiner and ${D.lenAc} ft to the service. Measure on site.`);
+    // ── Available fault current (Bussmann point-to-point method) and grounding electrode conductor ──
+    { const FF = D.F || {}, mainA = D.svc.main, svcKva = V * mainA * k3 / 1000, list = three ? XF3 : XF1, kvaT = +FF.utilkva > 0 ? +FF.utilkva : (list.find(k => k >= svcKva - 1e-6) || list[list.length - 1]), zT = +FF.utilz > 0 ? +FF.utilz : xfZ(kvaT, three, V);
+      const est = !(+FF.utilkva > 0 && +FF.utilz > 0), Lsvc = Math.max(5, +FF.svclen || 50), col = RACEWAY_PVC ? 1 : 0;
+      const fla = kvaT * 1000 / (V * k3), Ixf = fla * 100 / (0.9 * zT), sc = pickConductor(mainA * 0.8, mainA, three ? 3 : 2, 30) || { sz: '500', sets: Math.ceil(mainA / 380) };
+      const step = (I, L, sz, sets) => { const C = (CVAL[sz] || CVAL['500'])[col], f = (three ? 1.732 : 2) * L * I / (C * sets * V); return I / (1 + f); };
+      const Isvc = step(Ixf, Lsvc, sc.sz, sc.sets), fc = E.feeder && E.feeder.cond, Ipv = fc ? step(Isvc, D.lenAc, fc.sz, fc.sets) : Isvc, pvAdd = 1.2 * (E.Isrc || 0), aic = I => AIC_STD.find(a => a * 1000 >= I) || 200;
+      E.fault = { kva: kvaT, z: zT, est, fla, Ixf, Lsvc, svcWire: `${sc.sets > 1 ? sc.sets + ' sets of ' : ''}${cuName(sc.sz)} Cu`, Isvc, Ipv, pvAdd, aicSvc: aic(Isvc + pvAdd), aicPv: aic(Ipv + pvAdd), raceway: RACEWAY_PVC ? 'non-magnetic (PVC) conduit' : 'steel conduit', threeTxt: three ? '1.732' : '2' };
+      if (E.xfmr) { const x = E.xfmr, f2 = Ipv * x.secV * 1.732 * x.z / (100000 * x.kva); E.fault.Iinv = (x.secV / x.priV) * (1 / (1 + f2)) * Ipv; E.fault.aicInv = aic(E.fault.Iinv + 1.2 * x.Ipri * (E.Isrc ? 1 : 0)); }
+      E.gec = { sz: gecFor((KCMIL[sc.sz] || 500) * sc.sets), svcWire: E.fault.svcWire };
+      if (est) E.assumptions.push(`Available fault current is worked from an estimated ${kvaT} kVA utility transformer at ${zT} % impedance and ${Lsvc} ft of service conductor. Ask the utility for the transformer size and impedance (or the available fault current at the meter) and enter them in the plan set details.`);
+    }
     return E;
   };
 
@@ -333,6 +367,29 @@
   PS.planCorners = function (D, p) { const a = getPanelAngles(p), ct = Math.cos(a.tilt * Math.PI / 180), land = p.orientation === 'LANDSCAPE'; return panelCorners(p.center, D.S.panelWidthM * (land ? ct : 1), D.S.panelHeightM * (land ? 1 : ct), p.orientation, a.azimuth); };
   // Fire-code setback from the upper roof edge (IRC R324.6.2): 18 in. when the array covers a third of the roof or less, 36 in. when more.
   PS.setbackIn = function (D, site) { return site.coverage != null && site.coverage > 0.33 ? 36 : 18; };
+
+  // ═══════════ FENCE AND SITE SIGNS (ground arrays) ═══════════
+  // A rectangle square to the rows, held a set distance off the modules, with one vehicle gate on the side nearest the service.
+  PS.fence = function (D) {
+    const F = D.F || {}, gp = D.panels.filter(p => p.isGround); if (!gp.length || F.fence === 'none') return null;
+    const la = gp[0].center.latitude, lo = gp[0].center.longitude, cl = Math.cos(la * Math.PI / 180), xy = (lat, lng) => [(lng - lo) * 111320 * cl, (lat - la) * 110540], ll = q => ({ lat: la + q[1] / 110540, lng: lo + q[0] / (111320 * cl) });
+    const az = (getPanelAngles(gp[0]).azimuth || 180) * Math.PI / 180, ux = [Math.cos(az), -Math.sin(az)], uy = [Math.sin(az), Math.cos(az)];   // ux along the rows, uy the way the modules face
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    gp.forEach(p => PS.planCorners(D, p).forEach(c => { const q = xy(c.lat, c.lng), a = q[0] * ux[0] + q[1] * ux[1], b = q[0] * uy[0] + q[1] * uy[1]; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }));
+    const clrFt = Math.max(3, Math.min(50, +F.fenceclr || 10)), c = clrFt * 0.3048; a0 -= c; a1 += c; b0 -= c; b1 += c;
+    const P = (a, b) => [a * ux[0] + b * uy[0], a * ux[1] + b * uy[1]], corners = [P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1)];
+    const sides = corners.map((q, i) => { const r = corners[(i + 1) % 4]; return { a: q, b: r, len: Math.hypot(r[0] - q[0], r[1] - q[1]) }; }), perim = sides.reduce((t, sd) => t + sd.len, 0);
+    // gate: middle of the side nearest the service equipment (or the first long side when nothing is marked)
+    const tgt = D.equip && (D.equip.panel || D.equip.meter || D.equip.disc), tq = tgt ? xy(tgt.lat, tgt.lng) : null, mid = sd => [(sd.a[0] + sd.b[0]) / 2, (sd.a[1] + sd.b[1]) / 2];
+    let gi = 0; if (tq) { let best = Infinity; sides.forEach((sd, i) => { const m = mid(sd), d = Math.hypot(m[0] - tq[0], m[1] - tq[1]); if (d < best) { best = d; gi = i; } }); }
+    const gateFt = 12, gw = Math.min(gateFt * 0.3048, sides[gi].len * 0.6), gm = mid(sides[gi]), gd = [(sides[gi].b[0] - sides[gi].a[0]) / sides[gi].len, (sides[gi].b[1] - sides[gi].a[1]) / sides[gi].len];
+    const gate = { a: [gm[0] - gd[0] * gw / 2, gm[1] - gd[1] * gw / 2], b: [gm[0] + gd[0] * gw / 2, gm[1] + gd[1] * gw / 2], widthFt: gw / 0.3048, side: gi };
+    // signs: one on the gate, one at each corner approach, and along every side so that none are further apart than the spacing
+    const spFt = Math.max(20, Math.min(200, +F.signspace || 65)), sp = spFt * 0.3048, signs = [{ at: gm, kind: 'gate' }];
+    sides.forEach(sd => { const nSeg = Math.max(1, Math.ceil(sd.len / sp)); for (let i = 0; i < nSeg; i++) { const t = (i + 0.5) / nSeg, q = [sd.a[0] + (sd.b[0] - sd.a[0]) * t, sd.a[1] + (sd.b[1] - sd.a[1]) * t]; if (Math.hypot(q[0] - gm[0], q[1] - gm[1]) > 1.5) signs.push({ at: q, kind: 'fence' }); } });
+    const type = F.fence === '7ft' ? { h: 7, name: '7 ft chain-link fence' } : { h: 7, name: '6 ft chain-link fabric with 1 ft of three-strand barbed wire (7 ft overall)' };
+    return { corners, sides, perimFt: perim / 0.3048, gate, signs, clrFt, spFt, type, ll, xy, posts: Math.ceil(perim / 3.048) + 4, bonds: 6 + sides.reduce((t, sd) => t + Math.max(0, Math.ceil(sd.len / 0.3048 / 160) - 1), 0) };
+  };
 
   // ═══════════ STRUCTURAL ENGINE ═══════════
   PS.structural = function (D, bom) {
@@ -541,6 +598,7 @@
     else rows.push(['Property line', 'Not marked. Add it in the program ("Draw property line") or from a survey.']);
     const EQ = { meter: ['M', 'Utility meter', '#0f172a'], panel: ['P', 'Main service panel', '#1d4ed8'], disc: ['D', 'AC disconnect', '#b91c1c'], inv: ['I', E.topology === 'micro' ? 'AC combiner' : 'Inverter', '#047857'] };
     const run = (a, b) => { if (!a || !b) return ''; const p1 = px(a.lat, a.lng), p2 = px(b.lat, b.lng); return `<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#fff" stroke-width="3.2"/><line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#047857" stroke-width="1.6" stroke-dasharray="8 4"/>`; };
+    if (D._fence) { const fp = D._fence.corners.map(c => { const g2 = D._fence.ll(c); return px(g2.lat, g2.lng).map(v => v.toFixed(1)).join(','); }).join(' '); s += `<polygon points="${fp}" fill="none" stroke="#fff" stroke-width="4"/><polygon points="${fp}" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="12 4 2 4"/>`; rows.push(['Fence', `${f1(D._fence.perimFt, 0)} ft, ${D._fence.clrFt} ft clear of the modules — see PV-8`]); }
     const q = D.equip, svc = q.panel || q.meter;
     if (q.inv) s += run({ lat: site.center.lat, lng: site.center.lng }, q.inv) + (q.disc ? run(q.inv, q.disc) + run(q.disc, svc) : run(q.inv, svc));
     for (const kk in EQ) if (q[kk]) { const c = px(q[kk].lat, q[kk].lng); s += `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="12" fill="${EQ[kk][2]}" stroke="#fff" stroke-width="2"/>` + T(c[0], c[1] + 4.5, EQ[kk][0], { size: 12, bold: true, anchor: 'middle', fill: '#fff' }); }
@@ -608,8 +666,8 @@
 
   // PV-3 single-line diagram
   function sheetSLD(D, E, LBL) {
-    let s = heading(40, 44, 'SINGLE-LINE DIAGRAM'); const cy = 330, tags = E.circuits;
-    const box = (x, w, h, title, lines, o = {}) => { let g = `<rect x="${x}" y="${cy - h / 2}" width="${w}" height="${h}" fill="#fff" stroke="#000" stroke-width="${o.heavy ? 2 : 1.3}" ${o.dash ? 'stroke-dasharray="6 4"' : ''}/>`; g += T(x + w / 2, cy - h / 2 - 8, title, { size: 11.5, bold: true, anchor: 'middle' }); let yy = cy + h / 2 + 16; for (const l of lines) for (const ll of wrap(l, Math.max(18, Math.floor((w + 46) / 5.6)))) { g += T(x + w / 2, yy, ll, { size: 10, anchor: 'middle' }); yy += 13; } return g; };
+    let s = heading(40, 44, 'SINGLE-LINE DIAGRAM'); const cy = 330, tags = E.circuits, com = D.project.cls === 'commercial', FX = E.fault || {}; let lblPad = 46;
+    const box = (x, w, h, title, lines, o = {}) => { let g = `<rect x="${x}" y="${cy - h / 2}" width="${w}" height="${h}" fill="#fff" stroke="#000" stroke-width="${o.heavy ? 2 : 1.3}" ${o.dash ? 'stroke-dasharray="6 4"' : ''}/>`; g += T(x + w / 2, cy - h / 2 - 8, title, { size: 11.5, bold: true, anchor: 'middle' }); let yy = cy + h / 2 + 16; for (const l of lines) for (const ll of wrap(l, Math.max(14, Math.floor((w + lblPad) / 5.6)))) { g += T(x + w / 2, yy, ll, { size: 10, anchor: 'middle' }); yy += 13; } return g; };
     const wire = (x1, x2, tag) => `<line x1="${x1}" y1="${cy}" x2="${x2}" y2="${cy}" stroke="#000" stroke-width="1.6"/>` + (tag ? `<circle cx="${(x1 + x2) / 2}" cy="${cy - 20}" r="11" fill="#fff" stroke="#000"/>${T((x1 + x2) / 2, cy - 16, tag, { size: 11, bold: true, anchor: 'middle' })}<line x1="${(x1 + x2) / 2}" y1="${cy - 9}" x2="${(x1 + x2) / 2}" y2="${cy}" stroke="#000" stroke-width=".7"/>` : '');
     const brk = (x, a) => `<path d="M${x - 12} ${cy} q12 -16 24 0" fill="none" stroke="#000" stroke-width="1.6"/><circle cx="${x - 12}" cy="${cy}" r="2.2"/><circle cx="${x + 12}" cy="${cy}" r="2.2"/>${T(x, cy + 17, a + ' A', { size: 9.5, anchor: 'middle' })}`;
     const sw = (x) => `<line x1="${x - 13}" y1="${cy}" x2="${x + 9}" y2="${cy - 13}" stroke="#000" stroke-width="1.6"/><circle cx="${x - 13}" cy="${cy}" r="2.2"/><circle cx="${x + 13}" cy="${cy}" r="2.2"/>`;
@@ -624,27 +682,29 @@
       nodes.push({ w: 130, h: 110, title: (E.inverter.count > 1 ? `INVERTERS (${E.inverter.count})` : 'INVERTER'), lines: [E.inverter.model, `${f1(E.inverter.Iu, 1)} A AC each`, se ? 'integrated DC disconnect and rapid shutdown' : 'DC disconnect at inverter', 'UL 1741'], tagIn: se ? '2' : '1', draw: x => `<line x1="${x}" y1="${cy + 55}" x2="${x + 130}" y2="${cy - 55}" stroke="#000" stroke-width=".8"/>${T(x + 30, cy - 22, 'DC', { size: 12, bold: true, anchor: 'middle' })}${T(x + 100, cy + 34, 'AC', { size: 12, bold: true, anchor: 'middle' })}` });
       if (E.combiner) nodes.push({ w: 120, h: 110, title: 'AC COMBINER', lines: [E.combiner.label], tagIn: se ? '3' : '2', draw: x => brk(x + 60, E.combiner.each) });
     }
-    nodes.push({ w: 110, h: 90, title: 'AC DISCONNECT', lines: [`${BUS_STD.concat([30, 60]).sort((a, b) => a - b).find(b => b >= E.pvOcpd)} A, ${three ? '3' : '2'}-pole, ${load ? 'non-fused' : 'fused ' + E.pvOcpd + ' A'}`, 'lockable, visible blade, NEMA 3R', 'within sight of the meter where the utility requires'], tagIn: E.feeder.tag, draw: x => sw(x + 38) + (load ? '' : fuse(x + 80, E.pvOcpd)) });
-    if (load) nodes.push({ w: 170, h: 150, title: 'MAIN SERVICE PANEL', lines: [`${E.bus} A bus, ${E.mainA} A main breaker` + (D.svc.upgraded ? ' — NEW' : E.mainDerated ? ' — NEW main breaker' : ' — existing'), `${E.pvOcpd} A back-fed PV breaker at the end of the bus opposite the main`], tagIn: E.feeder.tag, heavy: true, draw: x => brk(x + 36, E.pvOcpd) + `<line x1="${x + 70}" y1="${cy - 60}" x2="${x + 70}" y2="${cy + 60}" stroke="#000" stroke-width="4"/>` + brk(x + 122, D.svc.main) + T(x + 70, cy + 72, 'bus', { size: 9, anchor: 'middle' }) + `<line x1="${x + 70}" y1="${cy + 40}" x2="${x + 100}" y2="${cy + 40}" stroke="#000"/>` + T(x + 104, cy + 44, 'loads', { size: 9 }) });
+    if (E.xfmr) { const xc = E.circuits.find(c => c.kind === 'xf-pri') || (E.xfmr.tag && { tag: E.xfmr.tag }); nodes.push({ w: 110, h: 100, title: 'TRANSFORMER', lines: [`${E.xfmr.kva} kVA dry type`, `${E.xfmr.priV} V to ${E.xfmr.secV} V, 3-phase`, 'overcurrent protection both sides'], tagIn: xc ? xc.tag : '', draw: x => `<circle cx="${x + 42}" cy="${cy}" r="20" fill="none" stroke="#000" stroke-width="1.4"/><circle cx="${x + 68}" cy="${cy}" r="20" fill="none" stroke="#000" stroke-width="1.4"/>` }); }
+    nodes.push({ w: 110, h: 90, title: 'AC DISCONNECT', lines: [`${BUS_STD.concat([30, 60]).sort((a, b) => a - b).find(b => b >= E.pvOcpd)} A, ${three ? '3' : '2'}-pole, ${load ? 'non-fused' : 'fused ' + E.pvOcpd + ' A'}`, 'lockable, visible blade, NEMA 3R', 'within sight of the meter where the utility requires'].concat(FX.aicPv ? [`${FX.aicPv} kA rating or higher`] : []), tagIn: E.feeder.tag, draw: x => sw(x + 38) + (load ? '' : fuse(x + 80, E.pvOcpd)) });
+    if (load) nodes.push({ w: 170, h: 150, title: com ? 'MAIN SWITCHBOARD' : 'MAIN SERVICE PANEL', lines: [`${E.bus} A bus, ${E.mainA} A main breaker` + (D.svc.upgraded ? ' — NEW' : E.mainDerated ? ' — NEW main breaker' : ' — existing'), `${E.pvOcpd} A back-fed PV breaker at the end of the bus opposite the main`].concat(FX.aicSvc ? [`${FX.aicSvc} kA rating or higher`] : []), tagIn: E.feeder.tag, heavy: true, draw: x => brk(x + 36, E.pvOcpd) + `<line x1="${x + 70}" y1="${cy - 60}" x2="${x + 70}" y2="${cy + 60}" stroke="#000" stroke-width="4"/>` + brk(x + 122, D.svc.main) + T(x + 70, cy + 72, 'bus', { size: 9, anchor: 'middle' }) + `<line x1="${x + 70}" y1="${cy + 40}" x2="${x + 100}" y2="${cy + 40}" stroke="#000"/>` + T(x + 104, cy + 44, 'loads', { size: 9 }) });
     else { nodes.push({ w: 96, h: 80, title: 'SUPPLY-SIDE TAP', lines: [], tagIn: E.feeder.tag, draw: x => `<circle cx="${x + 48}" cy="${cy}" r="5"/><line x1="${x + 48}" y1="${cy}" x2="${x + 48}" y2="${cy + 40}" stroke="#000" stroke-width="1.6"/>` });
-      nodes.push({ w: 130, h: 120, title: 'MAIN SERVICE PANEL', lines: [`${E.bus} A bus, ${E.mainA} A main breaker` + (D.svc.upgraded ? ' — NEW' : E.mainDerated ? ' — NEW main breaker' : ' — existing'), 'tap between the meter and the main breaker, listed connectors (NEC 705.11)'], dash: false, below: true, draw: x => '' }); }
+      nodes.push({ w: 130, h: 120, title: com ? 'MAIN SWITCHBOARD' : 'MAIN SERVICE PANEL', lines: [`${E.bus} A bus, ${E.mainA} A main breaker` + (D.svc.upgraded ? ' — NEW' : E.mainDerated ? ' — NEW main breaker' : ' — existing'), 'tap between the meter and the main breaker, listed connectors (NEC 705.11)'].concat(FX.aicSvc ? [`${FX.aicSvc} kA rating or higher`] : []), dash: false, below: true, draw: x => '' }); }
     nodes.push({ w: 70, h: 70, title: 'UTILITY METER', lines: ['bi-directional (net)', D.project.utility || ''], draw: x => `<circle cx="${x + 35}" cy="${cy}" r="22" fill="#fff" stroke="#000" stroke-width="1.4"/>${T(x + 35, cy + 5, 'M', { size: 16, bold: true, anchor: 'middle' })}` });
+    if (com && FX.kva) nodes.push({ w: 96, h: 80, title: 'UTILITY TRANSFORMER', lines: [`${FX.kva} kVA${FX.est ? ' (estimated)' : ''}`, `${Math.round(FX.Ixf).toLocaleString('en-US')} A fault current`], draw: x => `<circle cx="${x + 36}" cy="${cy}" r="18" fill="none" stroke="#000" stroke-width="1.4"/><circle cx="${x + 60}" cy="${cy}" r="18" fill="none" stroke="#000" stroke-width="1.4"/>` });
     nodes.push({ w: 90, h: 70, title: 'UTILITY GRID', lines: [D.svc.label], draw: x => `<path d="M${x + 20} ${cy} q8 -18 16 0 t16 0 t16 0" fill="none" stroke="#000" stroke-width="1.6"/>` });
-    nodes.forEach(nd => { const kk = /DISCONNECT/.test(nd.title) ? 'disc' : /MAIN SERVICE/.test(nd.title) ? 'svc' : /INVERTER/.test(nd.title) ? 'inv' : null, ls = kk ? (LBL || []).filter(l => l.at === kk).map(l => l.no) : []; if (ls.length) nd.lines = nd.lines.concat(['Labels ' + ls.join(', ') + ' — see PV-6']); });
-    const inline = nodes.filter(nd => !nd.below), totalW = inline.reduce((a, nd) => a + nd.w, 0), gap = Math.max(38, Math.min(84, (DW - 60 - totalW) / (inline.length - 1)));
+    nodes.forEach(nd => { const kk = /DISCONNECT/.test(nd.title) ? 'disc' : /^MAIN S/.test(nd.title) ? 'svc' : /INVERTER/.test(nd.title) ? 'inv' : /COMBINER/.test(nd.title) ? 'comb' : null, ls = kk ? (LBL || []).filter(l => l.at === kk).map(l => l.no) : []; if (ls.length) nd.lines = nd.lines.concat(['Labels ' + ls.join(', ') + ' — see PV-6']); });
+    const inline = nodes.filter(nd => !nd.below), totalW = inline.reduce((a, nd) => a + nd.w, 0), gap = Math.max(20, Math.min(84, (DW - 60 - totalW) / (inline.length - 1))); lblPad = Math.max(8, Math.min(46, gap - 10));
     let x = 40 + Math.max(0, (DW - 40 - totalW - gap * (inline.length - 1)) / 2), prevEnd = null, tapX = null;
     for (const nd of nodes) {
-      if (nd.below) { const bx = tapX - nd.w / 2, by = cy + 150; s += `<line x1="${tapX}" y1="${cy + 40}" x2="${tapX}" y2="${by}" stroke="#000" stroke-width="1.6"/><rect x="${bx - 30}" y="${by}" width="${nd.w + 60}" height="112" fill="#fff" stroke="#000" stroke-width="2"/>` + T(tapX, by + 20, nd.title, { size: 11.5, bold: true, anchor: 'middle' }); let ly = by + 38; nd.lines.forEach(l => wrap(l, 34).forEach(ll => { s += T(tapX, ly, ll, { size: 9.5, anchor: 'middle' }); ly += 12; })); s += gnd(bx + nd.w + 14, by + 112); continue; }
+      if (nd.below) { const bx = tapX - nd.w / 2, by = cy + 150; s += `<line x1="${tapX}" y1="${cy + 40}" x2="${tapX}" y2="${by}" stroke="#000" stroke-width="1.6"/><rect x="${bx - 60}" y="${by}" width="${nd.w + 120}" height="${Math.min(146, 34 + nd.lines.reduce((t, l) => t + wrap(l, 46).length, 0) * 12)}" fill="#fff" stroke="#000" stroke-width="2"/>` + T(tapX, by + 20, nd.title, { size: 11.5, bold: true, anchor: 'middle' }); let ly = by + 38; nd.lines.forEach(l => wrap(l, 46).forEach(ll => { s += T(tapX, ly, ll, { size: 9.5, anchor: 'middle' }); ly += 12; })); s += gnd(bx + nd.w + 44, by + Math.min(146, 34 + nd.lines.reduce((t, l) => t + wrap(l, 46).length, 0) * 12)); continue; }
       if (prevEnd != null) s += wire(prevEnd, x, nd.tagIn);
       s += box(x, nd.w, nd.h, nd.title, nd.lines, nd) + nd.draw(x);
       if (E.battery && (E.battery.dc ? /^INVERTER/.test(nd.title) : nd.title === 'AC COMBINER')) { const B = E.battery, lx = x + nd.w - 10, top = cy - nd.h / 2, bw = 196, bh = 96, bx = Math.max(44, lx - bw / 2), by = top - 44 - bh;
         s += `<line x1="${lx}" y1="${top}" x2="${lx}" y2="${by + bh}" stroke="#000" stroke-width="1.6" ${B.dc ? 'stroke-dasharray="7 4"' : ''}/><circle cx="${lx}" cy="${top}" r="2.6"/>`;
         s += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="#fff" stroke="#000" stroke-width="1.5"/>` + [['BATTERY STORAGE', 11.5, true], [B.label, 9.5], [`${f1(B.kwh, 1)} kWh · ${f1(B.kw, 1)} kW · ${B.chem} · UL 9540`, 9.5], [B.dc ? 'DC-coupled to the inverter battery input' : `AC-coupled · circuit B · ${f1(B.I, 1)} A continuous`, 9.5], [B.dc ? 'maker\'s cable set and DC disconnect' : `${B.ocpd} A 2-pole breaker in the combiner`, 9.5], ['disconnect at the unit · gateway per maker', 9.5]].map((q, k) => T(bx + bw / 2, by + 17 + k * 14.5, q[0], { size: q[1], bold: !!q[2], anchor: 'middle' })).join(''); }
       if (/SUPPLY-SIDE/.test(nd.title)) tapX = x + 48;
-      if (/MAIN SERVICE/.test(nd.title)) s += gnd(x + nd.w - 20, cy + nd.h / 2);
+      if (/^MAIN S/.test(nd.title)) s += gnd(x + nd.w - 20, cy + nd.h / 2);
       prevEnd = x + nd.w; x += nd.w + gap;
     }
-    s += T(40, 92, `Equipment grounding conductor runs with every circuit. Grounding electrode system: existing, to be verified and bonded per NEC 250. Rapid shutdown: ${micro || se ? 'module-level electronics, initiated by opening the AC disconnect' : 'listed module-level devices with an initiator at the service'} (NEC 690.12).`, { size: 10.5 });
+    s += para(40, 80, `Equipment grounding conductor runs with every circuit. Grounding electrode system: existing, to be verified and bonded per NEC 250${E.gec ? ' (' + cuName(E.gec.sz) + ' copper electrode conductor, PV-4A)' : ''}. Rapid shutdown: ${micro || se ? 'module-level electronics, initiated by opening the AC disconnect' : 'listed module-level devices with an initiator at the service'} (NEC 690.12).`, 205, { size: 10.5 }).svg;
     // conductor schedule
     let y = 640; s += T(40, y, 'CONDUCTOR AND OVERCURRENT SCHEDULE', { size: 13, bold: true }); y += 10;
     const t = table(40, y, [{ t: 'Tag', w: 44 }, { t: 'From → to', w: 300 }, { t: 'Current', w: 110 }, { t: 'Overcurrent device', w: 120 }, { t: 'Conductors', w: 250 }, { t: 'Ground', w: 96 }, { t: 'Raceway', w: 120 }, { t: 'Length / drop', w: DW - 1080 }],
@@ -712,6 +772,28 @@
     return sheet(D, E, 'UT-1', 'Utility interconnection worksheet', s);
   }
 
+  // PV-4A fault current, transformer and grounding
+  function sheetFault(D, E) {
+    const X = E.fault, A = n => Math.round(n).toLocaleString('en-US') + ' A'; let s = heading(40, 44, 'FAULT CURRENT, EQUIPMENT RATINGS AND GROUNDING'), y = 62;
+    const rows = [
+      ['Utility transformer', `${X.kva} kVA, ${D.svc.label}, ${X.z} % impedance` + (X.est ? ' — estimated, not yet confirmed with the utility' : ' — as entered from the utility'), X.est ? 'By the utility — confirm' : ''],
+      ['Transformer full-load current', `${X.kva} kVA × 1000 / (${E.acVolts} V${D.svc.three ? ' × 1.732' : ''}) = ${A(X.fla)}`, ''],
+      ['Fault current at the transformer', `${A(X.fla)} × 100 / (0.9 × ${X.z} %) = ${A(X.Ixf)} — impedance taken 10 % low, the worst case allowed by the transformer standard`, ''],
+      ['Service conductors', `${X.Lsvc} ft of ${X.svcWire} in ${X.raceway}: f = ${X.threeTxt} × L × I / (C × n × E), M = 1 / (1 + f)`, ''],
+      ['Fault current at the service equipment', `${A(X.Isvc)} from the utility + ${A(X.pvAdd)} from the ${E.battery && !E.battery.dc ? 'inverters and battery' : 'inverters'} (1.2 × rated output) = ${A(X.Isvc + X.pvAdd)}`, `Service equipment and PV breaker: ${X.aicSvc} kA interrupting rating or higher`],
+      ['Fault current at the AC disconnect', `${D.lenAc} ft of ${E.feeder && E.feeder.wire ? E.feeder.wire : 'feeder'} further: ${A(X.Ipv)} + ${A(X.pvAdd)} = ${A(X.Ipv + X.pvAdd)}`, `AC disconnect${E.combiner ? ' and combiner panel' : ''}: ${X.aicPv} kA or higher`]];
+    if (E.xfmr) { const x = E.xfmr; rows.push(['Step transformer', `${x.kva} kVA, ${x.priV} V inverter side to ${x.secV} V service side, ${x.z} % impedance assumed · full-load ${f1(x.Ipri, 0)} A / ${f1(x.Isec, 0)} A`, 'Overcurrent protection on both sides, each at 125 % of rated current or the next size up (NEC 450.3(B))']);
+      rows.push(['Fault current on the inverter side', `through the transformer: ${A(X.Iinv)}`, `Inverter-side panel and breakers: ${X.aicInv} kA or higher`]); }
+    rows.push(['Grounding electrode conductor', `${cuName(E.gec.sz)} copper for ${E.gec.svcWire} service conductors (NEC Table 250.66); 6 AWG is enough to a ground rod, 4 AWG to a concrete-encased electrode`, 'Existing electrode system to be verified on site']);
+    rows.push(['Equipment grounding', 'One equipment grounding conductor with every circuit, sized on PV-3 from the overcurrent device (NEC 250.122); module frames and racking bonded by listed hardware', '']);
+    const t = table(40, y, [{ t: 'Item', w: 250 }, { t: 'Calculation', w: DW - 20 - 250 - 330 }, { t: 'What it means for the equipment', w: 330 }], rows, { size: 11 }); s += t.svg; y += t.h + 24;
+    const notes = ['Method: Eaton Bussmann point-to-point short-circuit calculation with the conductor "C" values for 600 V copper conductors. The inverter contribution is taken as 1.2 times rated output current, the usual planning figure for inverters.',
+      'Every breaker, fused switch and panel must carry an interrupting or short-circuit rating at least equal to the fault current at its terminals (NEC 110.9, 110.10).' + (D.project.cls === 'commercial' ? ' On commercial services the available fault current and the date it was calculated are marked on the service equipment (NEC 110.24).' : ''),
+      X.est ? 'These figures rest on an estimated utility transformer. Fault current rises with a larger transformer or a shorter service run, so the ratings above are to be confirmed once the utility gives its data.' : ''];
+    for (const l of notes) { if (!l) continue; const pp = para(40, y, '• ' + l, 190, { size: 11 }); s += pp.svg; y += pp.h + 6; }
+    return sheet(D, E, 'PV-4A', 'Fault current and grounding', s);
+  }
+
   // PV-5 structural
   function sheetStructural(D, E, ST) {
     let s = heading(40, 44, 'STRUCTURAL SUMMARY — ' + (ST.kind === 'ground' ? 'GROUND MOUNT' : 'ROOF MOUNT')), y = 62;
@@ -721,29 +803,68 @@
   }
 
   // PV-6 labels
-  PS.labels = function (D, E) {
-    const micro = E.topology === 'micro', L = [];
-    L.push({ at: 'disc', c: '#c62828', t: 'PHOTOVOLTAIC SYSTEM DISCONNECT', b: [], where: 'AC disconnect', ref: 'NEC 690.13(B)' });
-    L.push({ at: 'disc', c: '#c62828', t: 'WARNING — ELECTRIC SHOCK HAZARD', b: ['TERMINALS ON THE LINE AND LOAD SIDES MAY BE', 'ENERGIZED IN THE OPEN POSITION'], where: 'AC disconnect', ref: 'NEC 690.13(B)' });
-    L.push({ at: 'svc', c: '#c62828', t: E.battery && !E.battery.dc ? 'PV AND ENERGY STORAGE AC POWER SOURCE' : 'PHOTOVOLTAIC AC POWER SOURCE', b: [`RATED AC OUTPUT CURRENT: ${f1(E.Isrc, 1)} A`, `NOMINAL OPERATING AC VOLTAGE: ${E.acVolts} V`], where: 'Point of connection', ref: 'NEC 690.54' });
-    L.push({ at: 'svc', c: '#f9a825', dark: true, t: 'SOLAR PV SYSTEM EQUIPPED WITH RAPID SHUTDOWN', b: ['TURN RAPID SHUTDOWN SWITCH TO THE "OFF" POSITION', 'TO SHUT DOWN PV SYSTEM AND REDUCE', 'SHOCK HAZARD IN THE ARRAY'], where: 'Service equipment, within 3 ft', ref: 'NEC 690.56(C)' });
-    L.push({ at: 'disc', c: '#c62828', t: 'RAPID SHUTDOWN SWITCH FOR SOLAR PV SYSTEM', b: [], where: 'At the initiating switch', ref: 'NEC 690.56(C)(2)' });
-    if (E.interconnect.method === 'load') L.push({ at: 'svc', c: '#c62828', t: 'WARNING — POWER SOURCE OUTPUT CONNECTION', b: ['DO NOT RELOCATE THIS OVERCURRENT DEVICE'], where: 'Beside the back-fed PV breaker', ref: 'NEC 705.12(B)(3)(2)' });
-    L.push({ at: 'svc', c: '#c62828', t: 'WARNING — DUAL POWER SOURCE', b: ['SECOND SOURCE IS PHOTOVOLTAIC SYSTEM'], where: 'Main service panel', ref: 'NEC 705.12(C)' });
-    L.push({ at: 'svc', c: '#c62828', t: 'CAUTION — MULTIPLE SOURCES OF POWER', b: ['PV DISCONNECT LOCATED: ____________________', '(installer to fill in and add a location map)'], where: 'Service equipment — directory', ref: 'NEC 705.10' });
-    if (!micro) { L.push({ at: 'inv', c: '#c62828', t: 'PHOTOVOLTAIC DC DISCONNECT', b: [`MAXIMUM DC VOLTAGE: ${f1(E.dcMaxV || 0, 0)} V`], where: 'Inverter DC disconnect', ref: 'NEC 690.53' }); L.push({ at: 'dc', c: '#c62828', t: 'WARNING: PHOTOVOLTAIC POWER SOURCE', b: [], where: 'DC raceways and boxes, every 10 ft', ref: 'NEC 690.31(D)(2)' }); }
-    if (E.battery) { L.push({ at: 'bat', c: '#c62828', t: 'ENERGY STORAGE SYSTEM DISCONNECT', b: [`NOMINAL AC VOLTAGE: ${E.acVolts} V`, 'AVAILABLE FAULT CURRENT: ________ A (installer)', 'DATE CALCULATED: ____________'], where: 'Battery disconnect', ref: 'NEC 706.15(C)' }); L.push({ at: 'svc', c: '#c62828', t: 'WARNING — ENERGY STORAGE SYSTEM ON SITE', b: ['BATTERY LOCATED: ____________________', 'THIS BUILDING HAS THREE SOURCES OF POWER'], where: 'Service equipment — directory', ref: 'NEC 706.21, 705.10' }); }
+  PS.labels = function (D, E, fence) {
+    const micro = E.topology === 'micro', L = [], RED = '#c62828', ed = (D.F && D.F.nec) || '2020', com = D.project.cls === 'commercial', X = E.fault || {}, A = n => Math.round(n).toLocaleString('en-US');
+    L.push({ at: 'disc', c: RED, t: 'PV SYSTEM DISCONNECT', b: [], where: 'AC disconnect', ref: 'NEC 690.13(B)' });
+    L.push({ at: 'disc', c: RED, t: 'WARNING — ELECTRIC SHOCK HAZARD', b: ['TERMINALS ON THE LINE AND LOAD SIDES MAY BE', 'ENERGIZED IN THE OPEN POSITION'], where: 'AC disconnect', ref: 'NEC 690.13(B)' });
+    L.push({ at: 'svc', c: RED, t: E.battery && !E.battery.dc ? 'PV AND ENERGY STORAGE AC POWER SOURCE' : 'PHOTOVOLTAIC AC POWER SOURCE', b: [`RATED AC OUTPUT CURRENT: ${f1(E.Isrc, 1)} A`, `NOMINAL OPERATING AC VOLTAGE: ${E.acVolts} V`], where: 'Point of connection', ref: 'NEC 690.54' });
+    L.push({ at: 'svc', c: '#f9a825', dark: true, t: 'SOLAR PV SYSTEM IS EQUIPPED WITH RAPID SHUTDOWN', b: ['TURN RAPID SHUTDOWN SWITCH TO THE "OFF" POSITION', 'TO SHUT DOWN PV SYSTEM AND REDUCE', 'SHOCK HAZARD IN ARRAY'], where: 'Service equipment; title 3/8 in. high, with a roof diagram', ref: 'NEC 690.56(C)' });
+    L.push({ at: 'disc', c: RED, t: 'RAPID SHUTDOWN SWITCH FOR SOLAR PV SYSTEM', b: [], where: 'On or within 3 ft of the switch; reflective, 3/8 in. letters', ref: 'NEC 690.56(C)(2)' });
+    if (E.interconnect.method === 'load') L.push({ at: 'svc', c: RED, t: 'WARNING: POWER SOURCE OUTPUT CONNECTION', b: ['DO NOT RELOCATE THIS OVERCURRENT DEVICE'], where: 'Beside the back-fed PV breaker', ref: 'NEC 705.12(B)(3)(2)' });
+    if (E.combiner) L.push({ at: 'comb', c: RED, t: 'WARNING: THIS EQUIPMENT FED BY MULTIPLE SOURCES', b: ['TOTAL RATING OF ALL OVERCURRENT DEVICES EXCLUDING', 'MAIN SUPPLY OVERCURRENT DEVICE SHALL NOT', 'EXCEED AMPACITY OF BUSBAR'], where: 'AC combiner panel', ref: 'NEC 705.12(B)(3)(3)' });
+    L.push({ at: 'svc', c: RED, t: 'WARNING — DUAL POWER SOURCE', b: ['SECOND SOURCE IS PHOTOVOLTAIC SYSTEM'], where: com ? 'Main switchboard' : 'Main service panel', ref: 'NEC 705.12(C)' });
+    L.push({ at: 'svc', c: RED, t: 'CAUTION: MULTIPLE SOURCES OF POWER', b: ['PV DISCONNECT LOCATED: ____________________'].concat(ed === '2023' ? ['SERVICE CONTACT (24 h): ____________________'] : ['(installer to fill in and add a location map)']), where: 'Service equipment — directory with a site map', ref: 'NEC 705.10' });
+    if (!micro) { L.push({ at: 'inv', c: RED, t: 'PHOTOVOLTAIC DC DISCONNECT', b: [`MAXIMUM DC VOLTAGE: ${f1(E.dcMaxV || 0, 0)} V`], where: 'Inverter DC disconnect', ref: 'NEC 690.53' });
+      L.push({ at: 'dc', c: RED, t: ed === '2017' ? 'WARNING: PHOTOVOLTAIC POWER SOURCE' : 'PHOTOVOLTAIC POWER SOURCE', b: [], where: 'DC raceways and boxes, every 10 ft; 3/8 in. white letters on red', ref: 'NEC 690.31(D)(2)' });
+      L.push({ at: 'dc', c: RED, t: 'DO NOT DISCONNECT UNDER LOAD', b: [], where: 'PV connectors that are not rated to interrupt current', ref: 'NEC 690.33(D)(2)' }); }
+    if (com) { L.push({ at: 'svc', c: '#ef6c00', t: 'WARNING — ARC FLASH AND SHOCK HAZARD', b: ['APPROPRIATE PPE REQUIRED', 'ONLY QUALIFIED PERSONS MAY SERVICE THIS EQUIPMENT'], where: 'Switchboard, panels and combiner', ref: 'NEC 110.16(A)' });
+      L.push({ at: 'svc', c: RED, t: 'AVAILABLE FAULT CURRENT', b: [X.est || !X.Isvc ? '________ A  (enter once the utility confirms)' : `${A(X.Isvc + X.pvAdd)} A`, `DATE CALCULATED: ${X.est ? '____________' : D.project.date}`], where: 'Service equipment', ref: 'NEC 110.24(A)' }); }
+    if (E.battery) { L.push({ at: 'bat', c: RED, t: 'ENERGY STORAGE SYSTEM DISCONNECT', b: [`NOMINAL AC VOLTAGE: ${E.acVolts} V`, 'AVAILABLE FAULT CURRENT: ________ A (installer)', 'DATE CALCULATED: ____________'], where: 'Battery disconnect', ref: 'NEC 706.15(C)' }); L.push({ at: 'svc', c: RED, t: 'WARNING — ENERGY STORAGE SYSTEM ON SITE', b: ['BATTERY LOCATED: ____________________', 'THIS BUILDING HAS THREE SOURCES OF POWER'], where: 'Service equipment — directory', ref: 'NEC 706.21, 705.10' }); }
+    if (fence) { const hv = (E.dcMaxV || 0) > 1000;
+      L.push(hv ? { at: 'fence', c: RED, t: 'DANGER — HIGH VOLTAGE — KEEP OUT', b: [], where: `Each gate and along the fence, ${fence.signs.length} signs (see PV-8)`, ref: 'NEC 110.34(C), OSHA 1910.303(h)(5)' }
+                : { at: 'fence', c: '#ef6c00', t: 'WARNING — ELECTRIC SHOCK HAZARD', b: ['SOLAR ELECTRIC EQUIPMENT INSIDE', 'AUTHORIZED PERSONNEL ONLY — KEEP OUT'], where: `Each gate and along the fence, ${fence.signs.length} signs (see PV-8)`, ref: 'NEC 110.27(C), OSHA 1910.303(g)(2)' });
+      L.push({ at: 'gate', c: RED, t: 'EMERGENCY CONTACT', b: [(D.F && D.F.contractor ? String(D.F.contractor).toUpperCase() : 'SYSTEM OWNER / OPERATOR') + (D.F && D.F.cphone ? '  ' + D.F.cphone : ': ____________________'), 'PV DISCONNECT LOCATED: ____________________'], where: 'Vehicle gate', ref: 'NEC 705.10' }); }
     L.forEach((l, i) => { l.no = i + 1; }); return L;
   };
-  function sheetLabels(D, E, L) {
-    let s = heading(40, 44, 'WARNING LABELS AND PLACARDS');
-    const cw = (DW - 60) / 3, ch = 148; L.forEach((l, i) => { const x = 40 + (i % 3) * (cw + 10), y = 74 + Math.floor(i / 3) * (ch + 56);
+  function sheetLabels(D, E, L, page, pages) {
+    let s = heading(40, 44, 'WARNING LABELS AND PLACARDS' + (pages > 1 ? ` — ${page + 1} of ${pages}` : ''));
+    const cw = (DW - 60) / 3, ch = 148; L.slice(page * 12, page * 12 + 12).forEach((l, i) => { const x = 40 + (i % 3) * (cw + 10), y = 74 + Math.floor(i / 3) * (ch + 56);
       s += `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="6" fill="${l.c}" stroke="#000"/>`; const fg = l.dark ? '#000' : '#fff';
       const tl = wrap(l.t, 30); tl.forEach((q, j) => { s += T(x + cw / 2, y + 34 + j * 22, q, { size: 18, bold: true, anchor: 'middle', fill: fg }); });
       l.b.forEach((q, j) => { s += T(x + cw / 2, y + 40 + tl.length * 22 + j * 17, q, { size: 12.5, bold: true, anchor: 'middle', fill: fg }); });
-      s += `<circle cx="${x + 12}" cy="${y + ch + 13}" r="10" fill="#fff" stroke="#000"/>` + T(x + 12, y + ch + 17, String(l.no), { size: 10.5, bold: true, anchor: 'middle' }) + T(x + 28, y + ch + 17, `${l.where} — ${l.ref}`, { size: 10.5 }); });
-    s += T(40, SH - 44, 'Labels: reflective, weather-resistant, permanently fixed; red background with white letters (rapid-shutdown label yellow where required). Numbers match the label call-outs on the single-line diagram, PV-3.', { size: 10.5 });
-    return sheet(D, E, 'PV-6', 'Labels and placards', s);
+      s += `<circle cx="${x + 12}" cy="${y + ch + 13}" r="10" fill="#fff" stroke="#000"/>` + T(x + 12, y + ch + 17, String(l.no), { size: 10.5, bold: true, anchor: 'middle' }); wrap(`${l.where} — ${l.ref}`, 68).slice(0, 2).forEach((q, j) => { s += T(x + 28, y + ch + 17 + j * 13, q, { size: 10.5 }); }); });
+    s += T(40, SH - 44, 'All labels: permanently fixed, not handwritten, and durable for the place they are used (NEC 110.21(B)). Colours as shown: the rapid-shutdown label has a yellow title, DC raceway markings are white on red. Numbers match the call-outs on PV-3' + (L.some(l => l.at === 'fence') ? ' and PV-8.' : '.'), { size: 10.5 });
+    return sheet(D, E, page ? 'PV-6' + String.fromCharCode(64 + page) : 'PV-6', 'Labels and placards', s);
+  }
+
+  // PV-8 fence, gates and warning signs (ground arrays)
+  function sheetFence(D, E, fence, LBL) {
+    const AX = 40, AY = 66, AW = DW - 400, AH = SH - 150, all = fence.corners.slice(); let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity;
+    all.forEach(q => { e0 = Math.min(e0, q[0]); e1 = Math.max(e1, q[0]); n0 = Math.min(n0, q[1]); n1 = Math.max(n1, q[1]); });
+    const sc = Math.min(AW / (e1 - e0 + 8), AH / (n1 - n0 + 8)), ox = AX + (AW - (e1 - e0) * sc) / 2, oy = AY + (AH - (n1 - n0) * sc) / 2, X = e => ox + (e - e0) * sc, Y = n => oy + (n1 - n) * sc, pt = q => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1), ft = m => f1(m / 0.3048, 0) + ' ft';
+    let s = heading(40, 44, 'FENCE, GATE AND WARNING SIGNS');
+    for (const p of D.panels) { if (!p.isGround) continue; s += `<polygon points="${PS.planCorners(D, p).map(c => pt(fence.xy(c.lat, c.lng))).join(' ')}" fill="#c6dbef" stroke="#000" stroke-width=".5"/>`; }
+    // clear strip between the modules and the fence
+    s += `<polygon points="${fence.corners.map(pt).join(' ')}" fill="none" stroke="#000" stroke-width="2.2" stroke-dasharray="16 5 2 5"/>`;
+    fence.sides.forEach((sd, i) => { const m = [(sd.a[0] + sd.b[0]) / 2, (sd.a[1] + sd.b[1]) / 2], c = [(e0 + e1) / 2, (n0 + n1) / 2], d = Math.hypot(m[0] - c[0], m[1] - c[1]) || 1, o = [m[0] + (m[0] - c[0]) / d * 26 / sc, m[1] + (m[1] - c[1]) / d * 26 / sc];
+      s += `<rect x="${X(o[0]) - 26}" y="${Y(o[1]) - 10}" width="52" height="17" rx="3" fill="#fff"/>` + T(X(o[0]), Y(o[1]) + 3, ft(sd.len), { size: 11, bold: true, anchor: 'middle' }); });
+    const g = fence.gate; s += `<line x1="${X(g.a[0])}" y1="${Y(g.a[1])}" x2="${X(g.b[0])}" y2="${Y(g.b[1])}" stroke="#fff" stroke-width="5"/><line x1="${X(g.a[0])}" y1="${Y(g.a[1])}" x2="${X(g.b[0])}" y2="${Y(g.b[1])}" stroke="#1565c0" stroke-width="3"/><circle cx="${X(g.a[0])}" cy="${Y(g.a[1])}" r="4" fill="#1565c0"/><circle cx="${X(g.b[0])}" cy="${Y(g.b[1])}" r="4" fill="#1565c0"/>`;
+    const sn = (LBL.find(l => l.at === 'fence') || {}).no, gn = (LBL.find(l => l.at === 'gate') || {}).no;
+    fence.signs.forEach(q => { const x = X(q.at[0]), y = Y(q.at[1]), gt = q.kind === 'gate'; s += `<path d="M${x} ${y - 9} L${x + 9} ${y + 7} L${x - 9} ${y + 7} Z" fill="${gt ? '#1565c0' : '#ef6c00'}" stroke="#000" stroke-width=".8"/>` + T(x, y + 5, String(gt ? gn : sn), { size: 8, bold: true, anchor: 'middle', fill: '#fff' }); });
+    const nice = [5, 10, 20, 50, 100, 200, 500].map(v => v * 0.3048).find(v => v * sc > 80) || 3.048;
+    s += `<line x1="${AX}" y1="${SH - 46}" x2="${AX + nice * sc}" y2="${SH - 46}" stroke="#000" stroke-width="3"/>` + T(AX, SH - 53, `${Math.round(nice / 0.3048)} ft`, { size: 11, bold: true }) + T(AX + nice * sc + 12, SH - 42, 'Drawn to scale. Fence shown square to the module rows; set it out on site to suit the ground and the property line.', { size: 10 });
+    s += north(AX + AW - 30, AY + 40, 'true north');
+    const xr = AX + AW + 20, wr = DW - AW - 40; let y = AY; const nF = fence.signs.filter(q => q.kind === 'fence').length, hv = (E.dcMaxV || 0) > 1000;
+    const t1 = table(xr, y, [{ t: 'Fence schedule', w: wr * 0.42 }, { t: '', w: wr * 0.58 }], [
+      ['Fence', fence.type.name + ', line posts at 10 ft, terminal posts at corners and gate'], ['Length', `${f1(fence.perimFt, 0)} ft around, less the gate`], ['Clear of the modules', `${fence.clrFt} ft on every side` + (fence.clrFt >= 10 ? ' — also the 10 ft brush-free strip of IFC 1205.5.1' : ' — IFC 1205.5.1 asks for a 10 ft brush-free strip around the array')],
+      ['Vehicle gate', `${f1(g.widthFt, 0)} ft double swing, lockable, on the side nearest the service equipment`], ['Signs on the fence', `${nF} of label ${sn}, no more than ${fence.spFt} ft apart, facing out, about 5 ft 6 in. above grade`], ['Signs on the gate', `label ${sn} and label ${gn}`],
+      ['Bonding', `fence bonded to the grounding system at each corner, each side of the gate and at no more than 160 ft: ${fence.bonds} bonds; gate leaves bonded to their posts with flexible jumpers`]], { size: 10.5 }); s += t1.svg; y += t1.h + 14;
+    const notes = [`Dash-dot line: fence. Blue: gate. Triangles: sign positions, numbered as on the label sheet PV-6.`,
+      hv ? 'This array runs above 1000 V DC, so the enclosure rules for high voltage apply: a fence at least 7 ft high, locked entrances, and DANGER — HIGH VOLTAGE — KEEP OUT signs (NEC 110.31, 110.34(C); OSHA 1910.303(h)).' : 'This array runs at 1000 V or less. The fence keeps unqualified people away from live parts, and its entrances carry warning signs forbidding them to enter (NEC 110.27; OSHA 1910.303(g)(2)). A 7 ft fence is the height the high-voltage rule uses and is adopted here as the standard.',
+      'Bonding follows the rule for fences around electrical yards (NEC 250.194), which the code points to for large PV plants over 1000 V; applied here as good practice. Sign spacing follows utility practice (a sign near each corner and at intervals of about 65 ft); the code itself asks only for conspicuous signs at each entrance and on each side.',
+      'Check the fence height, setbacks and barbed wire against the local zoning ordinance before ordering.'];
+    for (const l of notes) { const pp = para(xr, y + 8, l, Math.floor(wr / 5.6), { size: 10.5 }); s += pp.svg; y += pp.h + 8; }
+    return sheet(D, E, 'PV-8', 'Fence, gate and warning signs', s);
   }
 
   // PV-7 materials
@@ -752,6 +873,8 @@
     const el = []; for (const c of E.circuits) { if (!c.cond) continue; const mult = c.kind === 'branch' ? E.inverter.branches : (c.kind === 'dc-string' ? E.groups.length : (c.kind === 'inv-out' ? E.inverter.count : 1)); const nW = (c.ph3 ? 3 : 2) + (c.neutral ? 1 : 0);
       el.push(['Wire — circuit ' + c.tag, `${cuName(c.cond.sz)} Cu ${c.dc ? 'PV wire / THWN-2' : 'THWN-2'}`, `${Math.ceil(c.len * nW * c.cond.sets * mult * 1.1)} ft`]); el.push(['Ground — circuit ' + c.tag, `${cuName(c.egc)} Cu, green`, `${Math.ceil(c.len * mult * 1.1)} ft`]); el.push(['Raceway — circuit ' + c.tag, c.conduit, `${Math.ceil(c.len * Math.ceil(mult / 4) * 1.1)} ft`]); }
     if (E.combiner) el.push(['AC combiner', E.combiner.label, '1']);
+    if (E.xfmr) el.push(['Transformer', `${E.xfmr.kva} kVA dry type, ${E.xfmr.priV} V to ${E.xfmr.secV} V, 3-phase, NEMA 3R`, '1']);
+    if (D._fence) { const fc = D._fence, nS = fc.signs.filter(q => q.kind === 'fence').length; el.push(['Fence', fc.type.name, `${Math.ceil(fc.perimFt - fc.gate.widthFt)} ft`]); el.push(['Fence', `Vehicle gate, ${Math.round(fc.gate.widthFt)} ft double swing, lockable`, '1']); el.push(['Fence', 'Terminal posts (corners and gate) / line posts at 10 ft', `6 / ${Math.max(0, Math.ceil(fc.perimFt / 10) - 6)}`]); el.push(['Fence', 'Warning signs, 10 × 14 in. aluminium', String(nS + 1)]); el.push(['Fence', 'Emergency contact placard at the gate', '1']); el.push(['Fence', 'Bonding jumpers, #6 AWG bare copper with listed clamps, and two flexible gate jumpers', String(fc.bonds)]); }
     if (E.battery) el.push(['Battery storage', `${E.battery.spec.brand} ${E.battery.spec.model}, ${E.battery.spec.usableKwh} kWh, with the maker's system controller / gateway`, String(E.battery.count)]);
     el.push(['AC disconnect', `${E.interconnect.method === 'load' ? 'Non-fused' : 'Fused, service-rated, with ' + E.pvOcpd + ' A fuses'}, ${D.svc.three ? '3' : '2'}-pole, lockable, NEMA 3R`, '1']);
     if (E.interconnect.method === 'load') el.push(['PV breaker', `${E.pvOcpd} A ${D.svc.three ? '3' : '2'}-pole, listed for the main panel`, '1']);
@@ -879,14 +1002,14 @@
     if (!D.n) throw new Error('There are no panels in the design yet. Place panels and press Calculate first.');
     const [T0, site] = await Promise.all([PS.designTemps(D.project.lat, D.project.lng), PS.site(D)]);
     if (D.F && D.F.owner) D.project.name = D.F.owner;
-    const E = PS.electrical(D, T0), bom = (typeof computeBOM === 'function' ? computeBOM() : []) || [], ST = PS.structural(D, bom), LBL = PS.labels(D, E);
+    const E = PS.electrical(D, T0), bom = (typeof computeBOM === 'function' ? computeBOM() : []) || [], ST = PS.structural(D, bom), fence = PS.fence(D), LBL = PS.labels(D, E, fence), lp = Math.max(1, Math.ceil(LBL.length / 12)), lpIdx = Array.from({ length: lp }, (_, i) => i); D._fence = fence;
     const [aerial, vic, ds] = await Promise.all([PS.aerial(D, site), PS.staticMap(`center=${site.center.lat.toFixed(5)},${site.center.lng.toFixed(5)}&zoom=14&size=480x300&scale=2&maptype=roadmap&markers=color:red%7C${site.center.lat.toFixed(5)},${site.center.lng.toFixed(5)}`).catch(() => null), PS.datasheets(D, E)]);
     site.aerial = aerial; site.vicinity = vic;
     const sloped = !D.ground && D.panels.some(p => !p.flatRack);
-    const index = [['PV-0', 'Cover sheet'], ['PV-1', 'Site plan'], ['PV-2', D.ground ? 'Ground array layout and circuit map' : 'Roof array layout, fire setbacks and circuit map'], ['PV-3', 'Single-line diagram'], ['PV-3A', 'Three-line diagram'], ['PV-4', 'Electrical calculations'], ['PV-5', 'Structural summary']]
-      .concat(sloped ? [['PV-5A', 'Roof attachment detail']] : []).concat([['PV-6', 'Labels and placards'], ['PV-7', 'Bill of materials'], ['UT-1', 'Utility interconnection worksheet']]).concat(ds.pages.map((pg, i) => ['DS-' + (i + 1), pg.label + (pg.of > 1 ? ` (page ${pg.page})` : '')]));
-    let sheets = [sheetCover(D, E, T0, site, index), sheetSite(D, E, site), sheetLayout(D, E, site), sheetSLD(D, E, LBL), sheetThreeLine(D, E), sheetCalcs(D, E, T0), sheetStructural(D, E, ST)]
-      .concat(sloped ? [sheetAttach(D, E, bom)] : []).concat([sheetLabels(D, E, LBL), sheetBOM(D, E, bom), sheetUtility(D, E, T0, site)]).concat(ds.pages.map((pg, i) => sheetData(D, E, pg, 'DS-' + (i + 1))));
+    const index = [['PV-0', 'Cover sheet'], ['PV-1', 'Site plan'], ['PV-2', D.ground ? 'Ground array layout and circuit map' : 'Roof array layout, fire setbacks and circuit map'], ['PV-3', 'Single-line diagram'], ['PV-3A', 'Three-line diagram'], ['PV-4', 'Electrical calculations'], ['PV-4A', 'Fault current and grounding'], ['PV-5', 'Structural summary']]
+      .concat(sloped ? [['PV-5A', 'Roof attachment detail']] : []).concat(lpIdx.map(i => [i ? 'PV-6' + String.fromCharCode(64 + i) : 'PV-6', 'Labels and placards' + (lp > 1 ? ` (${i + 1} of ${lp})` : '')])).concat([['PV-7', 'Bill of materials']]).concat(fence ? [['PV-8', 'Fence, gate and warning signs']] : []).concat([['UT-1', 'Utility interconnection worksheet']]).concat(ds.pages.map((pg, i) => ['DS-' + (i + 1), pg.label + (pg.of > 1 ? ` (page ${pg.page})` : '')]));
+    let sheets = [sheetCover(D, E, T0, site, index), sheetSite(D, E, site), sheetLayout(D, E, site), sheetSLD(D, E, LBL), sheetThreeLine(D, E), sheetCalcs(D, E, T0), sheetFault(D, E), sheetStructural(D, E, ST)]
+      .concat(sloped ? [sheetAttach(D, E, bom)] : []).concat(lpIdx.map(i => sheetLabels(D, E, LBL, i, lp))).concat([sheetBOM(D, E, bom)]).concat(fence ? [sheetFence(D, E, fence, LBL)] : []).concat([sheetUtility(D, E, T0, site)]).concat(ds.pages.map((pg, i) => sheetData(D, E, pg, 'DS-' + (i + 1))));
     sheets = sheets.map(sv => necEdition(sv, D.F.nec || '2020'));
     // what is still blank, so the page can say so
     const missing = [];
