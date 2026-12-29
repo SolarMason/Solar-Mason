@@ -20,7 +20,7 @@ const L = (...a) => console.log(...a);
   await p.goto(URL, { waitUntil: 'load' }); await p.waitForTimeout(2000);
   const mode = process.argv[2] || 'all';
   L('=== A Scranton, no usage'); await go(CFG.home); L('  inputs:', await inputs()); await calc(); L('  ', await cards());
-  L('=== B bill + 100% preset'); await p.setInputFiles('#ds-bill-input', 'bill.pdf'); await p.waitForTimeout(22000); await p.evaluate(() => selectOffsetPreset(100)); await p.waitForTimeout(3000); await calc(); L('  inputs:', await inputs()); L('  ', await cards());
+  L('=== B bill + 100% preset'); await p.setInputFiles('#ds-bill-input', require('path').join(__dirname, 'bill.pdf')); await p.waitForTimeout(22000); await p.evaluate(() => selectOffsetPreset(100)); await p.waitForTimeout(3000); await calc(); L('  inputs:', await inputs()); L('  ', await cards());
   L('  model check:', JSON.stringify(await p.evaluate(() => { const r = DS_STATE.results, m = financialModelAt(r.esc); const y1 = m.rows[0], y25 = m.rows[24]; return { y1: { noSolar: Math.round(y1.billNoSolar), withSolar: Math.round(y1.billWithSolar), energy: Math.round(y1.energy), inc: Math.round(y1.srecIncome), om: Math.round(y1.om), net: Math.round(y1.net) }, y25rate: +y25.rate.toFixed(3), netCost: Math.round(r.netCost), gross: Math.round(m.totalGross), upkeep: Math.round(m.totalUpkeep), netBenefit: Math.round(m.netBenefit), identity: Math.round(m.totalGross - m.totalUpkeep - r.netCost), irr: m.irr, payback: m.payback, costPerKwh: m.costPerKwh }; })));
   await prop('B');
   if (mode === 'all') {

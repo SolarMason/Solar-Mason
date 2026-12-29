@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const L = 
   await ctx.route(u => u.hostname === 'solarmason.com' && !/\.(png|jpg|webp|svg|ico|css|woff2?)$/.test(u.pathname), r => { const u = new (require('url').URL)(r.request().url()); let f = (process.env.SM_ROOT || require('path').resolve(__dirname, '../..')) + decodeURIComponent(u.pathname); if (f.endsWith('/')) f += 'index.html'; if (fs.existsSync(f) && fs.statSync(f).isFile()) return r.fulfill({ status: 200, contentType: f.endsWith('.js') ? 'application/javascript' : 'text/html; charset=utf-8', body: fs.readFileSync(f) }); return r.continue(); });
   await p.goto('https://solarmason.com/calculators/design-studio/', { waitUntil: 'load' }); await p.waitForTimeout(2000);
   L('before address:', await p.evaluate(() => { psPlace('meter'); return document.getElementById('ds-ps-mapmsg').textContent; }));
-  await p.evaluate(() => { DS_STATE.userViewPreference = '2d'; document.getElementById('ds-addr-input').value = CFG.home; return manualGeocode(); }); await p.waitForTimeout(12000);
+  await p.evaluate(a => { DS_STATE.userViewPreference = '2d'; document.getElementById('ds-addr-input').value = a; return manualGeocode(); }, CFG.home); await p.waitForTimeout(12000);
   await p.evaluate(() => runDesignStudio()); await p.waitForTimeout(7000);
   const box = await p.locator('#ds-map').boundingBox(); const at = (fx, fy) => [box.x + box.width * fx, box.y + box.height * fy];
   for (const [k, fx, fy] of [['meter', .62, .78], ['disc', .64, .78], ['panel', .66, .74], ['inv', .7, .7]]) { await p.evaluate(k => psPlace(k), k); await p.mouse.click(...at(fx, fy)); await p.waitForTimeout(400); }

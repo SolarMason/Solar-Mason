@@ -1,0 +1,24 @@
+const CFG = require('./cfg.js');
+const OUT = require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT, { recursive: true });
+const { chromium } = require('playwright'); const fs = require('fs'); const L = (...a) => console.log(...a);
+(async () => { const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1500, height: 950 }, acceptDownloads: true });
+  const mk = async () => { const p = await ctx.newPage(); p.on('pageerror', e => L('[PAGEERROR]', e.message)); p.on('dialog', d => d.accept());
+    await p.route(u => u.hostname === 'solarmason.com' && !/\.(png|jpg|webp|svg|ico|css|woff2?)$/.test(u.pathname), r => { const u = new (require('url').URL)(r.request().url()); let f = (process.env.SM_ROOT || require('path').resolve(__dirname, '../..')) + decodeURIComponent(u.pathname); if (f.endsWith('/')) f += 'index.html'; if (fs.existsSync(f) && fs.statSync(f).isFile()) return r.fulfill({ status: 200, contentType: f.endsWith('.js') ? 'application/javascript' : f.endsWith('.pdf') ? 'application/pdf' : 'text/html; charset=utf-8', body: fs.readFileSync(f) }); return r.continue(); });
+    await p.goto('https://solarmason.com/calculators/design-studio/', { waitUntil: 'load' }); await p.waitForTimeout(2500); return p; };
+  const snap = p => p.evaluate(() => JSON.stringify({ addr: DS_STATE.address, mode: DS_STATE.mountMode, rows: (DS_STATE.avansRows || []).map(r => [r.tilt, r.azimuth, r.sectionIds.length]), secs: DS_STATE.groundArrays.map(g => [g.type, +g.center.latitude.toFixed(6), +g.center.longitude.toFixed(6), g.panelIds.filter(i => DS_STATE.activePanels.has(i)).length]), groundOn: Array.from(DS_STATE.activePanels).filter(i => i >= 100000).length, obst: DS_STATE.obstructions.map(o => o.getPath().getArray().map(q => [+q.lat().toFixed(6), +q.lng().toFixed(6)])), roofOn: Array.from(DS_STATE.activePanels).filter(i => i < 100000).length }));
+  let p = await mk();
+  await p.evaluate(a => { DS_STATE.userViewPreference = '2d'; document.getElementById('ds-addr-input').value = a; return manualGeocode(); }, CFG.home); await p.waitForTimeout(12000);
+  L('setup:', await p.evaluate(() => { const c = DS_STATE.coords, d = (dn, de) => ({ latitude: c.lat + dn / 110540, longitude: c.lng + de / (111320 * Math.cos(c.lat * Math.PI / 180)) });
+    const o = [d(2, 2), d(2, 5), d(5, 5), d(5, 2)].map(q => ({ lat: q.latitude, lng: q.longitude })); DS_STATE.obstructions.push(new google.maps.Polygon({ paths: o, map: DS_STATE.map })); applyObstructions(); updateObstructionList();
+    setMountMode('ground'); const a = placeAvansArray(d(-25, 10), 'AVANS_8'), b2 = placeAvansArray(d(-35, 10), 'AVANS_10'); if (!a || !b2) return 'placement failed';
+    const off = a.panelIds[1]; DS_STATE.activePanels.delete(off); updateSystemStats(); return 'ok sections ' + DS_STATE.groundArrays.length; }));
+  await p.waitForTimeout(2500);
+  const before = await snap(p); L('before:', before);
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => projSave())]); const file = OUT + '/proj-' + dl.suggestedFilename(); await dl.saveAs(file);
+  L('saved:', dl.suggestedFilename(), fs.statSync(file).size + ' bytes |', await p.evaluate(() => document.getElementById('ds-proj-msg').textContent));
+  await p.close(); p = await mk(); await p.evaluate(() => { DS_STATE.userViewPreference = '2d'; });
+  await p.setInputFiles('#ds-proj-file', file); for (let i = 0; i < 60; i++) { await p.waitForTimeout(1000); const t = await p.evaluate(() => document.getElementById('ds-proj-openmsg').textContent); if (/^Project opened|could not|not a/.test(t)) break; }
+  L('open msg:', await p.evaluate(() => document.getElementById('ds-proj-openmsg').textContent)); await p.waitForTimeout(3000);
+  const after = await snap(p); L('after: ', after); L('IDENTICAL:', before === after);
+  await b.close(); })();

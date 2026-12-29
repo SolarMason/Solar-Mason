@@ -10,7 +10,7 @@ const URL = 'https://solarmason.com/calculators/design-studio/'; const L = (...a
   const pv = []; p.on('request', q => { if (/pvwatts/.test(q.url())) { const u = new (require('url').URL)(q.url()); pv.push(['tilt', 'azimuth', 'array_type', 'gcr', 'bifaciality'].map(k => k + '=' + u.searchParams.get(k)).join(' ')); } });
   const res = () => p.evaluate(() => { const r = DS_STATE.results; return { kw: +r.systemKw.toFixed(2), kwh: Math.round(r.annualProd), yield: Math.round(r.annualProd / r.systemKw), sub: document.getElementById('r-prod-sub').innerText, mi: JSON.stringify(r.mountInfo, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v) }; });
   await p.goto(URL, { waitUntil: 'load' }); await p.waitForTimeout(2500);
-  await p.evaluate(() => { DS_STATE.userViewPreference = '2d'; document.getElementById('ds-addr-input').value = CFG.home; return manualGeocode(); }); await p.waitForTimeout(11000);
+  await p.evaluate(a => { DS_STATE.userViewPreference = '2d'; document.getElementById('ds-addr-input').value = a; return manualGeocode(); }, CFG.home); await p.waitForTimeout(11000);
   L('=== roof run (shade)'); await p.evaluate(() => runDesignStudio()); await p.waitForTimeout(5000); L(JSON.stringify(await res()));
   L('=== ground mode'); await p.evaluate(() => setMountMode('ground')); await p.waitForTimeout(1500);
   L('  info:', await p.evaluate(() => document.getElementById('ds-ground-info').innerText));

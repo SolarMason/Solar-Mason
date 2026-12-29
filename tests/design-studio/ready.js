@@ -28,7 +28,7 @@ const L = (...a) => console.log(...a);
   const i1 = t1.indexOf('Basis of This Estimate'); L('  proposal basis:', i1 < 0 ? 'MISSING' : t1.slice(i1, i1 + 900).replace(/\s+/g, ' '));
   L('  proposal has bill table (should be false):', t1.includes('Before and After Solar')); await pop.close();
 
-  L('=== 2 bill uploaded + 100% preset'); await p.setInputFiles('#ds-bill-input', 'bill.pdf'); await p.waitForTimeout(22000);
+  L('=== 2 bill uploaded + 100% preset'); await p.setInputFiles('#ds-bill-input', require('path').join(__dirname, 'bill.pdf')); await p.waitForTimeout(22000);
   await p.evaluate(() => selectOffsetPreset(100)); await p.waitForTimeout(3000); await calc();
   L('  readiness:', (await ready()).slice(0, 500));
   L('  table:', await p.evaluate(() => [...document.querySelectorAll('#ds-monthly-table-wrap tr')].map(r => [...r.children].map(c => c.textContent).join(' | ')).join('\n     ')));

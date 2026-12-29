@@ -222,14 +222,20 @@
     // Feeder from the PV equipment to the point of connection
     const Isrc = Itot + Ibat, pvOcpd = nextOcpd(1.25 * Isrc), lastTag = String(E.circuits.filter(c => c.tag !== 'B').length + 1);
     E.Itot = Itot; E.Isrc = Isrc; E.pvOcpd = pvOcpd;
-    const allowed = 1.2 * D.svc.main - D.svc.main, loadSide = pvOcpd <= allowed + 1e-9, srcName = Ibat ? 'PV + battery' : 'PV';
-    E.interconnect = { method: loadSide ? 'load' : 'supply', bus: D.svc.main, main: D.svc.main, allowed, pvOcpd };
+    const FF = D.F || {}, srcName = Ibat ? 'PV + battery' : 'PV', busTyped = !D.svc.upgraded && +FF.busbar > 0, bus = busTyped ? +FF.busbar : D.svc.main;
+    let mainA = D.svc.main, derated = false, loadSide = pvOcpd <= 1.2 * bus - mainA + 1e-9;
+    if (!loadSide && FF.mainopt === 'derate' && !D.svc.upgraded) { const c = [100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400].filter(a => a < D.svc.main && a <= 1.2 * bus - pvOcpd + 1e-9).pop(); if (c) { mainA = c; derated = true; loadSide = true; } }
+    const allowed = 1.2 * bus - mainA;
+    E.interconnect = { method: loadSide ? 'load' : 'supply', bus, main: mainA, allowed, pvOcpd, derated, busTyped };
+    E.bus = bus; E.mainA = mainA; E.mainDerated = derated;
     const feeder = mkCircuit(lastTag, E.combiner ? 'AC combiner panel' : 'Inverter', (loadSide ? 'Main service panel (back-fed breaker)' : 'Supply-side connection') + ' via AC disconnect', Isrc, { len: D.lenAc, volts: V, ph3: three, neutral: true, ocpdType: loadSide ? 'breaker' : 'fuse', kind: 'feeder' });
     E.feeder = feeder;
     E.checks.push({ name: srcName + ' overcurrent device', value: f1(Isrc, 1) + ' A × 1.25 = ' + f1(1.25 * Isrc, 1) + ' A → ' + pvOcpd + ' A', limit: 'next standard size', pass: true, ref: 'NEC 690.9, 240.6' });
-    E.checks.push({ name: 'Busbar 120 % rule', value: `${D.svc.main} A main + ${pvOcpd} A ${srcName} = ${D.svc.main + pvOcpd} A`, limit: `${f1(1.2 * D.svc.main, 0)} A (120 % of a ${D.svc.main} A bus)`, pass: loadSide, ref: 'NEC 705.12(B)(3)(2)', failText: 'Does not fit → supply-side connection used' });
+    E.checks.push({ name: 'Busbar 120 % rule', value: `${mainA} A main${derated ? ' (reduced from ' + D.svc.main + ' A)' : ''} + ${pvOcpd} A ${srcName} = ${mainA + pvOcpd} A`, limit: `${f1(1.2 * bus, 0)} A (120 % of a ${bus} A bus)`, pass: loadSide, ref: 'NEC 705.12(B)(3)(2)', failText: 'Does not fit → supply-side connection used' });
     if (!loadSide) E.checks.push({ name: 'Supply-side connection', value: `${pvOcpd} A fused disconnect`, limit: `≤ ${D.svc.main} A service rating`, pass: pvOcpd <= D.svc.main, ref: 'NEC 705.11' });
-    E.assumptions.push(`Main panel busbar rating taken as equal to the ${D.svc.main} A main breaker${D.svc.upgraded ? ' (new service)' : ''}; confirm on the panel label.`);
+    E.assumptions.push(busTyped ? `Main panel busbar rating ${bus} A as read from the panel label and entered in the form.` : `Main panel busbar rating taken as equal to the ${D.svc.main} A main breaker${D.svc.upgraded ? ' (new service)' : ''}; confirm on the panel label.`);
+    if (derated) E.notes.push(`The ${D.svc.main} A main breaker is replaced with a ${mainA} A main breaker so the ${pvOcpd} A ${srcName} breaker fits the 120 % rule. Before doing this, confirm the building's calculated load is at or under ${mainA} A (NEC 220.82 or 220.87).`);
+    if (FF.mainopt === 'derate' && !derated && !loadSide) E.notes.push('Reducing the main breaker was selected, but no standard main breaker size makes this system fit the busbar; the supply-side connection is used instead.');
     // Voltage drop: step conductors up until each circuit is at or under 2 % and the path is at or under 3 %
     const path = () => E.circuits.filter(c => c.kind !== 'battery').reduce((t, c) => t + (isFinite(c.vd) ? c.vd : 0), 0);
     for (const c of E.circuits) { let g = 0; while (c.cond && c.vd > 2 && g++ < 6 && upsize(c)); }
@@ -387,7 +393,23 @@
         const t0 = tilts[0] || 0, c0 = Math.cos(t0 * Math.PI / 180), Cs = t0 <= 45 ? 1 : t0 >= 70 ? 0 : (70 - t0) / 25, pf = 0.7 * 1.0 * 1.2 * 1.0 * pg, ps = Cs * pf, down = (dl + ps * c0) * trib(sIn);
         out.rows.push(['Snow on the array', `ps = Cs ${f1(Cs, 2)} × 0.7 × Ce 1.0 × Ct 1.2 × Is 1.0 × pg ${pg} = ${f1(ps, 1)} psf (ASCE 7-16 Eq. 7.3-1, 7.4-1; unheated surface, no reduction for a slippery surface; shallowest plane ${f1(t0, 0)}°) · D + S = ${f1(down, 0)} lb down on one attachment at ${sIn} in. spacing`, 'Compare with the attachment\'s rated load']);
         out.down = down; out.ps = ps; out.qh = q; out.theta = th;
-        out.rows.push(['Existing roof framing', (F.frame ? `${F.frame} at ${fsp} in. on centre, ${F.sheathing || 'deck to be confirmed'} — as entered. ` : 'Not entered yet. ') + 'Span, grade and condition must be measured on site; the framing check for the added array load is by the engineer of record.', 'By engineer of record']);
+        // Existing rafter check: simple span on the level, uniform load, D + S (ASCE 7-16 §2.4.1), NDS adjustment factors.
+        { const mm = /^2x(4|6|8|10|12) rafters$/.exec(F.frame || ''), Lft = +F.rspan, sp = F.species || '';
+          const SEC = { 4: [3.5, 3.063, 5.359, 1.5], 6: [5.5, 7.563, 20.80, 1.3], 8: [7.25, 13.14, 47.63, 1.2], 10: [9.25, 21.39, 98.93, 1.1], 12: [11.25, 31.64, 177.98, 1.0] };
+          const SPF = { 4: 1100, 6: 1000, 8: 925, 10: 800, 12: 750 }, WOOD = { SPF: ['Spruce-Pine-Fir No. 2', 875, 1.4e6], HF: ['Hem-Fir No. 2', 850, 1.3e6], DFL: ['Douglas Fir-Larch No. 2', 900, 1.6e6] };
+          const desc = F.frame ? `${F.frame} at ${fsp} in. on centre, ${F.sheathing || 'deck to be confirmed'}` : '';
+          if (!F.frame) out.rows.push(['Existing roof framing', 'Not entered yet. Measure the rafter size, spacing and span in the attic and enter them in the plan set details.', 'By engineer of record']);
+          else if (!mm) out.rows.push(['Existing roof framing', `${desc} — as entered. Trusses and steel framing are checked by the truss maker or the engineer of record, not by this sheet.`, 'By engineer of record']);
+          else if (!(Lft > 0)) out.rows.push(['Existing roof framing', `${desc} — as entered. Enter the rafter span in the plan set details to run the bending check.`, 'By engineer of record']);
+          else { const d = +mm[1], sec = SEC[d], w = WOOD[sp], FbCF = sp === 'SP' || !w ? SPF[d] : w[1] * sec[3], Emod = sp === 'SP' ? 1.4e6 : w ? w[2] : 1.3e6, name = sp === 'SP' ? 'Southern Pine No. 2' : w ? w[0] : 'species not known — lowest values of the common species';
+            const FbA = FbCF * 1.15 * 1.15, dead = 10, arr = dl / c0, before = dead + ps, after = before + arr, plf = after * fsp / 12, M = plf * Lft * Lft / 8, fb = M * 12 / sec[1], ratio = fb / FbA, inc = arr / before * 100;
+            const defl = 5 * (ps * fsp / 12 / 12) * Math.pow(Lft * 12, 4) / (384 * Emod * sec[2]), dLim = Lft * 12 / 180;
+            out.rafter = { ratio, inc, fb, FbA, defl, dLim };
+            out.rows.push(['Existing roof framing', `${desc}, ${f1(Lft, 1)} ft span measured level, ${name} — as entered`]);
+            out.rows.push(['Load on a rafter', `Roof dead load ${dead} psf (assumed, as in the IRC rafter tables) + snow ${f1(ps, 1)} psf + array ${f1(arr, 1)} psf = ${f1(after, 1)} psf on the level · the array adds ${f1(inc, 0)}% to the load the rafter carried before`, inc <= 5 ? 'at or under the 5% increase that IEBC 806.2 allows without a new analysis' : 'By engineer of record — over the 5% of IEBC 806.2, see the bending check']);
+            out.rows.push(['Rafter bending, D + S', `M = ${f1(plf, 0)} lb/ft × ${f1(Lft, 1)}² / 8 = ${f1(M, 0)} lb·ft · fb = M / S ${sec[1]} in³ = ${f1(fb, 0)} psi · allowable Fb × size factor ${sp === 'SP' || !w ? '(in the table value)' : sec[3]} × repetitive 1.15 × snow duration 1.15 = ${f1(FbA, 0)} psi`, ratio <= 1 ? `${f1(ratio * 100, 0)}% of the allowable bending stress` : `OVER — ${f1(ratio * 100, 0)}% of the allowable bending stress; reinforce the rafters or reduce the array, by the engineer of record`]);
+            out.rows.push(['Rafter deflection under snow', `${f1(defl, 2)} in. against L/180 = ${f1(dLim, 2)} in. (IRC Table R301.7)`, defl <= dLim ? `${f1(defl / dLim * 100, 0)}% of the limit` : 'OVER — stiffer framing needed, by the engineer of record']);
+            out.notes.push('Rafter check: one simple span measured level between supports, load taken as uniform, lumber assumed No. 2 grade and sound. Grade, splits, notches, sag and the supports themselves must be looked at in the attic; the engineer of record confirms.'); } }
       }
     }
     return out;
@@ -413,7 +435,7 @@
       tb += `<rect x="${bx}" y="${y}" width="${bw}" height="${bh}" fill="#fff" stroke="#c62828" stroke-width="2.5"/>` + T(x + TBW / 2, y + 20, 'PROFESSIONAL ENGINEER STAMP', { size: 11.5, bold: true, anchor: 'middle', fill: '#c62828' });
       const ly = y + bh - 62; for (const [i, lab] of [[0, 'Signature'], [1, 'License no. / state'], [2, 'Date']]) { tb += `<line x1="${bx + 12}" y1="${ly + i * 22}" x2="${bx + bw - 12}" y2="${ly + i * 22}" stroke="#c62828" stroke-width=".8"/>` + T(bx + 12, ly + i * 22 + 11, lab, { size: 8.5, fill: '#c62828' }); } }
     const by = SH - 172; tb += `<line x1="${x}" y1="${by}" x2="${x + TBW}" y2="${by}" stroke="#000"/>`;
-    tb += T(x + 14, by + 18, 'DATE', { size: 9, fill: '#555' }) + T(x + 14, by + 34, p.date, { size: 12 }) + T(x + 170, by + 18, 'REVISION', { size: 9, fill: '#555' }) + T(x + 170, by + 34, '0', { size: 12 });
+    tb += T(x + 14, by + 18, 'DATE', { size: 9, fill: '#555' }) + T(x + 14, by + 34, p.date, { size: 12 }) + T(x + 170, by + 18, 'REVISION', { size: 9, fill: '#555' }) + T(x + 170, by + 34, String((D.F && D.F.rev) || '0').slice(0, 4) + (D.F && D.F.revnote ? ' — ' + String(D.F.revnote).slice(0, 16) : ''), { size: 12 });
     tb += `<line x1="${x}" y1="${by + 46}" x2="${x + TBW}" y2="${by + 46}" stroke="#000" stroke-width=".6"/>` + T(x + 14, by + 64, 'SHEET TITLE', { size: 9, fill: '#555' });
     wrap(title, 30).slice(0, 2).forEach((l, i) => { tb += T(x + 14, by + 84 + i * 18, l, { size: 15, bold: true }); });
     tb += `<line x1="${x}" y1="${by + 108}" x2="${x + TBW}" y2="${by + 108}" stroke="#000" stroke-width=".6"/>` + T(x + 14, by + 126, 'SHEET', { size: 9, fill: '#555' }) + T(x + 14, by + 154, num, { size: 30, bold: true });
@@ -435,7 +457,7 @@
   PS.scope = function (D, E) {
     if (D.F.scope) return D.F.scope;
     return `Install a ${f1(D.kw, 2)} kW DC ${D.ground ? 'ground-mounted' : 'roof-mounted'} grid-tied photovoltaic system: ${D.n} ${D.mod.brand} ${D.mod.model} modules, ${E.inverter.label}${E.inverter.optimizer ? ' with ' + D.n + ' ' + E.inverter.optimizer + ' optimizers' : ''}, ` +
-      `${E.combiner ? 'an AC combiner panel, ' : ''}a lockable AC disconnect and ${E.interconnect.method === 'load' ? 'a ' + E.pvOcpd + ' A back-fed breaker in the existing ' + D.svc.main + ' A main panel' : 'a supply-side connection through a ' + E.pvOcpd + ' A fused disconnect'}. ${E.battery ? 'Battery storage: ' + E.battery.label + ', ' + f1(E.battery.kwh, 1) + ' kWh, ' + (E.battery.dc ? 'DC-coupled to the inverter' : 'AC-coupled') + '.' : 'No battery storage.'} ${D.svc.upgraded ? 'Includes a new ' + D.svc.main + ' A service.' : 'Existing ' + D.svc.main + ' A service to remain.'}`;
+      `${E.combiner ? 'an AC combiner panel, ' : ''}a lockable AC disconnect and ${E.interconnect.method === 'load' ? 'a ' + E.pvOcpd + ' A back-fed breaker in the existing ' + E.bus + ' A main panel' : 'a supply-side connection through a ' + E.pvOcpd + ' A fused disconnect'}. ${E.battery ? 'Battery storage: ' + E.battery.label + ', ' + f1(E.battery.kwh, 1) + ' kWh, ' + (E.battery.dc ? 'DC-coupled to the inverter' : 'AC-coupled') + '.' : 'No battery storage.'} ${D.svc.upgraded ? 'Includes a new ' + D.svc.main + ' A service.' : 'Existing ' + D.svc.main + ' A service to remain.'}`;
   };
   function sheetCover(D, E, T0, site, sheets) {
     let s = '', y = 60; const x = 40, F = D.F;
@@ -459,7 +481,7 @@
       ['AC output', `${f1(E.Itot, 1)} A continuous at ${D.svc.label}`]].concat(E.battery ? [['Battery storage', `${E.battery.label} — ${f1(E.battery.kwh, 1)} kWh usable, ${f1(E.battery.kw, 1)} kW continuous, ${E.battery.chem}, ${E.battery.dc ? 'DC-coupled' : 'AC-coupled, ' + f1(E.battery.I, 1) + ' A'}`]] : []).concat([
       ['Mounting', D.ground ? 'Ground mount' : (D.panels.some(p => p.flatRack) ? 'Roof mount — includes ballasted flat-roof racks' : 'Roof mount, flush to the roof') + (D.ground ? '' : ` · ${F.roofing || 'roof covering to be confirmed'} · ${F.stories || '—'}-story building`)],
       ['Roof framing', D.ground ? 'n/a' : (F.frame ? `${F.frame} at ${F.fspacing} in. on centre, ${F.sheathing} deck` : 'to be measured on site')],
-      ['Connection to the service', E.interconnect.method === 'load' ? `Back-fed ${E.pvOcpd} A breaker in the ${D.svc.main} A main panel` : `Supply-side connection with a ${E.pvOcpd} A fused disconnect`],
+      ['Connection to the service', E.interconnect.method === 'load' ? `Back-fed ${E.pvOcpd} A breaker in the ${E.bus} A main panel` + (E.mainDerated ? `, main breaker reduced to ${E.mainA} A` : '') : `Supply-side connection with a ${E.pvOcpd} A fused disconnect`],
       ['Modeled production', prod],
       ['Design temperatures', `${f1(T0.low, 0)} °C low, ${f1(T0.high, 0)} °C high — ${T0.source}`],
       ['Design loads', `Wind ${D.S.avansWindMph || 115} mph, exposure ${D.S.avansExposure || 'B'}; ground snow ${D.S.avansSnowPsf != null ? D.S.avansSnowPsf : 30} psf` + (D.F.loadsrc ? ' — ' + D.F.loadsrc : ' — program defaults, not yet confirmed for this address')]
@@ -603,9 +625,9 @@
       if (E.combiner) nodes.push({ w: 120, h: 110, title: 'AC COMBINER', lines: [E.combiner.label], tagIn: se ? '3' : '2', draw: x => brk(x + 60, E.combiner.each) });
     }
     nodes.push({ w: 110, h: 90, title: 'AC DISCONNECT', lines: [`${BUS_STD.concat([30, 60]).sort((a, b) => a - b).find(b => b >= E.pvOcpd)} A, ${three ? '3' : '2'}-pole, ${load ? 'non-fused' : 'fused ' + E.pvOcpd + ' A'}`, 'lockable, visible blade, NEMA 3R', 'within sight of the meter where the utility requires'], tagIn: E.feeder.tag, draw: x => sw(x + 38) + (load ? '' : fuse(x + 80, E.pvOcpd)) });
-    if (load) nodes.push({ w: 170, h: 150, title: 'MAIN SERVICE PANEL', lines: [`${D.svc.main} A bus, ${D.svc.main} A main breaker` + (D.svc.upgraded ? ' — NEW' : ' — existing'), `${E.pvOcpd} A back-fed PV breaker at the end of the bus opposite the main`], tagIn: E.feeder.tag, heavy: true, draw: x => brk(x + 36, E.pvOcpd) + `<line x1="${x + 70}" y1="${cy - 60}" x2="${x + 70}" y2="${cy + 60}" stroke="#000" stroke-width="4"/>` + brk(x + 122, D.svc.main) + T(x + 70, cy + 72, 'bus', { size: 9, anchor: 'middle' }) + `<line x1="${x + 70}" y1="${cy + 40}" x2="${x + 100}" y2="${cy + 40}" stroke="#000"/>` + T(x + 104, cy + 44, 'loads', { size: 9 }) });
+    if (load) nodes.push({ w: 170, h: 150, title: 'MAIN SERVICE PANEL', lines: [`${E.bus} A bus, ${E.mainA} A main breaker` + (D.svc.upgraded ? ' — NEW' : E.mainDerated ? ' — NEW main breaker' : ' — existing'), `${E.pvOcpd} A back-fed PV breaker at the end of the bus opposite the main`], tagIn: E.feeder.tag, heavy: true, draw: x => brk(x + 36, E.pvOcpd) + `<line x1="${x + 70}" y1="${cy - 60}" x2="${x + 70}" y2="${cy + 60}" stroke="#000" stroke-width="4"/>` + brk(x + 122, D.svc.main) + T(x + 70, cy + 72, 'bus', { size: 9, anchor: 'middle' }) + `<line x1="${x + 70}" y1="${cy + 40}" x2="${x + 100}" y2="${cy + 40}" stroke="#000"/>` + T(x + 104, cy + 44, 'loads', { size: 9 }) });
     else { nodes.push({ w: 96, h: 80, title: 'SUPPLY-SIDE TAP', lines: [], tagIn: E.feeder.tag, draw: x => `<circle cx="${x + 48}" cy="${cy}" r="5"/><line x1="${x + 48}" y1="${cy}" x2="${x + 48}" y2="${cy + 40}" stroke="#000" stroke-width="1.6"/>` });
-      nodes.push({ w: 130, h: 120, title: 'MAIN SERVICE PANEL', lines: [`${D.svc.main} A bus, ${D.svc.main} A main breaker` + (D.svc.upgraded ? ' — NEW' : ' — existing'), 'tap between the meter and the main breaker, listed connectors (NEC 705.11)'], dash: false, below: true, draw: x => '' }); }
+      nodes.push({ w: 130, h: 120, title: 'MAIN SERVICE PANEL', lines: [`${E.bus} A bus, ${E.mainA} A main breaker` + (D.svc.upgraded ? ' — NEW' : E.mainDerated ? ' — NEW main breaker' : ' — existing'), 'tap between the meter and the main breaker, listed connectors (NEC 705.11)'], dash: false, below: true, draw: x => '' }); }
     nodes.push({ w: 70, h: 70, title: 'UTILITY METER', lines: ['bi-directional (net)', D.project.utility || ''], draw: x => `<circle cx="${x + 35}" cy="${cy}" r="22" fill="#fff" stroke="#000" stroke-width="1.4"/>${T(x + 35, cy + 5, 'M', { size: 16, bold: true, anchor: 'middle' })}` });
     nodes.push({ w: 90, h: 70, title: 'UTILITY GRID', lines: [D.svc.label], draw: x => `<path d="M${x + 20} ${cy} q8 -18 16 0 t16 0 t16 0" fill="none" stroke="#000" stroke-width="1.6"/>` });
     nodes.forEach(nd => { const kk = /DISCONNECT/.test(nd.title) ? 'disc' : /MAIN SERVICE/.test(nd.title) ? 'svc' : /INVERTER/.test(nd.title) ? 'inv' : null, ls = kk ? (LBL || []).filter(l => l.at === kk).map(l => l.no) : []; if (ls.length) nd.lines = nd.lines.concat(['Labels ' + ls.join(', ') + ' — see PV-6']); });
@@ -655,6 +677,39 @@
     s += T(x, y + 10, 'ASSUMPTIONS AND OPEN ITEMS', { size: 12.5, bold: true }); y += 28;
     for (const l of E.assumptions.concat(E.notes)) { const p = para(x, y, '• ' + l, 205, { size: 10.5 }); s += p.svg; y += p.h + 4; }
     return sheet(D, E, 'PV-4', 'Electrical calculations', s);
+  }
+
+  // UT-1 utility interconnection worksheet: every answer the Pennsylvania application (PUC standard Level 1–4 form) and the PPL online request ask for.
+  function sheetUtility(D, E, T0, site) {
+    const F = D.F || {}, kwAc = E.Itot * E.acVolts * (D.svc.three ? Math.sqrt(3) : 1) / 1000, ppl = /PPL/i.test(D.project.utility || ''), bat = D.bat, B = bat && bat.spec || {};
+    const level = kwAc <= 10 ? 'Level 1 — certified inverter-based, 10 kW or less' : kwAc <= 2000 ? 'Level 2 — certified inverter-based, over 10 kW up to 2,000 kW' : 'Level 3 — over 2,000 kW';
+    const fee = kwAc <= 10 ? '$100' : kwAc <= 2000 ? `$250 + $1 per kW = $${f1(250 + kwAc, 0)}` : `$350 + $2 per kW = $${f1(350 + 2 * kwAc, 0)}`, blank = '________________', prod = D.R.annualProd;
+    let s = heading(40, 44, 'UTILITY INTERCONNECTION WORKSHEET' + (D.project.utility ? ' — ' + String(D.project.utility).toUpperCase() : '')), y = 62;
+    const rowsL = [
+      ['Review level', level], ['Application fee' + (ppl ? ' (PPL schedule)' : ''), ppl ? fee : 'per the utility\'s schedule'],
+      ['Customer-generator name', F.owner || (D.project.name !== 'Customer' ? D.project.name : blank)], ['Facility address', D.project.address || blank],
+      ['Utility account number', blank], ['Meter number', blank], ['Current annual use (kWh)', blank], ['Estimated in-service date', blank],
+      ['Generator owned by', 'customer  /  third party (circle one)'],
+      ['Equipment installation contractor', [F.contractor, F.license && 'license ' + F.license, F.cphone].filter(Boolean).join(' · ') || blank], ['Electrical contractor', blank],
+      ['Existing service', `${D.svc.label}, ${D.svc.existing} A` + (D.svc.upgraded ? ` (upgraded to ${D.svc.main} A with this project)` : '')],
+      ['Point of connection', E.interconnect.method === 'load' ? `Load side: ${E.pvOcpd} A back-fed breaker in the ${E.bus} A main panel` + (E.mainDerated ? `, main breaker reduced to ${E.mainA} A` : '') : `Supply side: ${E.pvOcpd} A fused disconnect ahead of the main breaker`]];
+    const rowsR = [
+      ['Energy source / inverter type', 'Solar photovoltaic · ' + (E.inverter.central ? 'central inverter' : E.inverter.se ? 'string inverter with optimizers' : /micro/i.test(E.inverter.label) ? 'microinverters' : 'string inverter')],
+      ['Inverter manufacturer and model', E.inverter.label], ['Number of inverter units', String(E.inverter.count)],
+      ['Inverter rating', `${f1(kwAc, 2)} kW AC total · ${f1(E.Itot, 1)} A AC · ${D.svc.three ? '3' : '1'} phase · ${E.acVolts} V AC`],
+      ['DC source rating', `${f1(D.kw, 2)} kW DC — ${D.n} × ${D.mod.brand || ''} ${D.mod.model || ''}`.trim()], ['Power factor / frequency', '100 % (unity) · 60 Hz'],
+      ['IEEE 1547 / UL 1741 certification', 'Yes — see the inverter data sheet in this set (confirm the smart-inverter listing the utility asks for)'],
+      ['Battery', bat ? `Yes — ${bat.count} × ${B.brand || ''} ${B.model || ''}`.trim() + (B.continuousKw ? `, ${f1(bat.count * B.continuousKw, 1)} kW` : '') + (B.usableKwh ? `, ${f1(bat.count * B.usableKwh, 1)} kWh` : '') + ' · backup / energy offset (circle one)' : 'No'],
+      ['Utility-accessible AC disconnect', 'Yes — lockable, visible-break, shown on PV-1 and PV-3' + (D.equip && D.equip.disc && D.equip.meter ? '' : ' (mark the meter and disconnect on the map to show the distance)')],
+      ['Export power to the utility', `Yes — up to ${f1(kwAc, 2)} kW AC`], ['Estimated gross annual production', prod ? Math.round(prod).toLocaleString('en-US') + ' kWh' : blank],
+      ['Attachments from this plan set', 'One-line diagram PV-3 · site plan PV-1 · equipment data sheets DS pages'], ['After installation', 'Certificate of completion and the electrical inspection approval']];
+    const w = (DW - 60) / 2, t1 = table(40, y, [{ t: 'Customer, site and service', w: w * 0.36 }, { t: 'Answer', w: w * 0.64 }], rowsL, { size: 11 }), t2 = table(40 + w + 20, y, [{ t: 'Generating equipment', w: w * 0.36 }, { t: 'Answer', w: w * 0.64 }], rowsR, { size: 11 });
+    s += t1.svg + t2.svg; y += Math.max(t1.h, t2.h) + 24;
+    const notes = [ppl ? 'PPL Electric Utilities takes interconnection applications only through its online contractor portal (a Distributed Energy Resources work request); no paper form is filed. Type these answers into the portal and upload PV-1, PV-3 and the data sheets (5 MB limit per file).' : 'Copy these answers into the utility\'s interconnection application. In Pennsylvania the form is the Public Utility Commission\'s standard Level 1–4 application.',
+      'Blank lines are facts this program does not hold: account and meter numbers from the bill, the electrical contractor, and the planned in-service date.',
+      'Changing the system size or the inverter after the application is filed usually means filing again, so apply after the design is final.'];
+    for (const l of notes) { const pp = para(40, y, '• ' + l, 190, { size: 11 }); s += pp.svg; y += pp.h + 6; }
+    return sheet(D, E, 'UT-1', 'Utility interconnection worksheet', s);
   }
 
   // PV-5 structural
@@ -717,7 +772,7 @@
     stages.push({ t: micro ? 'MICROINVERTER BRANCH CIRCUITS' : (E.inverter.count > 1 ? `INVERTERS (${E.inverter.count})` : 'INVERTER'), sub: micro ? `${E.inverter.branches} branch circuit${E.inverter.branches > 1 ? 's' : ''}, up to ${E.inverter.perBranch} ${E.inverter.model} each` : `${E.inverter.model}, ${f1(E.inverter.Iu, 1)} A each`, dev: 'src', w: 190 });
     if (E.combiner) stages.push({ t: 'AC COMBINER PANEL', sub: `${E.combiner.bus} A bus · (${E.combiner.breakers}) ${E.combiner.each} A breakers`, dev: 'brk', a: E.combiner.each, w: 170 });
     stages.push({ t: 'AC DISCONNECT', sub: load ? 'non-fused, lockable' : `fused ${E.pvOcpd} A, service-rated`, dev: load ? 'sw' : 'swf', a: E.pvOcpd, w: 170 });
-    stages.push({ t: load ? 'MAIN SERVICE PANEL' : 'SUPPLY-SIDE CONNECTION', sub: load ? `${D.svc.main} A bus · ${E.pvOcpd} A back-fed breaker` : `at the ${D.svc.main} A service, ahead of the main breaker`, dev: load ? 'brk' : 'tap', a: E.pvOcpd, w: 190 });
+    stages.push({ t: load ? 'MAIN SERVICE PANEL' : 'SUPPLY-SIDE CONNECTION', sub: load ? `${E.bus} A bus, ${E.mainA} A main · ${E.pvOcpd} A back-fed breaker` : `at the ${D.svc.main} A service, ahead of the main breaker`, dev: load ? 'brk' : 'tap', a: E.pvOcpd, w: 190 });
     stages.push({ t: 'UTILITY METER', sub: D.project.utility || 'net meter', dev: 'meter', w: 130 });
     const totalW = stages.reduce((a, q) => a + q.w, 0), gap = Math.min(120, (DW - 60 - totalW) / (stages.length - 1)); let x = 40 + (DW - 40 - totalW - gap * (stages.length - 1)) / 2;
     const circ = E.circuits.filter(c => c.cond && !c.dc); let prev = null;
@@ -823,14 +878,15 @@
     const D = PS.collect();
     if (!D.n) throw new Error('There are no panels in the design yet. Place panels and press Calculate first.');
     const [T0, site] = await Promise.all([PS.designTemps(D.project.lat, D.project.lng), PS.site(D)]);
+    if (D.F && D.F.owner) D.project.name = D.F.owner;
     const E = PS.electrical(D, T0), bom = (typeof computeBOM === 'function' ? computeBOM() : []) || [], ST = PS.structural(D, bom), LBL = PS.labels(D, E);
     const [aerial, vic, ds] = await Promise.all([PS.aerial(D, site), PS.staticMap(`center=${site.center.lat.toFixed(5)},${site.center.lng.toFixed(5)}&zoom=14&size=480x300&scale=2&maptype=roadmap&markers=color:red%7C${site.center.lat.toFixed(5)},${site.center.lng.toFixed(5)}`).catch(() => null), PS.datasheets(D, E)]);
     site.aerial = aerial; site.vicinity = vic;
     const sloped = !D.ground && D.panels.some(p => !p.flatRack);
     const index = [['PV-0', 'Cover sheet'], ['PV-1', 'Site plan'], ['PV-2', D.ground ? 'Ground array layout and circuit map' : 'Roof array layout, fire setbacks and circuit map'], ['PV-3', 'Single-line diagram'], ['PV-3A', 'Three-line diagram'], ['PV-4', 'Electrical calculations'], ['PV-5', 'Structural summary']]
-      .concat(sloped ? [['PV-5A', 'Roof attachment detail']] : []).concat([['PV-6', 'Labels and placards'], ['PV-7', 'Bill of materials']]).concat(ds.pages.map((pg, i) => ['DS-' + (i + 1), pg.label + (pg.of > 1 ? ` (page ${pg.page})` : '')]));
+      .concat(sloped ? [['PV-5A', 'Roof attachment detail']] : []).concat([['PV-6', 'Labels and placards'], ['PV-7', 'Bill of materials'], ['UT-1', 'Utility interconnection worksheet']]).concat(ds.pages.map((pg, i) => ['DS-' + (i + 1), pg.label + (pg.of > 1 ? ` (page ${pg.page})` : '')]));
     let sheets = [sheetCover(D, E, T0, site, index), sheetSite(D, E, site), sheetLayout(D, E, site), sheetSLD(D, E, LBL), sheetThreeLine(D, E), sheetCalcs(D, E, T0), sheetStructural(D, E, ST)]
-      .concat(sloped ? [sheetAttach(D, E, bom)] : []).concat([sheetLabels(D, E, LBL), sheetBOM(D, E, bom)]).concat(ds.pages.map((pg, i) => sheetData(D, E, pg, 'DS-' + (i + 1))));
+      .concat(sloped ? [sheetAttach(D, E, bom)] : []).concat([sheetLabels(D, E, LBL), sheetBOM(D, E, bom), sheetUtility(D, E, T0, site)]).concat(ds.pages.map((pg, i) => sheetData(D, E, pg, 'DS-' + (i + 1))));
     sheets = sheets.map(sv => necEdition(sv, D.F.nec || '2020'));
     // what is still blank, so the page can say so
     const missing = [];
@@ -841,7 +897,7 @@
     return { D, E, T0, site, ST, bom, sheets, index, missing, noSheet, ds };
   };
   PS.html = function (r) {
-    const title = 'Plan set — ' + (r.D.project.address || r.D.project.name), util = id => /^(PV-0|PV-1|PV-3|DS-)/.test(id) && id !== 'PV-3A';
+    const title = 'Plan set — ' + (r.D.project.address || r.D.project.name), util = id => /^(PV-0|PV-1|PV-3|UT-1|DS-)/.test(id) && id !== 'PV-3A';
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>@page{size:17in 11in;margin:0}body{margin:0;background:#5b6470;font-family:Helvetica,Arial,sans-serif}.bar{position:sticky;top:0;z-index:5;background:#101820;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bar b{margin-right:auto;font-size:14px}.bar button{font:inherit;font-size:13px;padding:7px 14px;border-radius:6px;border:1px solid #fff;background:#fff;color:#101820;cursor:pointer}.bar span{font-size:12px;opacity:.85}.pg{margin:18px auto;width:min(96vw,1632px);background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.pg svg{display:block;width:100%;height:auto}
 @media print{.bar{display:none}body{background:#fff}.pg{margin:0;width:17in;height:11in;box-shadow:none;page-break-after:always;break-after:page}.pg svg{width:17in;height:11in}body.utilonly .pg:not(.u){display:none}}</style></head><body>
