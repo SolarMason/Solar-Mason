@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search Solar Pros - Solar Mason Pro Directory</title>
+<meta name="description" content="Search 5,299 solar, roofing, electrical and HVAC pros by name, service and location.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://solarmason.com/pro/search/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Solar Mason">
+<meta property="og:title" content="Search Solar Pros - Solar Mason Pro Directory">
+<meta property="og:description" content="Search 5,299 solar, roofing, electrical and HVAC pros by name, service and location.">
+<meta property="og:url" content="https://solarmason.com/pro/search/">
+<meta property="og:image" content="https://solarmason.com/assets/og-card-1200x630.png">
+<meta name="theme-color" content="#0c1829">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pro/assets/pro.css?v=1">
+<link rel="stylesheet" href="/pro/assets/leaflet/leaflet.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="/" aria-label="Solar Mason home"><img src="/pro/assets/logo-footer.webp" alt="Solar Mason" width="169" height="44"></a>
+    <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="topnav"><span></span><span></span><span></span></button>
+    <nav class="nav" id="topnav" aria-label="Directory">
+      <a href="/pro/">Pro Directory</a>
+      <a href="/pro/search/">Find a Pro</a>
+      <a href="/pro/categories/">Categories</a>
+      <a href="/pro/united-states-of-america/">States</a>
+      <a href="/pro/about/">How It Works</a>
+      <a href="/pro/about/contact/">Contact</a>
+      <a class="btn btn-line" href="/pro/join/">Pro Join</a>
+      <a class="btn" href="/calculators/design-studio/">Free Estimate</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="band"><div class="wrap"><h1 id="s-title">Find Solar Pros</h1><form class="sf sf-bar" action="/pro/search/" method="get" role="search">
+  <label><span>What do you need?</span><input type="search" name="q" list="catlist" placeholder="Solar, roofing, HVAC, electrician, or a company name" value="" autocomplete="off"></label>
+  <label><span>Search by location</span><input type="search" name="loc" placeholder="City, state or ZIP code" value="" autocomplete="off"></label>
+  <button class="btn btn-big" type="submit">Search Now</button>
+  <datalist id="catlist"><option value="HVAC Contractors"><option value="Solar Energy Companies"><option value="Roofing Contractors"><option value="Electrical Contractors"><option value="Electrical Engineers"><option value="Solar Contractors"></datalist>
+</form></div></section>
+<section class="wrap results">
+  <div class="tools">
+    <p id="s-count" role="status" aria-live="polite">Loading the directory…</p>
+    <div class="tools-r">
+      <label>Category <select id="s-cat"><option value="">All categories</option><option value="hvac-contractor">HVAC Contractors</option><option value="solar-energy-company">Solar Energy Companies</option><option value="roofing-contractor">Roofing Contractors</option><option value="electrical-installation-service">Electrical Contractors</option><option value="electrical-engineer">Electrical Engineers</option><option value="solar-energy-equipment-supplier">Solar Contractors</option></select></label>
+      <label>State <select id="s-state"><option value="">All states</option><option value="AL">Alabama</option><option value="AK">Alaska</option><option value="AZ">Arizona</option><option value="AR">Arkansas</option><option value="CA">California</option><option value="CO">Colorado</option><option value="CT">Connecticut</option><option value="DE">Delaware</option><option value="DC">District of Columbia</option><option value="FL">Florida</option><option value="GA">Georgia</option><option value="HI">Hawaii</option><option value="ID">Idaho</option><option value="IL">Illinois</option><option value="IN">Indiana</option><option value="IA">Iowa</option><option value="KS">Kansas</option><option value="KY">Kentucky</option><option value="LA">Louisiana</option><option value="ME">Maine</option><option value="MD">Maryland</option><option value="MA">Massachusetts</option><option value="MI">Michigan</option><option value="MN">Minnesota</option><option value="MS">Mississippi</option><option value="MO">Missouri</option><option value="MT">Montana</option><option value="NE">Nebraska</option><option value="NV">Nevada</option><option value="NH">New Hampshire</option><option value="NJ">New Jersey</option><option value="NM">New Mexico</option><option value="NY">New York</option><option value="NC">North Carolina</option><option value="ND">North Dakota</option><option value="OH">Ohio</option><option value="OK">Oklahoma</option><option value="OR">Oregon</option><option value="PA">Pennsylvania</option><option value="RI">Rhode Island</option><option value="SC">South Carolina</option><option value="SD">South Dakota</option><option value="TN">Tennessee</option><option value="TX">Texas</option><option value="UT">Utah</option><option value="VT">Vermont</option><option value="VA">Virginia</option><option value="WA">Washington</option><option value="WV">West Virginia</option><option value="WI">Wisconsin</option><option value="WY">Wyoming</option></select></label>
+      <label>Within <select id="s-rad"><option value="10">10 miles</option><option value="25" selected>25 miles</option><option value="50">50 miles</option><option value="100">100 miles</option><option value="250">250 miles</option></select></label>
+      <label>Sort <select id="s-sort"><option value="">Best match</option><option value="az">Name A–Z</option><option value="za">Name Z–A</option><option value="near">Nearest first</option></select></label>
+      <button class="btn btn-line" id="s-near" type="button">Use my location</button>
+      <button class="btn btn-line" id="s-map" type="button" aria-pressed="false">Show map</button>
+      <button class="btn btn-ghost" id="s-clear" type="button">Clear</button>
+    </div>
+  </div>
+  <p id="s-note" class="note" hidden></p>
+  <div id="s-mapbox" class="mapbox" hidden></div>
+  <div id="s-list" class="cards cards-wide"></div>
+  <nav id="s-pages" class="pages" aria-label="Result pages"></nav>
+  <noscript><p class="note">Search needs JavaScript. You can still browse by <a href="/pro/categories/">category</a> or <a href="/pro/united-states-of-america/">state</a>.</p></noscript>
+</section>
+</main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <img src="/pro/assets/logo-footer.webp" alt="Solar Mason" width="138" height="36" loading="lazy">
+      <p>Finding solar pros is easy with Solar Mason. Easily connect with solar pros in your area. For solar pros, our directory is a powerful tool for attracting more customers.</p>
+      <p><a href="tel:+15706976527">570-MY-SOLAR</a></p>
+    </div>
+    <div><h3>Website</h3><a href="/">Solar Mason Home</a><a href="/pro/about/">How It Works</a><a href="/pro/about/contact/">Contact Us</a><a href="/calculators/design-studio/">Free Estimate</a></div>
+    <div><h3>Search</h3><a href="/pro/search/">Browse Directory</a><a href="/pro/categories/">Search by Category</a><a href="/pro/united-states-of-america/">Search by State</a></div>
+    <div><h3>For Pros</h3><a href="/pro/join/">Join Today</a><a href="/pro/join/#claim">Claim Your Listing</a><a href="/pro/about/contact/">Update or Remove a Listing</a></div>
+  </div>
+  <div class="wrap foot-base">© <span id="yr">2026</span> Solar Mason · All Rights Reserved</div>
+</footer>
+<script src="/pro/assets/pro.js?v=1" defer></script>
+<script src="/pro/assets/leaflet/leaflet.js" defer></script>
+</body>
+</html>
