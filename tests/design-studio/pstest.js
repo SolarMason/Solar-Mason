@@ -25,6 +25,7 @@ const CASE = process.argv[2] || 'micro';
     return document.getElementById('ds-ps-mapmsg').textContent + ' | ' + document.getElementById('ds-ps-progress').textContent + ' | len ' + document.getElementById('ds-ps-len-array').value + '/' + document.getElementById('ds-ps-len-service').value; }, [process.env.SM_BUS || '', process.env.SM_MAIN || '']));
   L('card visible:', await p.evaluate(() => getComputedStyle(document.getElementById('ds-planset-card')).display), '| mpu pv breaker:', await p.evaluate(() => DS_STATE.mpu.result && DS_STATE.mpu.result.pvBreakerAmps));
   if (process.env.INV) L('forced inverter:', await p.evaluate(m => { setInverterType('string'); DS_STATE.inverterBrand = 'solaredge'; DS_STATE.inverterSelection.stringInverter = m; const i = getSelectedStringInverter(); return i ? i.model + ' ' + i.voltage : 'NOT FOUND'; }, process.env.INV));
+  if (process.env.CEN) L('forced central:', await p.evaluate(m => { DS_STATE.inverterType = 'central'; DS_STATE.inverterSelection.central = m; return DS_STATE.inverterType + ' ' + (INVERTER_DB.central.find(i => i.model === m) || {}).model; }, process.env.CEN));
   if (process.env.LEN) await p.evaluate(v => { const q = v.split(','); document.getElementById('ds-ps-len-array').value = q[0]; document.getElementById('ds-ps-len-service').value = q[1]; }, process.env.LEN);
   const [pop] = await Promise.all([ctx.waitForEvent('page', { timeout: 60000 }), p.evaluate(() => openPlanSet())]);
   await pop.waitForSelector('.pg svg', { timeout: 60000 }); await pop.waitForTimeout(4000);

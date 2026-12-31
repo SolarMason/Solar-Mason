@@ -13954,6 +13954,11 @@ function psResetForNewAddress() {
 
 // Ground snow loads that a government body has published for a named place. Everything else has no hostable public table and must be looked up.
 const PS_LOCAL_LOADS = [
+  { st: 'PA', county: /berks/i, place: /amity|douglassville/i, name: 'Amity Township, Berks County', snow: 30, wind: 115, src: 'Amity Township climatic design criteria' },
+  { st: 'PA', county: /lehigh/i, place: /lower macungie|macungie|wescosville/i, name: 'Lower Macungie Township, Lehigh County', snow: 30, wind: 115, src: 'Lower Macungie Township design criteria (2018 IRC table)' },
+  { st: 'PA', county: /allegheny/i, place: /ross (township|twp)/i, name: 'Ross Township, Allegheny County', snow: 25, wind: 115, src: 'Ross Township design criteria' },
+  { st: 'NY', county: /westchester/i, place: /peekskill/i, name: 'City of Peekskill, NY', snow: 30, wind: 115, src: 'City of Peekskill climatic design criteria' },
+  { st: 'NY', county: /tompkins/i, place: /ithaca/i, name: 'Town of Ithaca, NY', snow: 40, wind: 110, src: 'Town of Ithaca climatic design criteria' },
   { st: 'PA', county: /monroe/i, place: /pocono (township|twp)|tannersville|swiftwater|scotrun|bartonsville/i, name: 'Pocono Township, Monroe County', snow: 50, wind: 115, src: 'Pocono Township local design criteria (minimums)' },
   { st: 'NJ', county: /sussex/i, name: 'Sussex County, NJ', snow: 50, src: 'NJ DCA Bulletin 19-1 (applies where the ASCE tool returns a case-study area)' },
   { st: 'NJ', county: /passaic/i, name: 'Passaic County, NJ', snow: 40, src: 'NJ DCA Bulletin 19-1 (applies where the ASCE tool returns a case-study area)' },
@@ -13986,7 +13991,7 @@ function projSave() {
   if (!S.coords || !S.address) { projMsg('Enter the address first: there is nothing to save yet.', true); return; }
   const m2a = m => (m instanceof Map ? Array.from(m.entries()) : []);
   const P = { type: 'solar-mason-design-project', version: 1, saved: new Date().toISOString(), address: S.address, coords: S.coords, mountMode: S.mountMode, customerClass: S.customerClass,
-    activePanels: Array.from(S.activePanels || []).filter(i => i < 100000), roofPanelCount: (S.allPanels || []).filter(p => !p.isGround).length,
+    activePanels: (() => { const gr = new Set((S.allPanels || []).filter(p => p.isGround).map(p => p.idx)); return Array.from(S.activePanels || []).filter(i => !gr.has(i)); })(), roofPanelCount: (S.allPanels || []).filter(p => !p.isGround).length,
     panelAzOverride: m2a(S.panelAzOverride), segmentTiltOverride: m2a(S.segmentTiltOverride), segmentAzOverride: m2a(S.segmentAzOverride),
     flatSegments: Object.keys(S.flatDesign || {}).length, groundTables: (S.groundArrays || []).length,
     buttons: { inverterType: S.inverterType, inverterBrand: S.inverterBrand, servicePhase: S.servicePhase, ironRidgeSeries: S.ironRidgeSeries, avansFoundation: S.avansFoundation, batteryStrategy: S.batteryStrategy, batteryDuration: S.batteryDuration }, inverterSelection: Object.assign({}, S.inverterSelection || {}),
@@ -14035,7 +14040,7 @@ async function projOpen(input) {
       es.value = f.system; if (et && num(f.tilt)) et.value = f.tilt; if (eb && num(f.setbackFt)) eb.value = f.setbackFt; try { applyFlatRoofDesign(f.seg); } catch (e) { notes.push('a flat-roof rack layout could not be put back; set it again'); } }
     const roofN = (DS_STATE.allPanels || []).filter(p => !p.isGround).length;
     if (Array.isArray(P.activePanels) && roofN) {
-      const have = new Set(DS_STATE.allPanels.map(p => p.idx)), ground = Array.from(DS_STATE.activePanels).filter(i => i >= 100000);
+      const have = new Set(DS_STATE.allPanels.map(p => p.idx)), grIdx = new Set(DS_STATE.allPanels.filter(p => p.isGround).map(p => p.idx)), ground = Array.from(DS_STATE.activePanels).filter(i => grIdx.has(i));
       DS_STATE.activePanels = new Set(P.activePanels.filter(i => Number.isInteger(i) && have.has(i)).concat(ground));
       if (num(P.roofPanelCount) && P.roofPanelCount !== roofN) notes.push('the roof data for this address has changed since the file was saved, so check which panels are on');
       for (const k of ['panelAzOverride', 'segmentTiltOverride', 'segmentAzOverride']) if (Array.isArray(P[k])) DS_STATE[k] = new Map(P[k].filter(q => Array.isArray(q) && num(q[0]) && num(q[1])));
@@ -14080,7 +14085,7 @@ function ensurePlanSet() {
   if (_planSetLoading) return _planSetLoading;
   _planSetLoading = new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    sc.src = 'planset.js?v=7';
+    sc.src = 'planset.js?v=8';
     sc.onload = () => window.SMPlanSet ? resolve() : reject(new Error('plan set engine did not start'));
     sc.onerror = () => { _planSetLoading = null; reject(new Error('could not download the plan set engine — check the connection and try again')); };
     document.head.appendChild(sc);
@@ -17636,10 +17641,17 @@ const INVERTER_DB = {
       // ─── COMMERCIAL 3-PHASE SYNERGY (verified from DS-000019-2.2-ENG) ───
       // SE66.6K = 2 Synergy Units × 2 MPPT each = 4 DC inputs; SE90K+ = 3 Synergy Units × 2 MPPT = 6 DC inputs.
       // Per-string max power 13.5 kW, max 50 power optimizers per string.
-      { model: 'SE66.6K',  ratedAC: 66.6,  maxDCkW: 100.0, dcInputs: 4, maxPerString: 50, maxStringKw: 13.5, voltage: '380/400V 3Φ', requiresOptimizer: true, notes: 'Commercial · 2 Synergy Units, pre-commissioning, built-in arc fault', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-three-phase-synergy-commercial-inverter.pdf' },
-      { model: 'SE90K',    ratedAC: 90.0,  maxDCkW: 135.0, dcInputs: 6, maxPerString: 50, maxStringKw: 13.5, voltage: '380/400V 3Φ', requiresOptimizer: true, notes: 'Commercial · 3 Synergy Units, 98.1% peak efficiency', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-three-phase-synergy-commercial-inverter.pdf' },
-      { model: 'SE100K',   ratedAC: 100.0, maxDCkW: 150.0, dcInputs: 6, maxPerString: 50, maxStringKw: 13.5, voltage: '380/400V 3Φ', requiresOptimizer: true, notes: 'Commercial · 3 Synergy Units, 145 Aac continuous', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-three-phase-synergy-commercial-inverter.pdf' },
-      { model: 'SE120K',   ratedAC: 120.0, maxDCkW: 180.0, dcInputs: 6, maxPerString: 50, maxStringKw: 13.5, voltage: '480V 3Φ',     requiresOptimizer: true, notes: 'Commercial · 3 Synergy Units, 480V grid', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-three-phase-synergy-commercial-inverter.pdf' },
+      // North American three-phase models, values as printed in SolarEdge DS-000240-NAM (June 5, 2025) and DS-000246-NAM (January 9, 2025).
+      // String limits: 30 optimizers and 12.75 kW per string on the 277/480 V grid (commercial optimizer data sheet); the 208 V limit is not on file, so it is left for the designer to confirm.
+      { model: 'SE10KUS', ratedAC: 10.0, maxDCkW: 17.5, dcInputs: 3, maxPerString: 30, maxStringKw: null, voltage: '208V 3Φ', maxAcA: 27.8, maxDcV: 600, requiresOptimizer: true, notes: 'Commercial · 208 V grid, UL 1741 SB', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-three-phase-commercial-north-america.pdf' },
+      { model: 'SE17.3KUS', ratedAC: 17.3, maxDCkW: 30.275, dcInputs: 3, maxPerString: 30, maxStringKw: null, voltage: '208V 3Φ', maxAcA: 48.25, maxDcV: 600, requiresOptimizer: true, notes: 'Commercial · 208 V grid, UL 1741 SB', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-three-phase-commercial-north-america.pdf' },
+      { model: 'SE50KUS', ratedAC: 50.0, maxDCkW: 87.5, dcInputs: 9, maxPerString: 30, maxStringKw: null, voltage: '208V 3Φ', maxAcA: 139.5, maxDcV: 600, requiresOptimizer: true, notes: 'Commercial · 208 V grid, 3 Synergy units, UL 1741 SB', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-three-phase-synergy-north-america.pdf' },
+      { model: 'SE30KUS', ratedAC: 30.0, maxDCkW: 52.5, dcInputs: 3, maxPerString: 30, maxStringKw: 12.75, voltage: '480V 3Φ', maxAcA: 36.25, maxDcV: 1000, requiresOptimizer: true, notes: 'Commercial · 480 V grid, UL 1741 SB', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-three-phase-commercial-north-america.pdf' },
+      { model: 'SE40KUS', ratedAC: 40.0, maxDCkW: 70.0, dcInputs: 3, maxPerString: 30, maxStringKw: 12.75, voltage: '480V 3Φ', maxAcA: 48.25, maxDcV: 1000, requiresOptimizer: true, notes: 'Commercial · 480 V grid, UL 1741 SB', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-three-phase-commercial-north-america.pdf' },
+      { model: 'SE80KUS', ratedAC: 80.0, maxDCkW: 140.0, dcInputs: 6, maxPerString: 30, maxStringKw: 12.75, voltage: '480V 3Φ', maxAcA: 96.5, maxDcV: 1000, requiresOptimizer: true, notes: 'Commercial · 480 V grid, 2 Synergy units, UL 1741 SB', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-three-phase-synergy-north-america.pdf' },
+      { model: 'SE100KUS', ratedAC: 100.0, maxDCkW: 175.0, dcInputs: 9, maxPerString: 30, maxStringKw: 12.75, voltage: '480V 3Φ', maxAcA: 120, maxDcV: 1000, requiresOptimizer: true, notes: 'Commercial · 480 V grid, 3 Synergy units, UL 1741 SB', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-three-phase-synergy-north-america.pdf' },
+      { model: 'SE110KUS', ratedAC: 110.0, maxDCkW: 210.0, dcInputs: 9, maxPerString: 30, maxStringKw: 12.75, voltage: '480V 3Φ', maxAcA: 144.3, maxDcV: 1000, requiresOptimizer: true, notes: 'Commercial · 480 V grid, 3 Synergy units, UL 1741 SB', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-three-phase-synergy-north-america.pdf' },
+      { model: 'SE120KUS', ratedAC: 120.0, maxDCkW: 210.0, dcInputs: 9, maxPerString: 30, maxStringKw: 12.75, voltage: '480V 3Φ', maxAcA: 144.3, maxDcV: 1000, requiresOptimizer: true, notes: 'Commercial · 480 V grid, 3 Synergy units, UL 1741 SB', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-three-phase-synergy-north-america.pdf' },
     ]
   },
   // Custom uploads live in their own bucket, separated by type. Uploaded
@@ -17699,6 +17711,7 @@ const INVERTER_DB = {
       ratedAC: 100,
       maxDCkW: 120,         // Recommended max input power (PPV)
       dcInputs: 4,          // 1 (+/-) × 4 protected MCB inputs at 80 A each
+      dcInputA: 80,         // 'Optional MCB inputs, 80 A each' (data sheet)
       dcVoltage: 900,       // Max DC voltage (1000 V optional)
       mpptRangeV: '450–750 V (825 V opt)',
       maxDcCurrentA: 245,
@@ -17721,6 +17734,7 @@ const INVERTER_DB = {
       ratedAC: 250,
       maxDCkW: 300,
       dcInputs: 8,          // 2 (+/-) × 8 protected MCB inputs at 80 A each
+      dcInputA: 80,         // 'Optional MCB inputs, 80 A each' (data sheet)
       dcVoltage: 900,
       mpptRangeV: '450–750 V (825 V opt)',
       maxDcCurrentA: 600,
@@ -17743,6 +17757,7 @@ const INVERTER_DB = {
       ratedAC: 500,
       maxDCkW: 600,
       dcInputs: 16,         // 4 (+/-) × 16 protected MCB inputs at 80 A each
+      dcInputA: 80,         // 'Optional MCB inputs, 80 A each' (data sheet)
       dcVoltage: 900,
       mpptRangeV: '450–750 V (825 V opt)',
       maxDcCurrentA: 1145,
@@ -17842,8 +17857,10 @@ function recommendSolarEdgeOptimizer(panelW) {
 function sizeSolarEdgeSystem(totalDCkW, panelW, panelCount) {
   const invs = INVERTER_DB.solaredge.stringInverter;
   const isCommercial = DS_STATE.customerClass === 'commercial';
-  const scoped = invs.filter(i => i.application === (isCommercial ? 'commercial' : 'residential'));
+  let scoped = invs.filter(i => i.application === (isCommercial ? 'commercial' : 'residential'));
   if (!scoped.length) return null;
+  // Only inverters made for this building's voltage (a 208 V service gets a 208 V inverter, 480 V gets 480 V).
+  if (isCommercial) { const sv = String((document.getElementById('ds-mpu-voltage') || {}).value || ''), want = /480/.test(sv) ? '480' : /208/.test(sv) ? '208' : null; const fit = want ? scoped.filter(i => String(i.voltage).indexOf(want) >= 0) : []; if (fit.length) scoped = fit; }
   if (totalDCkW <= 0 || panelCount <= 0) {
     // Return a 1-unit placeholder using the smallest inverter so UI stays sane pre-design
     const fallback = scoped[0];
@@ -17877,7 +17894,7 @@ function sizeSolarEdgeSystem(totalDCkW, panelW, panelCount) {
     const panelsPerString  = Math.ceil(panelCount / totalStrings);
     const stringPowerW     = panelsPerString * panelW;
     const stringOverCount  = panelsPerString > inv.maxPerString;
-    const stringOverPower  = stringPowerW > inv.maxStringKw * 1000;
+    const stringOverPower  = inv.maxStringKw ? stringPowerW > inv.maxStringKw * 1000 : false;
 
     // Heuristic score: minimize count strongly, then prefer DC/AC near target
     const countScore       = count * 100;
