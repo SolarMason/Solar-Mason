@@ -5600,7 +5600,7 @@ body.ds-mode-ground .ds-ground-only{display:block}
         <div class="ds-field" id="ds-inv-se-opt-field" style="display:none;margin-top:.6rem">
           <label>Power Optimizer <span id="ds-inv-se-opt-rec" class="ds-inv-rec"></span></label>
           <select id="ds-inv-se-opt" onchange="onInverterModelChange()"></select>
-          <div style="margin-top:.3rem;font-size:.6rem;color:#64748B;line-height:1.4;font-style:italic">SolarEdge architecture requires one optimizer per module for per-module MPPT and integrated NEC 690.12 rapid shutdown.</div>
+          <div style="margin-top:.3rem;font-size:.6rem;color:#64748B;line-height:1.4;font-style:italic">SolarEdge architecture requires an optimizer on every module (one for each pair of modules on the commercial S1200 and S1201) for module-level MPPT and integrated NEC 690.12 rapid shutdown.</div>
         </div>
 
         <!-- Rapid shutdown advisory — shown when a string inverter WITHOUT
@@ -14216,7 +14216,7 @@ function ensurePlanSet() {
   if (_planSetLoading) return _planSetLoading;
   _planSetLoading = new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    sc.src = 'planset.js?v=29';
+    sc.src = 'planset.js?v=30';
     sc.onload = () => window.SMPlanSet ? resolve() : reject(new Error('plan set engine did not start'));
     sc.onerror = () => { _planSetLoading = null; reject(new Error('could not download the plan set engine — check the connection and try again')); };
     document.head.appendChild(sc);
@@ -14871,7 +14871,7 @@ async function exportProposal() {
   } else if (r.inverterBrand === 'enphase') {
     inverterDesc = `Enphase ${r.inverterSelection.micro || '—'} microinverter (1 per panel)`;
   } else if (r.inverterBrand === 'solaredge') {
-    inverterDesc = `SolarEdge ${r.inverterSelection.stringInverter || '—'} string inverter + ${r.inverterSelection.optimizer || '—'} optimizer per panel`;
+    inverterDesc = `SolarEdge ${r.inverterSelection.stringInverter || '—'} string inverter + ${r.inverterSelection.optimizer || '—'} optimizers`;
   } else {
     // Custom uploaded inverter — show the model name with its type label
     const customModel = r.inverterSelection.custom || '—';
@@ -18052,7 +18052,8 @@ const INVERTER_DB = {
       { model: 'P1100', rated: 1100, maxVoc: 125, minPanelW: 550, maxPanelW: 1100, efficiency: 99.5, notes: 'Commercial · up to 2 x high power or bifacial modules', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-p-series-commercial-optimizer.pdf', maxIscA: 14.1, maxOutA: 18, dsChecked: '2026-12-30, p. 3' },
       // ─── COMMERCIAL S-SERIES OPTIMIZERS (verified from DS-000122-ROW May 2025) ───
       { model: 'S1000', dsNote: 'No North American data sheet found on the SolarEdge site (Dec 31 2026): input current limit not on file.', rated: 1100, maxVoc: 125, minPanelW: 500, maxPanelW: 1100, efficiency: 99.5, notes: 'Commercial · 2 x modules in series, Sense Connect', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-s1000-s1200-commercial-optimizer.pdf' },
-      { model: 'S1200', rated: 1260, maxVoc: 125, minPanelW: 550, maxPanelW: 1260, efficiency: 99.5, notes: 'Commercial · 2 x high power modules, Sense Connect', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-s1000-s1200-commercial-optimizer.pdf', maxIscA: 20, maxOutA: 18, minString3ph: { 208: 10, 480: 15 }, maxString: 30, dsChecked: '2026-12-31, DS-000132-NAM p. 2-3' },
+      { model: 'S1200', rated: 1260, maxVoc: 125, minPanelW: 550, maxPanelW: 1260, efficiency: 99.5, notes: 'Commercial · 2 x high power modules, Sense Connect', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-s1000-s1200-commercial-optimizer.pdf', maxIscA: 20, maxOutA: 18, minString3ph: { 208: 10, 480: 15 }, maxString: 30, dsChecked: '2026-12-31, DS-000132-NAM p. 2-3', modulesPer: 2, strW: { 208: [10020, 13000, 2], 480: [17550, 23000, 3] } },
+      { model: 'S1201', rated: 1300, maxVoc: 125, minPanelW: 550, maxPanelW: 1300, efficiency: 99.5, notes: 'Commercial · 2 x high power modules', application: 'commercial', dsUrl: 'https://knowledge-center.solaredge.com/sites/kc/files/se-s-series-commercial-power-optimizer-nam.pdf', maxIscA: 20, maxOutA: 18, minString3ph: { 208: 10, 480: 15 }, maxString: 30, maxStringRsd: 27, dsChecked: '2026-12-31, DS-000131-NAM p. 2-3', modulesPer: 2, strW: { 208: [10020, 13000, 2], 480: [17550, 23000, 3] } },
       // ─── COMMERCIAL S1400 HIGH POWER (verified from DS-000205-ROW July 2024) ───
       { model: 'S1400', dsNote: 'No North American data sheet found on the SolarEdge site (Dec 31 2026): input current limit not on file.', rated: 1400, maxVoc: 125, minPanelW: 600, maxPanelW: 1400, efficiency: 99.5, notes: 'Commercial · up to 700W/20A modules, G12 ready, 30.4 kW per string', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-s1400-commercial-optimizer.pdf' },
     ],
@@ -18238,11 +18239,18 @@ function recommendEnphaseMicro(panelW) {
 // Which printed input limits of an optimizer the selected module exceeds. The module record is used only when its
 // wattage is the wattage in use (a typed wattage with no record gives no answer). Voltage is the module's rated Voc;
 // the cold-temperature voltage is checked in the plan set.
+// Modules on one optimizer: two in series where the optimizer is made for it and two modules of this wattage fit its rated input.
+function smOptModules(o, panelW) { return o && o.modulesPer === 2 && 2 * panelW <= o.rated + 1e-9 ? 2 : 1; }
+// Optimizers for a module count spread over the strings as evenly as the plan set does (an odd string has one single-module optimizer).
+function smOptCount(panels, strings, mpo) { strings = Math.max(1, Math.min(strings || 1, panels || 1)); const base = Math.floor(panels / strings), extra = panels % strings; return extra * Math.ceil((base + 1) / mpo) + (strings - extra) * Math.ceil(base / mpo); }
+// Connected power allowed on one string, W: the optimizer data sheet's figure where on its record, else the inverter record's.
+function smStringW(inv, o, strings) { const v = /480/.test(String(inv.voltage)) ? 480 : /208/.test(String(inv.voltage)) ? 208 : 0, sw = o && o.strW && o.strW[v], units = +((String(inv.notes || '').match(/(\d) Synergy/) || [])[1]) || 1; return sw ? (strings / units >= sw[2] ? sw[1] : sw[0]) : inv.maxStringKw * 1000; }
+function smOptSelected() { return (INVERTER_DB.solaredge.optimizer || []).find(q => q.model === (DS_STATE.inverterSelection || {}).optimizer) || null; }
 function smOptLimits(o, panelW) {
-  const p = (typeof findPanelByKey === 'function' && findPanelByKey(DS_STATE.selectedPanelKey)) || null, out = [];
+  const p = (typeof findPanelByKey === 'function' && findPanelByKey(DS_STATE.selectedPanelKey)) || null, out = [], k = smOptModules(o, panelW);
   if (!p || !o || Math.abs((p.w || 0) - panelW) > 0.5) return out;
   if (o.maxIscA && p.isc && p.isc > o.maxIscA + 1e-9) out.push(`module Isc ${p.isc} A over its ${o.maxIscA} A limit`);
-  if (o.maxVoc && p.voc && p.voc > o.maxVoc + 1e-9) out.push(`module Voc ${p.voc} V over its ${o.maxVoc} V limit`);
+  if (o.maxVoc && p.voc && k * p.voc > o.maxVoc + 1e-9) out.push(k === 2 ? `two modules in series, Voc ${(2 * p.voc).toFixed(1)} V, over its ${o.maxVoc} V limit` : `module Voc ${p.voc} V over its ${o.maxVoc} V limit`);
   return out;
 }
 function smOptRecText(o, panelW) { const x = smOptLimits(o, panelW); return `auto: ${o.model}` + (x.length ? ` — no optimizer on file for this class covers this module with its limits confirmed (${x.join('; ')}); the plan set check will fail` : ''); }
@@ -18258,7 +18266,7 @@ function recommendSolarEdgeOptimizer(panelW) {
   if (compatible.length > 0) {
     // Sort by rated power ascending — tightest fit first
     compatible.sort((a, b) => a.rated - b.rated);
-    return compatible.find(covers) || compatible[0];
+    return compatible.find(o => covers(o) && (o.modulesPer !== 2 || smOptModules(o, panelW) === 2)) || compatible.find(covers) || compatible[0];   // first one used as it is made to be used
   }
   // Fall back: any compatible optimizer across both classes
   const anyCompat = opts.filter(o => panelW <= o.rated).sort((a, b) => a.rated - b.rated);
@@ -18331,13 +18339,15 @@ function sizeSolarEdgeSystem(totalDCkW, panelW, panelCount) {
     const totalStrings     = inv.dcInputs * count;
     const panelsPerString  = Math.ceil(panelCount / totalStrings);
     const stringPowerW     = panelsPerString * panelW;
-    const stringOverCount  = panelsPerString > smMaxPerString(inv);
-    const stringOverPower  = stringPowerW > inv.maxStringKw * 1000;
+    const optSel = smOptSelected(), mpo = smOptModules(optSel, panelW), optsPerString = Math.ceil(panelsPerString / mpo), stringCapW = smStringW(inv, optSel, inv.dcInputs);
+    const stringOverCount  = optsPerString > smMaxPerString(inv);
+    const stringOverPower  = stringPowerW > stringCapW;
+    const optMinS = optSel ? ((/3Φ/.test(String(inv.voltage)) && !/1Φ/.test(String(inv.voltage))) ? ((optSel.minString3ph || {})[/480/.test(String(inv.voltage)) ? 480 : 208] || 0) : (optSel.minString1ph || 0)) : 0, stringUnderCount = optMinS > 0 && optsPerString < optMinS;
 
     // Heuristic score: minimize count strongly, then prefer DC/AC near target
     const countScore       = count * 100;
     const ratioScore       = Math.abs(dcAcRatio - TARGET_RATIO) * 10;
-    const overcapPenalty   = (stringOverCount || stringOverPower) ? 500 : 0;
+    const overcapPenalty   = (stringOverCount || stringOverPower || stringUnderCount) ? 500 : 0;
     const score            = countScore + ratioScore + overcapPenalty;
 
     if (!best || score < best.score) {
@@ -18346,7 +18356,7 @@ function sizeSolarEdgeSystem(totalDCkW, panelW, panelCount) {
         totalStrings, stringsPerInverter: inv.dcInputs,
         panelsPerInverter: Math.ceil(panelCount / count),
         panelsPerString,
-        stringOverCount, stringOverPower
+        stringOverCount, stringOverPower, stringUnderCount, optMinS, modulesPerOptimizer: mpo, optimizersPerString: optsPerString, stringCapW
       };
     }
   }
@@ -18360,10 +18370,11 @@ function sizeSolarEdgeSystem(totalDCkW, panelW, panelCount) {
     warnings.push(`DC/AC ratio is ${best.dcAcRatio.toFixed(2)} — clipping losses will begin to show above 1.30.`);
   }
   if (best.stringOverPower) {
-    errors.push(`Panels per string (${best.panelsPerString} × ${panelW}W = ${(best.panelsPerString * panelW / 1000).toFixed(1)} kW) exceeds ${best.inverter.model}'s ${best.inverter.maxStringKw} kW per-string cap. Add another inverter to split strings.`);
+    errors.push(`Panels per string (${best.panelsPerString} × ${panelW}W = ${(best.panelsPerString * panelW / 1000).toFixed(1)} kW) exceeds the ${(best.stringCapW / 1000).toFixed(2)} kW per-string cap (${best.stringCapW !== best.inverter.maxStringKw * 1000 ? DS_STATE.inverterSelection.optimizer + ' data sheet' : best.inverter.model}). Add another inverter to split strings.`);
   }
+  if (best.stringUnderCount) errors.push(`Optimizers per string (${best.optimizersPerString}) is under the ${best.optMinS} the ${DS_STATE.inverterSelection.optimizer} data sheet asks for on this inverter.`);
   if (best.stringOverCount) {
-    errors.push(`Panels per string (${best.panelsPerString}) exceeds the ${smMaxPerString(best.inverter)}-optimizer per-string limit (${smMaxPerString(best.inverter) < best.inverter.maxPerString ? DS_STATE.inverterSelection.optimizer + ' data sheet' : best.inverter.model}).`);
+    errors.push(`Optimizers per string (${best.optimizersPerString}${best.modulesPerOptimizer === 2 ? ', two modules each' : ''}) exceeds the ${smMaxPerString(best.inverter)}-optimizer per-string limit (${smMaxPerString(best.inverter) < best.inverter.maxPerString ? DS_STATE.inverterSelection.optimizer + ' data sheet' : best.inverter.model}).`);
   }
 
   return {
@@ -18375,7 +18386,7 @@ function sizeSolarEdgeSystem(totalDCkW, panelW, panelCount) {
     totalStrings: best.totalStrings,
     stringsPerInverter: best.stringsPerInverter,
     panelsPerInverter: best.panelsPerInverter,
-    panelsPerString: best.panelsPerString,
+    panelsPerString: best.panelsPerString, modulesPerOptimizer: best.modulesPerOptimizer, optimizersPerString: best.optimizersPerString,
     warnings,
     errors
   };
@@ -18482,7 +18493,7 @@ function populateOptimizerDropdown(panelW) {
   optSel.innerHTML = scopedOpts.map(o => {
     const compat = panelW <= o.rated;
     const badge = compat ? '' : ' <svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M10 3L2 17h16z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 8v4M10 14v1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-    return `<option value="${o.model}" ${o.model === recOpt.model ? 'selected' : ''}>${o.model} — ${o.rated}W max${badge}${smOptLimits(o, panelW).map(x => ' — ' + x).join('')}</option>`;
+    return `<option value="${o.model}" ${o.model === recOpt.model ? 'selected' : ''}>${o.model} — ${o.rated}W max${badge}${smOptModules(o, panelW) === 2 ? ' — two modules per optimizer' : ''}${smOptLimits(o, panelW).map(x => ' — ' + x).join('')}</option>`;
   }).join('');
   DS_STATE.inverterSelection.optimizer = recOpt.model;
   const optRec = document.getElementById('ds-inv-se-opt-rec');
@@ -18502,7 +18513,7 @@ function populateSolarEdgeDropdowns(panelW, totalDCkW) {
   optSel.innerHTML = scopedOpts.map(o => {
     const compat = panelW <= o.rated;
     const badge = compat ? '' : ' <svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M10 3L2 17h16z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 8v4M10 14v1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-    return `<option value="${o.model}" ${o.model === recOpt.model ? 'selected' : ''}>${o.model} — ${o.rated}W max${badge}${smOptLimits(o, panelW).map(x => ' — ' + x).join('')}</option>`;
+    return `<option value="${o.model}" ${o.model === recOpt.model ? 'selected' : ''}>${o.model} — ${o.rated}W max${badge}${smOptModules(o, panelW) === 2 ? ' — two modules per optimizer' : ''}${smOptLimits(o, panelW).map(x => ' — ' + x).join('')}</option>`;
   }).join('');
   DS_STATE.inverterSelection.optimizer = recOpt.model;
   const optRec = document.getElementById('ds-inv-se-opt-rec');
@@ -19040,8 +19051,8 @@ function computeBOM() {
       items.push({
         category: 'Optimizers',
         name: `SolarEdge ${opt.model}`,
-        meta: withWarranty(`${opt.rated}W max input · ${opt.notes}`, WARRANTY.solaredgeOptimizer),
-        qty: activeCount
+        meta: withWarranty(`${opt.rated}W max input · ${opt.notes}${smOptModules(opt, parseFloat(document.getElementById('ds-panel-w')?.value) || 0) === 2 ? ' · two modules per optimizer' : ''}`, WARRANTY.solaredgeOptimizer),
+        qty: smOptCount(activeCount, sized ? sized.totalStrings : 1, smOptModules(opt, parseFloat(document.getElementById('ds-panel-w')?.value) || 0))
       });
     }
     if (inv) {

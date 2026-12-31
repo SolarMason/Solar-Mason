@@ -86,7 +86,7 @@
       project: { name: D.project.name || '', address: D.project.address || '', latitude: num(D.project.lat) ? r(D.project.lat, 6) : null, longitude: num(D.project.lng) ? r(D.project.lng, 6) : null },
       groups: (E.groups || []).map(g => ({ id: g.id, modules: g.n, kind: g.kind })), modulesPerString: E.topology === 'string' ? (inv.perString || null) : null, stringCount: E.topology === 'string' ? (E.groups || []).length : null,
       inverter: Object.assign({ manufacturer: inv.se ? 'SolarEdge' : (/Enphase/.test(inv.label || '') ? 'Enphase' : ''), model: String(inv.model || 'inverter'), quantity: Math.max(1, inv.count || 1), acKw: r(acKw / Math.max(1, inv.count || 1), 3), acVoltage: E._invV || E.acVolts, phases: (E._invV ? E._inv3 : three) ? 3 : 1 }, approvedInverter(inv.model)),
-      optimizer: inv.optimizer ? { model: String(inv.optimizer), quantity: D.n } : null, other,
+      optimizer: inv.optimizer ? { model: String(inv.optimizer), quantity: inv.nOpt || D.n } : null, other,
       acKw: r(acKw, 3), dcAcRatio: acKw > 0 ? r(D.kw / acKw, 3) : null, maxSystemVoltageV: num(E.dcMaxV) ? r(E.dcMaxV, 1) : (num(E.vocCold) ? r(E.vocCold, 1) : null), stringVocColdV: E.topology === 'string' && !inv.se && num(E.dcMaxV) ? r(E.dcMaxV, 1) : null,
       acCurrentA: r(E.Isrc, 1), overcurrentDeviceA: E.pvOcpd, interconnection: E.interconnect.method === 'load' ? `load side: ${E.pvOcpd} A back-fed breaker in a ${E.interconnect.bus} A panel with a ${E.interconnect.main} A main` : `supply side: ${E.pvOcpd} A fused disconnect ahead of the ${E.interconnect.main} A main`,
       service: D.svc.label + ', ' + D.svc.main + ' A', open,
