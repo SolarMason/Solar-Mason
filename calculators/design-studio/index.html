@@ -14216,7 +14216,7 @@ function ensurePlanSet() {
   if (_planSetLoading) return _planSetLoading;
   _planSetLoading = new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    sc.src = 'planset.js?v=28';
+    sc.src = 'planset.js?v=29';
     sc.onload = () => window.SMPlanSet ? resolve() : reject(new Error('plan set engine did not start'));
     sc.onerror = () => { _planSetLoading = null; reject(new Error('could not download the plan set engine — check the connection and try again')); };
     document.head.appendChild(sc);
@@ -18051,10 +18051,10 @@ const INVERTER_DB = {
       { model: 'P950',  rated: 950,  maxVoc: 125, minPanelW: 450, maxPanelW: 950, efficiency: 99.5, notes: 'Commercial · up to 2 x high power or bifacial modules', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-p-series-commercial-optimizer.pdf', maxIscA: 14.1, maxOutA: 18, dsChecked: '2026-12-30, p. 3' },
       { model: 'P1100', rated: 1100, maxVoc: 125, minPanelW: 550, maxPanelW: 1100, efficiency: 99.5, notes: 'Commercial · up to 2 x high power or bifacial modules', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-p-series-commercial-optimizer.pdf', maxIscA: 14.1, maxOutA: 18, dsChecked: '2026-12-30, p. 3' },
       // ─── COMMERCIAL S-SERIES OPTIMIZERS (verified from DS-000122-ROW May 2025) ───
-      { model: 'S1000', rated: 1100, maxVoc: 125, minPanelW: 500, maxPanelW: 1100, efficiency: 99.5, notes: 'Commercial · 2 x modules in series, Sense Connect', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-s1000-s1200-commercial-optimizer.pdf' },
-      { model: 'S1200', rated: 1300, maxVoc: 125, minPanelW: 550, maxPanelW: 1300, efficiency: 99.5, notes: 'Commercial · 2 x high power modules, Sense Connect', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-s1000-s1200-commercial-optimizer.pdf' },
+      { model: 'S1000', dsNote: 'No North American data sheet found on the SolarEdge site (Dec 31 2026): input current limit not on file.', rated: 1100, maxVoc: 125, minPanelW: 500, maxPanelW: 1100, efficiency: 99.5, notes: 'Commercial · 2 x modules in series, Sense Connect', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-s1000-s1200-commercial-optimizer.pdf' },
+      { model: 'S1200', rated: 1260, maxVoc: 125, minPanelW: 550, maxPanelW: 1260, efficiency: 99.5, notes: 'Commercial · 2 x high power modules, Sense Connect', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-s1000-s1200-commercial-optimizer.pdf', maxIscA: 20, maxOutA: 18, minString3ph: { 208: 10, 480: 15 }, maxString: 30, dsChecked: '2026-12-31, DS-000132-NAM p. 2-3' },
       // ─── COMMERCIAL S1400 HIGH POWER (verified from DS-000205-ROW July 2024) ───
-      { model: 'S1400', rated: 1400, maxVoc: 125, minPanelW: 600, maxPanelW: 1400, efficiency: 99.5, notes: 'Commercial · up to 700W/20A modules, G12 ready, 30.4 kW per string', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-s1400-commercial-optimizer.pdf' },
+      { model: 'S1400', dsNote: 'No North American data sheet found on the SolarEdge site (Dec 31 2026): input current limit not on file.', rated: 1400, maxVoc: 125, minPanelW: 600, maxPanelW: 1400, efficiency: 99.5, notes: 'Commercial · up to 700W/20A modules, G12 ready, 30.4 kW per string', application: 'commercial', datasheet: '/datasheets/inverters/solaredge-s1400-commercial-optimizer.pdf' },
     ],
     stringInverter: [
       // ─── RESIDENTIAL HD-WAVE SINGLE-PHASE (US) ───
@@ -18246,6 +18246,7 @@ function smOptLimits(o, panelW) {
   return out;
 }
 function smOptRecText(o, panelW) { const x = smOptLimits(o, panelW); return `auto: ${o.model}` + (x.length ? ` — no optimizer on file for this class covers this module with its limits confirmed (${x.join('; ')}); the plan set check will fail` : ''); }
+function smMaxPerString(inv) { const o = (INVERTER_DB.solaredge.optimizer || []).find(q => q.model === (DS_STATE.inverterSelection || {}).optimizer); return o && o.maxString ? Math.min(inv.maxPerString, o.maxString) : inv.maxPerString; }
 function recommendSolarEdgeOptimizer(panelW) {
   const opts = INVERTER_DB.solaredge.optimizer, mp = (typeof findPanelByKey === 'function' && findPanelByKey(DS_STATE.selectedPanelKey)) || null, known = !!(mp && Math.abs((mp.w || 0) - panelW) <= 0.5),
     covers = o => (!known || !!(o.maxIscA && o.maxVoc)) && smOptLimits(o, panelW).length === 0;   // a record with no printed limit on file is not preferred over the usual pick
@@ -18330,7 +18331,7 @@ function sizeSolarEdgeSystem(totalDCkW, panelW, panelCount) {
     const totalStrings     = inv.dcInputs * count;
     const panelsPerString  = Math.ceil(panelCount / totalStrings);
     const stringPowerW     = panelsPerString * panelW;
-    const stringOverCount  = panelsPerString > inv.maxPerString;
+    const stringOverCount  = panelsPerString > smMaxPerString(inv);
     const stringOverPower  = stringPowerW > inv.maxStringKw * 1000;
 
     // Heuristic score: minimize count strongly, then prefer DC/AC near target
@@ -18362,7 +18363,7 @@ function sizeSolarEdgeSystem(totalDCkW, panelW, panelCount) {
     errors.push(`Panels per string (${best.panelsPerString} × ${panelW}W = ${(best.panelsPerString * panelW / 1000).toFixed(1)} kW) exceeds ${best.inverter.model}'s ${best.inverter.maxStringKw} kW per-string cap. Add another inverter to split strings.`);
   }
   if (best.stringOverCount) {
-    errors.push(`Panels per string (${best.panelsPerString}) exceeds ${best.inverter.model}'s ${best.inverter.maxPerString}-optimizer per-string limit.`);
+    errors.push(`Panels per string (${best.panelsPerString}) exceeds the ${smMaxPerString(best.inverter)}-optimizer per-string limit (${smMaxPerString(best.inverter) < best.inverter.maxPerString ? DS_STATE.inverterSelection.optimizer + ' data sheet' : best.inverter.model}).`);
   }
 
   return {

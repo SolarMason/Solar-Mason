@@ -84,7 +84,8 @@
   const CVAL = { '14': [389, 389], '12': [617, 617], '10': [981, 982], '8': [1557, 1559], '6': [2425, 2430], '4': [3806, 3826], '3': [4774, 4811], '2': [5907, 6044], '1': [7293, 7493], '1/0': [8925, 9317], '2/0': [10755, 11424], '3/0': [12844, 13923], '4/0': [15082, 16673], '250': [16483, 18594], '300': [18177, 20868], '350': [19704, 22737], '400': [20566, 24297], '500': [22185, 26706] };
   // Typical transformer impedance (%Z, nameplate) by kVA — Bussmann Table 5. Used only until the real nameplate value is typed in.
   const XF3 = [45, 75, 112.5, 150, 225, 300, 500, 750, 1000, 1500, 2000, 2500], XF1 = [25, 37.5, 50, 75, 100, 167];
-  const xfZ = (kva, three, V) => !three ? (kva <= 75 ? 1.5 : 1.6) : kva >= 2000 ? 4.0 : kva >= 750 ? 3.5 : V > 300 ? (kva <= 112.5 ? 1.0 : kva <= 300 ? 1.2 : 1.3) : ({ 45: 1.0, 75: 1.0, 112.5: 1.11, 150: 1.07, 225: 1.12, 300: 1.11, 500: 1.24 }[kva] || 1.0);
+  // Assumed utility transformer impedance, %: Eaton Bussmann SPD handbook Table 4.1.7.1.a (data/transformer-impedance.json).
+  const xfZ = PS.xfZ = (kva, three, V) => !three ? (kva <= 75 ? 1.5 : 1.6) : kva >= 2000 ? 4.0 : kva >= 750 ? 3.5 : V > 300 ? (kva <= 112.5 ? 1.0 : kva <= 300 ? 1.2 : 1.3) : ({ 45: 1.0, 75: 1.0, 112.5: 1.11, 150: 1.07, 225: 1.12, 300: 1.11, 500: 1.24 }[kva] || 1.0);
   const AIC_STD = [10, 14, 18, 22, 25, 35, 42, 65, 100, 200];
   const KCMIL = { '14': 4.11, '12': 6.53, '10': 10.38, '8': 16.51, '6': 26.24, '4': 41.74, '3': 52.62, '2': 66.36, '1': 83.69, '1/0': 105.6, '2/0': 133.1, '3/0': 167.8, '4/0': 211.6, '250': 250, '300': 300, '350': 350, '400': 400, '500': 500 };
   // Grounding electrode conductor, copper, by the largest service conductor (NEC Table 250.66).
@@ -283,8 +284,8 @@
         if (!opt.maxOutA) E.assumptions.push(`Optimizer output current is taken as 15 A: the largest output current of ${optimizer || 'the optimizer'} is not on its record. Confirm on the data sheet; some models deliver 18 A.`);
         E.checks.push({ name: 'Module cold open-circuit voltage vs. optimizer input limit', value: vocCold ? f1(vocCold) + ' V' : 'module Voc not on file', limit: opt.maxVoc ? opt.maxVoc + ' V max (' + optimizer + ')' : 'confirm on data sheet', pass: vocCold && opt.maxVoc ? vocCold <= opt.maxVoc : null, ref: 'NEC 690.7' });
         E.checks.push({ name: 'Module short-circuit current vs. optimizer input limit', value: mod.isc ? f1(mod.isc, 2) + ' A' : 'module Isc not on file', limit: opt.maxIscA ? opt.maxIscA + ' A max (' + optimizer + ' data sheet' + (opt.maxIscHubA ? '; ' + opt.maxIscHubA + ' A only with a Home Hub inverter' : '') + ')' : 'not on file: confirm on data sheet', pass: mod.isc && opt.maxIscA ? mod.isc <= opt.maxIscA : null, ref: 'manufacturer limit, NEC 110.3(B)' });
-        const minS = (!inv3 && opt.minString1ph) || 0;
-        E.checks.push({ name: 'Optimizers per string', value: Math.max(...E.groups.map(g => g.n)) + ' longest · ' + Math.min(...E.groups.map(g => g.n)) + ' shortest', limit: (inv.maxPerString || '—') + ' max; ' + (minS ? minS + ' min (optimizer data sheet, single-phase inverter)' : 'minimum per the inverter data sheet'), pass: inv.maxPerString ? Math.max(...E.groups.map(g => g.n)) <= inv.maxPerString && (!minS || Math.min(...E.groups.map(g => g.n)) >= minS) : null, ref: 'manufacturer limit' });
+        const maxS = opt.maxString ? Math.min(inv.maxPerString || 1e9, opt.maxString) : inv.maxPerString, minS3 = (inv3 && opt.minString3ph && opt.minString3ph[invV]) || 0, minS = (!inv3 && opt.minString1ph) || minS3 || 0;
+        E.checks.push({ name: 'Optimizers per string', value: Math.max(...E.groups.map(g => g.n)) + ' longest · ' + Math.min(...E.groups.map(g => g.n)) + ' shortest', limit: (maxS || '—') + ' max' + (opt.maxString && maxS === opt.maxString ? ' (optimizer data sheet)' : '') + '; ' + (minS ? minS + (minS3 ? ` min (optimizer data sheet, ${invV} V three-phase inverter)` : ' min (optimizer data sheet, single-phase inverter)') : 'minimum per the inverter data sheet'), pass: maxS ? Math.max(...E.groups.map(g => g.n)) <= maxS && (!minS || Math.min(...E.groups.map(g => g.n)) >= minS) : null, ref: 'manufacturer limit' });
         const sKw = Math.max(...E.groups.map(g => g.n)) * (mod.w || 0) / 1000;
         if (inv.maxStringKw) E.checks.push({ name: 'String power', value: f1(sKw, 2) + ' kW longest string', limit: inv.maxStringKw + ' kW max', pass: sKw <= inv.maxStringKw + 1e-6, ref: 'manufacturer limit' });
         const vdc = inv.maxDcV || inv.dcVoltage || (inv3 ? 1000 : 480);
@@ -294,7 +295,7 @@
         if (inv.dsNote) E.assumptions.push(inv.dsNote);
         if (inv.datasheet && !inv.dsChecked) E.assumptions.push(`Inverter ${inv.model}: a data sheet is on file but the catalogue values have not been compared with it.`);
         add({ tag: '1', from: 'PV module', to: 'Power optimizer (under each module)', I: mod.isc || 0, I125: 0, dc: true, volts: mod.voc || 0, wire: 'Module leads, factory connectors (PV wire)', egc: 'bonded by racking', conduit: 'free air under array', ocpd: 0, vd: 0, len: 0, kind: 'dc-module', note: 'One module per optimizer.' });
-        const c = mkCircuit('2', 'Optimizer string', 'Inverter DC input', Iopt, { ocpd: 20, ccc: Math.min(E.groups.length, 4) * 2, len: D.lenDc, roof: true, volts: inv.dcNominalV || (inv3 ? 750 : 380), dc: true, minSz: '10', insul: 'PV wire / THWN-2', kind: 'dc-string', circuitsInConduit: Math.min(E.groups.length, 4), note: `${E.groups.length} string${E.groups.length > 1 ? 's' : ''}; optimizer output limited to ${Iopt} A; string voltage regulated by the inverter. String fuses: see the check on PV-4.` });
+        const c = mkCircuit('2', 'Optimizer string', 'Inverter DC input', Iopt, { ocpd: nextOcpd(1.25 * Iopt), ccc: Math.min(E.groups.length, 4) * 2, len: D.lenDc, roof: true, volts: inv.dcNominalV || (inv3 ? 750 : 380), dc: true, minSz: '10', insul: 'PV wire / THWN-2', kind: 'dc-string', circuitsInConduit: Math.min(E.groups.length, 4), note: `${E.groups.length} string${E.groups.length > 1 ? 's' : ''}; optimizer output limited to ${Iopt} A; string voltage regulated by the inverter. String fuses: see the check on PV-4.` });
         c.ocpd = 0; c.maxV = vdc; E.dcMaxV = vdc;
         parallelCheck(c, Iopt, null, 0);
       } else {
@@ -429,7 +430,7 @@
       if (E.xfmr) { const x = E.xfmr, f2 = Ipv * x.secV * 1.732 * (0.9 * x.z) / (100000 * x.kva); E.fault.Iinv = (x.secV / x.priV) * (1 / (1 + f2)) * Ipv; E.fault.aicInv = aic(E.fault.Iinv + kInv * x.Ipri * (E.Isrc ? 1 : 0)); }
       E.gec = { sz: gecFor((KCMIL[sc.sz] || 500) * sc.sets), svcWire: E.fault.svcWire };
       if (!faOk || Irest > 0) E.assumptions.push(`Fault current from the ${!faOk ? 'inverters' : 'battery'} is taken as 1.2 times rated output current: the maker's printed figure is not on file${!faOk && iv.model ? ' for ' + iv.model + ' at ' + (E._invV || E.acVolts) + ' V' : ''}. Confirm on the data sheet.`);
-      if (est) E.assumptions.push(`Available fault current is worked from an estimated ${kvaT} kVA utility transformer at ${zT} % impedance and ${Lsvc} ft of service conductor. Ask the utility for the transformer size and impedance (or the available fault current at the meter) and enter them in the plan set details.`);
+      if (est) E.assumptions.push(`Available fault current is worked from an estimated ${kvaT} kVA utility transformer at ${zT} % impedance and ${Lsvc} ft of service conductor. Ask the utility for the transformer size and impedance (or the available fault current at the meter) and enter them in the plan set details. The impedance is from the Eaton Bussmann handbook table; a utility's transformer can have less, which gives more fault current.`);
     }
     return E;
   };
@@ -1345,7 +1346,6 @@
     ['Trunk cable of another maker, or an Enphase model with no printed table: 12 AWG copper, one connector per module', 'Chapter 9 Table 8; cable data to be confirmed', 'check'],
     ['Conduit fill for PV wire: area from the largest outside diameter printed by four cable makers, 2 kV, standard stranding', 'Chapter 9 Table 1 Note 6; Southwire SPEC 45411, Encore Wire (7/2/24), Service Wire PV-2kV, Kris-Tech KTW-STD-00005 D', 'check'],
     ['Section numbers on labels for the 2017 edition (690.53 content, 690.33, Article 706) and the 2023 edition (705.12 marking, 690.54)', 'numbering differs between editions — not checked', 'unverified'],
-    ['Single-phase utility transformer impedance 1.5 / 1.6 % (may not be the lowest in service)', 'source not on file', 'unverified'],
     ['Voltage drop on AC circuits: the larger of DC and AC resistance for the raceway. Reactance is left out (inverter output at unity power factor)', 'Chapter 9 Tables 8 and 9', 'check'],
     ['Busbar: main breaker + source breaker rating ≤ 120 % of the busbar (the rule allows 125 % of source current; the breaker rating used here is never less), source breaker at the opposite end', '705.12(B)(3)(2)', 'check'],
     ['Supply-side connection: source output not over the service rating; 6 AWG copper minimum', '705.11', 'check'],
@@ -1359,8 +1359,7 @@
     ['DC arc-fault and ground-fault protection (stated as items to confirm; not calculated)', '690.11, 690.41(B)', 'check'],
     ['Energy storage size limits in dwellings', 'IRC R328.5', 'check'],
     ['Short-circuit "C" values, 600 V copper, steel and non-magnetic conduit', 'Eaton Bussmann point-to-point method (not an NEC table)', 'check'],
-    ['Typical utility transformer impedance, single-phase and three-phase 208 V', 'Eaton Bussmann typical-impedance table (not an NEC table)', 'check'],
-    ['Typical transformer impedance at 480 V: 1.0 / 1.2 / 1.3 %', 'source not on file', 'unverified'],
+    ['Assumed utility transformer impedance where the utility has given none: single-phase 1.5 % to 75 kVA and 1.6 % above; three-phase 208 V and 480 V by size; taken 10 % low', 'Eaton Bussmann SPD handbook (Publication 3002, Feb 2018), Table 4.1.7.1.a (not an NEC table); single-phase above 167 kVA is beyond the table', 'check'],
     ['Inverter fault current as printed by the maker: SolarEdge single-phase (A for 20 ms), SolarEdge 480 V three-phase (breaking RMS), Enphase IQ8 (RMS over three cycles)', 'SolarEdge MAN-01-00541-1.4; SolarEdge technical note v1.1 (Nov 2026); Enphase data sheets — data/inverter-fault-current.json', 'check'],
     ['Inverter or battery with no printed fault current on file (SE5700H-US, SE90K, IQ8H-3P, batteries, central inverters): 1.2 × rated output current', 'planning figure; confirm on the data sheet', 'unverified'],
     ['Line-to-neutral fault on a centre-tapped transformer: 1.5 × the line-to-line value at the terminals', 'Eaton Bussmann point-to-point method (not an NEC table)', 'check'],
