@@ -1,0 +1,311 @@
+{
+  "format": "sems-equipment-prices",
+  "schemaVersion": "1.1.0",
+  "source": "equipment-price-file",
+  "asOf": "2026-12-29",
+  "currency": "USD",
+  "rule": {
+    "markup": 1.22,
+    "escalationPerYear": 1.1,
+    "baseYear": 2026
+  },
+  "note": "Prices of bought-in equipment: modules and inverters. NOT set on the admin page: that page prices SEMS manufactured parts only. Change a number here through GitHub. SEMS and Solar Mason read the same file, so both show the same number. null means 'on request'. RULE: a row that states its cost is priced at cost x rule.markup in rule.baseYear and x rule.escalationPerYear for each year after; its price field is the base-year figure. A row with a price and no cost is shown as written. Inverter rows are made from data/ppnl-approved-inverters.json (key inverter.<unified inverter id>; a price is for the representative model named, not for every model of the family; a family with no row is on request). A live price feed can replace this file without changing either app: see docs/UNIFIED-BACKEND.md.",
+  "prices": {
+    "modules": {
+      "price": null,
+      "unit": "watt"
+    },
+    "cost.modules": {
+      "price": null,
+      "unit": "watt"
+    },
+    "inverter.inv_01mb274zhcns6jq305gtrgerh4": {
+      "price": 4879.99,
+      "cost": 3999.99,
+      "unit": "each",
+      "inverterId": "inv_01mb274zhcns6jq305gtrgerh4",
+      "family": "eg4-12kpv-18kpv",
+      "representativeModel": "EG4 18kPV-12LV (IV-12000-HYB-AW) 12 kW all-in-one hybrid inverter",
+      "samples": 3
+    },
+    "inverter.inv_01mb274zhenarb4h1t948fkdbc": {
+      "price": 4391.99,
+      "cost": 3599.99,
+      "unit": "each",
+      "inverterId": "inv_01mb274zhenarb4h1t948fkdbc",
+      "family": "eg4-flexboss",
+      "representativeModel": "EG4 FlexBOSS21 (IV-16000-HYB-AW-FX) 16 kW hybrid inverter",
+      "samples": 3
+    },
+    "inverter.inv_01mb274zhhj2n6hyv1tkr53qgs": {
+      "price": 190.69,
+      "cost": 156.3,
+      "unit": "each",
+      "inverterId": "inv_01mb274zhhj2n6hyv1tkr53qgs",
+      "family": "enphase-iq7",
+      "representativeModel": "IQ7+ (IQ7PLUS-72-2-US / IQ7PLUS-72-M-US)",
+      "samples": 3
+    },
+    "inverter.inv_01mb274zhks4vmx0f67m9r61n2.1": {
+      "price": 225,
+      "cost": 184.43,
+      "unit": "each",
+      "inverterId": "inv_01mb274zhks4vmx0f67m9r61n2",
+      "family": "enphase-iq8",
+      "representativeModel": "IQ8PLUS-72-2-US / IQ8PLUS-72-M-US",
+      "samples": null
+    },
+    "inverter.inv_01mb274zhks4vmx0f67m9r61n2.2": {
+      "price": 252.32,
+      "cost": 206.82,
+      "unit": "each",
+      "inverterId": "inv_01mb274zhks4vmx0f67m9r61n2",
+      "family": "enphase-iq8",
+      "representativeModel": "IQ8M-72-2-US",
+      "samples": null
+    },
+    "inverter.inv_01mb274zhks4vmx0f67m9r61n2.3": {
+      "price": 267.52,
+      "cost": 219.28,
+      "unit": "each",
+      "inverterId": "inv_01mb274zhks4vmx0f67m9r61n2",
+      "family": "enphase-iq8",
+      "representativeModel": "IQ8A-72-M-US",
+      "samples": null
+    },
+    "inverter.inv_01mb274zhks4vmx0f67m9r61n2.4": {
+      "price": 290.79,
+      "cost": 238.35,
+      "unit": "each",
+      "inverterId": "inv_01mb274zhks4vmx0f67m9r61n2",
+      "family": "enphase-iq8",
+      "representativeModel": "IQ8H / IQ8HC / IQ8P class (384 VA)",
+      "samples": null
+    },
+    "inverter.inv_01mb274zhn3nep835g3hcdr4aw": {
+      "price": 204.7,
+      "cost": 167.79,
+      "unit": "each",
+      "inverterId": "inv_01mb274zhn3nep835g3hcdr4aw",
+      "family": "enphase-iq9",
+      "representativeModel": "IQ9N-3P (IQ9N-3P-277-A-DOM-US)",
+      "samples": 3
+    },
+    "inverter.inv_01mb274zhqjd67amteseeytnvv": {
+      "price": 5915.17,
+      "cost": 4848.5,
+      "unit": "each",
+      "inverterId": "inv_01mb274zhqjd67amteseeytnvv",
+      "family": "fortress-envy",
+      "representativeModel": "Fortress Power Envy True 12 kW hybrid inverter",
+      "samples": 2
+    },
+    "inverter.inv_01mb274zhs7st7gnbswcjzr1qn": {
+      "price": 2991.5,
+      "cost": 2452.05,
+      "unit": "each",
+      "inverterId": "inv_01mb274zhs7st7gnbswcjzr1qn",
+      "family": "fronius-primo-gen24",
+      "representativeModel": "Primo GEN24 7.7 208-240 (4,210,143,800, non-Plus)",
+      "samples": 2
+    },
+    "inverter.inv_01mb274zhvzqvk1k53vazwpg1s": {
+      "price": 2745.83,
+      "cost": 2250.68,
+      "unit": "each",
+      "inverterId": "inv_01mb274zhvzqvk1k53vazwpg1s",
+      "family": "goodwe-es-us20",
+      "representativeModel": "GoodWe GW11K4-ES-US20",
+      "samples": 2
+    },
+    "inverter.inv_01mb274zhx4eadfxe3w53t56ct": {
+      "price": 2492.46,
+      "cost": 2043,
+      "unit": "each",
+      "inverterId": "inv_01mb274zhx4eadfxe3w53t56ct",
+      "family": "goodwe-ms-us30",
+      "representativeModel": "GoodWe GW9600-MS-US30",
+      "samples": 2
+    },
+    "inverter.inv_01mb274zj0h9c0te956p9w1nwh": {
+      "price": 1796.66,
+      "cost": 1472.67,
+      "unit": "each",
+      "inverterId": "inv_01mb274zj0h9c0te956p9w1nwh",
+      "family": "growatt-min-tl-xh-us",
+      "representativeModel": "Growatt MIN 7600TL-XH-US (V3)",
+      "samples": 3
+    },
+    "inverter.inv_01mb274zj20gsaadxqzt2k0jxr": {
+      "price": 7606.7,
+      "cost": 6235,
+      "unit": "each",
+      "inverterId": "inv_01mb274zj20gsaadxqzt2k0jxr",
+      "family": "luxpower-lxp-lb-us",
+      "representativeModel": "LuxPower LXP-LB-US 12K hybrid inverter",
+      "samples": 1
+    },
+    "inverter.inv_01mb274zj42zp23mbe8y70ynvj": {
+      "price": 24093.78,
+      "cost": 19749,
+      "unit": "each",
+      "inverterId": "inv_01mb274zj42zp23mbe8y70ynvj",
+      "family": "mango-power-m-hybrid",
+      "representativeModel": "Mango Power M complete system, 12 kW inverter + 15 kWh battery (inverter is not sold separately)",
+      "samples": 2
+    },
+    "inverter.inv_01mb274zj6x0e1sr8cj3tchtxj": {
+      "price": 3294,
+      "cost": 2700,
+      "unit": "each",
+      "inverterId": "inv_01mb274zj6x0e1sr8cj3tchtxj",
+      "family": "qcells-qvolt",
+      "representativeModel": "Q CELLS Q.VOLT H7.6SX 7.6 kW inverter (for Q.HOME CORE system)",
+      "samples": 1
+    },
+    "inverter.inv_01mb274zjaeej723s0w2ps3jag": {
+      "price": 11453.97,
+      "cost": 9388.5,
+      "unit": "each",
+      "inverterId": "inv_01mb274zjaeej723s0w2ps3jag",
+      "family": "sigenergy-sigenstor-ec",
+      "representativeModel": "SigenStor EC SP US (sold in US only as part of SigenStor battery system kits; EC-only price TBD)",
+      "samples": 2
+    },
+    "inverter.inv_01mb274zjc8k46dhhymta97914": {
+      "price": 3244.98,
+      "cost": 2659.82,
+      "unit": "each",
+      "inverterId": "inv_01mb274zjc8k46dhhymta97914",
+      "family": "sma-sunny-boy-smart-energy",
+      "representativeModel": "SBSE7.7-US-50",
+      "samples": 3
+    },
+    "inverter.inv_01mb274zjhfnf090zfkvm251wf": {
+      "price": 16059.26,
+      "cost": 13163.33,
+      "unit": "each",
+      "inverterId": "inv_01mb274zjhfnf090zfkvm251wf",
+      "family": "sma-sunny-highpower",
+      "representativeModel": "SHP 125-US-21",
+      "samples": 3
+    },
+    "inverter.inv_01mb274zjkpj5raycc0tzsapcn": {
+      "price": 4802.91,
+      "cost": 3936.81,
+      "unit": "each",
+      "inverterId": "inv_01mb274zjkpj5raycc0tzsapcn",
+      "family": "sma-sunny-tripower",
+      "representativeModel": "STP 20-US-50 (Sunny Tripower X 20kW)",
+      "samples": 3
+    },
+    "inverter.inv_01mb274zjnp49da7znekpc330z.1": {
+      "price": 3224.02,
+      "cost": 2642.64,
+      "unit": "each",
+      "inverterId": "inv_01mb274zjnp49da7znekpc330z",
+      "family": "solaredge-home-hub",
+      "representativeModel": "SE7600H-US",
+      "samples": null
+    },
+    "inverter.inv_01mb274zjnp49da7znekpc330z.2": {
+      "price": 4571.34,
+      "cost": 3747,
+      "unit": "each",
+      "inverterId": "inv_01mb274zjnp49da7znekpc330z",
+      "family": "solaredge-home-hub",
+      "representativeModel": "SE11400H-US",
+      "samples": null
+    },
+    "inverter.inv_01mb274zjs57af3esa6gwc7nyf": {
+      "price": 12200,
+      "cost": 10000,
+      "unit": "each",
+      "inverterId": "inv_01mb274zjs57af3esa6gwc7nyf",
+      "family": "solaredge-three-phase",
+      "representativeModel": "SE100KUS (SE100K-US, 100kW Synergy, 277/480V)",
+      "samples": 1
+    },
+    "inverter.inv_01mb274zjv6adnqz3tb4xn0h47": {
+      "price": 14327.47,
+      "cost": 11743.83,
+      "unit": "each",
+      "inverterId": "inv_01mb274zjv6adnqz3tb4xn0h47",
+      "family": "solark-3p",
+      "representativeModel": "Sol-Ark 30K-3P-208V commercial hybrid inverter",
+      "samples": 3
+    },
+    "inverter.inv_01mb274zjx020wtpvxyx697ks6": {
+      "price": 7807.59,
+      "cost": 6399.66,
+      "unit": "each",
+      "inverterId": "inv_01mb274zjx020wtpvxyx697ks6",
+      "family": "solark-limitless",
+      "representativeModel": "Sol-Ark Limitless 15K-2P-N (SA-15K-2P-N) 15 kW hybrid inverter",
+      "samples": 3
+    },
+    "inverter.inv_01mb274zjz7cabmd4npx2g67tx": {
+      "price": 6074.73,
+      "cost": 4979.29,
+      "unit": "each",
+      "inverterId": "inv_01mb274zjz7cabmd4npx2g67tx",
+      "family": "solark-sa",
+      "representativeModel": "Sol-Ark 12K-2P (SA-12K-P) 12 kW hybrid inverter",
+      "samples": 3
+    },
+    "inverter.inv_01mb274zk626v3hw7ev0ec3d11": {
+      "price": 2705.76,
+      "cost": 2217.84,
+      "unit": "each",
+      "inverterId": "inv_01mb274zk626v3hw7ev0ec3d11",
+      "family": "solis-1p-4g",
+      "representativeModel": "Solis-1P10K-4G-US",
+      "samples": 2
+    },
+    "inverter.inv_01mb274zkax250vqtd76gpzdqh": {
+      "price": 10417.51,
+      "cost": 8538.94,
+      "unit": "each",
+      "inverterId": "inv_01mb274zkax250vqtd76gpzdqh",
+      "family": "solis-s5-gc",
+      "representativeModel": "Solis S5-GC100K-US",
+      "samples": 2
+    },
+    "inverter.inv_01mb274zkc8n0vp3awq6dgrfze": {
+      "price": 3339.32,
+      "cost": 2737.15,
+      "unit": "each",
+      "inverterId": "inv_01mb274zkc8n0vp3awq6dgrfze",
+      "family": "solis-s6-eh1p",
+      "representativeModel": "Solis S6-EH1P11.4K-H-US",
+      "samples": 2
+    },
+    "inverter.inv_01mb274zke39jzhk234z6zjpyr": {
+      "price": 6146.45,
+      "cost": 5038.07,
+      "unit": "each",
+      "inverterId": "inv_01mb274zke39jzhk234z6zjpyr",
+      "family": "solis-s6-eh2p",
+      "representativeModel": "Solis S6-EH2P16K03-SV-YD-L-US",
+      "samples": 3
+    },
+    "inverter.inv_01mb274zkjvqmg1202qrt661pf": {
+      "price": 6956.29,
+      "cost": 5701.88,
+      "unit": "each",
+      "inverterId": "inv_01mb274zkjvqmg1202qrt661pf",
+      "family": "solis-s6-gc",
+      "representativeModel": "Solis S6-GC50K-US-RSS (Tigo transmitter variant)",
+      "samples": 1
+    },
+    "inverter.inv_01mb274zkm8fqgq4er7g41e491": {
+      "price": 2888.14,
+      "cost": 2367.33,
+      "unit": "each",
+      "inverterId": "inv_01mb274zkm8fqgq4er7g41e491",
+      "family": "tigo-tsi",
+      "representativeModel": "Tigo EI Inverter TSI-11.4K-US (11.4 kW)",
+      "samples": 3
+    }
+  }
+}

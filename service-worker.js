@@ -5,7 +5,7 @@
    serves the homepage.
    ============================================================ */
 
-const VERSION = 'v1.4.4';
+const VERSION = 'v1.5.12';
 const STATIC_CACHE = `sm-static-${VERSION}`;
 const RUNTIME_CACHE = `sm-runtime-${VERSION}`;
 

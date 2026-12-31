@@ -1,0 +1,44 @@
+{
+  "format": "sems-solarmason-feed",
+  "schemaVersion": "0.1.0",
+  "status": "DRAFT-FOR-SEMS-ADOPTION",
+  "note": "Quoting assumptions, credit assumptions and where each catalogue item is made, for both apps. Nothing about prices, credits or origin is typed into either app. This copy is a draft of the shape, written on the Solar Mason side; it holds NO data yet: every value is null or empty until the researched values are delivered, and the app then behaves as it did before the feed existed. Plain-terms guidance is NOT in this file: it is the separate guidance feed (policy-feed.json, format policy-guidance-feed), which SEMS defines. Origin records use the shared `origin` shape: { country, usMade, basis }.",
+  "asOf": null,
+  "quoting": {
+    "asOf": null,
+    "source": null,
+    "assumptions": {
+      "priceAdjustmentPct": {
+        "value": null,
+        "unit": "percent",
+        "label": null,
+        "appliesTo": null
+      },
+      "escalationPctPerYear": {
+        "value": null,
+        "unit": "percent per year",
+        "label": null,
+        "appliesTo": null
+      }
+    },
+    "modes": {
+      "standard": {
+        "label": "All equipment",
+        "credits": []
+      },
+      "usaMade": {
+        "label": "USA-made only",
+        "credits": []
+      }
+    }
+  },
+  "credits": {
+    "asOf": null,
+    "entries": []
+  },
+  "catalog": {
+    "asOf": null,
+    "source": null,
+    "items": {}
+  }
+}
