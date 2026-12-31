@@ -14216,7 +14216,7 @@ function ensurePlanSet() {
   if (_planSetLoading) return _planSetLoading;
   _planSetLoading = new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    sc.src = 'planset.js?v=26';
+    sc.src = 'planset.js?v=28';
     sc.onload = () => window.SMPlanSet ? resolve() : reject(new Error('plan set engine did not start'));
     sc.onerror = () => { _planSetLoading = null; reject(new Error('could not download the plan set engine — check the connection and try again')); };
     document.head.appendChild(sc);
@@ -18235,8 +18235,20 @@ function recommendEnphaseMicro(panelW) {
 
 // Return the smallest SolarEdge optimizer that can handle a given panel wattage.
 // Prefers optimizers matching the current customer class (residential vs commercial).
+// Which printed input limits of an optimizer the selected module exceeds. The module record is used only when its
+// wattage is the wattage in use (a typed wattage with no record gives no answer). Voltage is the module's rated Voc;
+// the cold-temperature voltage is checked in the plan set.
+function smOptLimits(o, panelW) {
+  const p = (typeof findPanelByKey === 'function' && findPanelByKey(DS_STATE.selectedPanelKey)) || null, out = [];
+  if (!p || !o || Math.abs((p.w || 0) - panelW) > 0.5) return out;
+  if (o.maxIscA && p.isc && p.isc > o.maxIscA + 1e-9) out.push(`module Isc ${p.isc} A over its ${o.maxIscA} A limit`);
+  if (o.maxVoc && p.voc && p.voc > o.maxVoc + 1e-9) out.push(`module Voc ${p.voc} V over its ${o.maxVoc} V limit`);
+  return out;
+}
+function smOptRecText(o, panelW) { const x = smOptLimits(o, panelW); return `auto: ${o.model}` + (x.length ? ` — no optimizer on file for this class covers this module with its limits confirmed (${x.join('; ')}); the plan set check will fail` : ''); }
 function recommendSolarEdgeOptimizer(panelW) {
-  const opts = INVERTER_DB.solaredge.optimizer;
+  const opts = INVERTER_DB.solaredge.optimizer, mp = (typeof findPanelByKey === 'function' && findPanelByKey(DS_STATE.selectedPanelKey)) || null, known = !!(mp && Math.abs((mp.w || 0) - panelW) <= 0.5),
+    covers = o => (!known || !!(o.maxIscA && o.maxVoc)) && smOptLimits(o, panelW).length === 0;   // a record with no printed limit on file is not preferred over the usual pick
   const isCommercial = DS_STATE.customerClass === 'commercial';
   // Filter by application first (residential panels → residential optimizers)
   const scoped = opts.filter(o => o.application === (isCommercial ? 'commercial' : 'residential'));
@@ -18245,11 +18257,11 @@ function recommendSolarEdgeOptimizer(panelW) {
   if (compatible.length > 0) {
     // Sort by rated power ascending — tightest fit first
     compatible.sort((a, b) => a.rated - b.rated);
-    return compatible[0];
+    return compatible.find(covers) || compatible[0];
   }
   // Fall back: any compatible optimizer across both classes
   const anyCompat = opts.filter(o => panelW <= o.rated).sort((a, b) => a.rated - b.rated);
-  return anyCompat[0] || opts[0];
+  return anyCompat.find(covers) || anyCompat[0] || opts[0];
 }
 
 // ═════════════════════════════════════════════════════════════
@@ -18469,11 +18481,11 @@ function populateOptimizerDropdown(panelW) {
   optSel.innerHTML = scopedOpts.map(o => {
     const compat = panelW <= o.rated;
     const badge = compat ? '' : ' <svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M10 3L2 17h16z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 8v4M10 14v1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-    return `<option value="${o.model}" ${o.model === recOpt.model ? 'selected' : ''}>${o.model} — ${o.rated}W max${badge}</option>`;
+    return `<option value="${o.model}" ${o.model === recOpt.model ? 'selected' : ''}>${o.model} — ${o.rated}W max${badge}${smOptLimits(o, panelW).map(x => ' — ' + x).join('')}</option>`;
   }).join('');
   DS_STATE.inverterSelection.optimizer = recOpt.model;
   const optRec = document.getElementById('ds-inv-se-opt-rec');
-  if (optRec) optRec.textContent = `auto: ${recOpt.model}`;
+  if (optRec) optRec.textContent = smOptRecText(recOpt, panelW);
 }
 
 function populateSolarEdgeDropdowns(panelW, totalDCkW) {
@@ -18489,11 +18501,11 @@ function populateSolarEdgeDropdowns(panelW, totalDCkW) {
   optSel.innerHTML = scopedOpts.map(o => {
     const compat = panelW <= o.rated;
     const badge = compat ? '' : ' <svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M10 3L2 17h16z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 8v4M10 14v1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-    return `<option value="${o.model}" ${o.model === recOpt.model ? 'selected' : ''}>${o.model} — ${o.rated}W max${badge}</option>`;
+    return `<option value="${o.model}" ${o.model === recOpt.model ? 'selected' : ''}>${o.model} — ${o.rated}W max${badge}${smOptLimits(o, panelW).map(x => ' — ' + x).join('')}</option>`;
   }).join('');
   DS_STATE.inverterSelection.optimizer = recOpt.model;
   const optRec = document.getElementById('ds-inv-se-opt-rec');
-  if (optRec) optRec.textContent = `auto: ${recOpt.model}`;
+  if (optRec) optRec.textContent = smOptRecText(recOpt, panelW);
 
   // Size the WHOLE system with the multi-inverter engine, then seed the dropdown
   // with the recommended model + stash the full sized result for BOM/compat UI.
