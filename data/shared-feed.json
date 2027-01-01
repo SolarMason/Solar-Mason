@@ -1,9 +1,9 @@
 {
   "format": "sems-solarmason-feed",
   "schemaVersion": "0.1.0",
-  "status": "DRAFT-FOR-SEMS-ADOPTION",
+  "status": "ORIGIN DATA DELIVERED 2027-01-01 (catalogue section); quoting/credits sections unchanged",
   "note": "Quoting assumptions, credit assumptions and where each catalogue item is made, for both apps. Nothing about prices, credits or origin is typed into either app. This copy is a draft of the shape, written on the Solar Mason side; it holds NO data yet: every value is null or empty until the researched values are delivered, and the app then behaves as it did before the feed existed. Plain-terms guidance is NOT in this file: it is the separate guidance feed (policy-feed.json, format policy-guidance-feed), which SEMS defines. Origin records use the shared `origin` shape: { country, usMade, basis }.",
-  "asOf": null,
+  "asOf": "2027-01-01",
   "quoting": {
     "asOf": null,
     "source": null,
@@ -37,8 +37,1381 @@
     "entries": []
   },
   "catalog": {
-    "asOf": null,
-    "source": null,
-    "items": {}
+    "asOf": "2027-01-01",
+    "source": "Jarvis origin hunt 2027-01-01: manufacturer primary sources only (see feed/usa-made-register.md)",
+    "items": {
+      "battery.Enphase.IQ Battery 10C": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Enphase release (27 Aug 2025): IQ Battery 10C shipments 'supplied from manufacturing facilities in the United States' (DOM SKU B05-C01-US00-1-3-DOM), built to the higher domestic-content thresholds. No exact content % published (threshold language only). Non-DOM origin is not documented.",
+        "claim": "made",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.globenewswire.com/news-release/2025/08/27/3139951/0/en/Enphase-Energy-Ships-IQ-Battery-10C-with-U-S-Domestic-Content-Delivering-Enhanced-TPO-Project-Value.html"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "battery.Enphase.IQ Battery 5P": {
+        "country": "CN",
+        "usMade": false,
+        "basis": "Enphase's own store FAQ: the standard IQ Battery 5P 'is currently assembled in China'. A separate -DOM SKU ships from US facilities — the catalogue does not distinguish SKUs, so the standard product is recorded as assembled in China.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://enphase.com/en-au/store/storage/iq-battery-5p",
+          "https://investor.enphase.com/news-releases/news-release-details/enphase-energy-begins-shipments-iq-battery-5p-higher-domestic"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "battery.FranklinWH.aPower 2": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: FranklinWH's datasheet states no origin for the standard SKU APR-10K15V2-US. The 'Made in USA with Domestic and Global Components' wording belongs to a different SKU (APR-10K15V2U-US) that FranklinWH marks 'End of Marketing'. No claim recorded for the catalogue product.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.franklinwh.com/document/safety-datasheet-sku-apr-10k15v2-us"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "battery.Generac.PWRcell M6": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: Generac's PWRcell brochure, spec sheets and manuals state no country of origin, and no PWRcell domestic-content document was found. (Generac's 'assembled in the USA' wording covers its generators, not PWRcell.) No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.generac.com/globalassets/residential/solar-power-storage/pwrcell--overview/brochure_pwrcellconsumerguide_2024_v2-5_.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "battery.SolarEdge.Energy Bank 10 kWh": {
+        "country": "US",
+        "usMade": true,
+        "basis": "SolarEdge datasheet DS-000255-NAM calls BAT-10K1P (PN UBAT-10K1PS0B-03) its 'USA-manufactured offering'; cells are made at SolarEdge's Sella 2 plant in South Korea and earlier non-DOM units are not covered by the US claim.",
+        "claim": "made",
+        "usContentPct": 46.1,
+        "pctBasis": "SolarEdge Domestic Content Application Note Rev. 1.3 (Dec 2026): PN UBAT-10K1PS0B-03 = 48.1% under IRS Notice 2024-41 and 46.1% under Notice 2025-08 (46.1% shown); PN …-04 = 51.5% under Notice 2025-08.",
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/se-domestic-content-application-note-nam.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "battery.Tesla.Powerwall 3": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Tesla's manufacturing page: Gigafactory Nevada is where Tesla produces 'Powerwall' (its capacity tables list Nevada as the only Powerwall plant). Note: the Powerwall 3 datasheet itself states no country of origin and Tesla publishes no content % for it.",
+        "claim": "made",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.tesla.com/en_qa/manufacturing"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter..ABB PVS800-57-0100kW-A": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: FIMER (which acquired ABB's inverter business) produces central inverters in India; ABB historically also produced the PVS800 range in Estonia and China. The hardware manual states no factory — per-unit origin cannot be assigned. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.fimer.com/fimer-driving-indias-aatmanirbhar-bharat-vision"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter..ABB PVS800-57-0250kW-A": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: multi-factory product (India / Estonia / China historically); per-unit origin not assignable from primary sources. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.fimer.com/fimer-driving-indias-aatmanirbhar-bharat-vision"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter..ABB PVS800-57-0500kW-A": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: multi-factory product (India / Estonia / China historically); per-unit origin not assignable from primary sources. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.fimer.com/fimer-driving-indias-aatmanirbhar-bharat-vision"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.Enphase.IQ Battery 5P": {
+        "country": "CN",
+        "usMade": false,
+        "basis": "Enphase's own store FAQ: the standard IQ Battery 5P 'is currently assembled in China'. A separate -DOM SKU (IQBATTERY-5P-1P-NA-DOM) ships from US facilities — the catalogue does not distinguish SKUs, so the standard product is recorded as assembled in China.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://enphase.com/en-au/store/storage/iq-battery-5p",
+          "https://investor.enphase.com/news-releases/news-release-details/enphase-energy-begins-shipments-iq-battery-5p-higher-domestic"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.Enphase.IQ8+": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: Enphase documents US manufacture by SKU (-DOM-US / -US SKUs, Flex Columbia SC + Texas). The standard IQ8+ SKU is not named as US-made in a primary source. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://investor.enphase.com/node/22951/pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.Enphase.IQ8A": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: US manufacture is SKU-determined at Enphase; the standard IQ8A SKU is not named US-made. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://investor.enphase.com/node/22951/pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.Enphase.IQ8H": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: Enphase expressly names IQ8HC (a different SKU) as US-shipped; the standard IQ8H SKU is not. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://investor.enphase.com/node/22951/pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.Enphase.IQ8H-3P": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: Enphase's US-shipped list names IQ8P-3P, not IQ8H-3P. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://investor.enphase.com/node/22951/pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.Enphase.IQ8M": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: US manufacture is SKU-determined at Enphase; the standard IQ8M SKU is not named US-made. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://investor.enphase.com/node/22951/pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.Enphase.IQ8P": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: the US-shipped Enphase model named in primary sources is IQ8P-3P (DOM SKU); the standard IQ8P SKU is not named US-made. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://investor.enphase.com/node/22951/pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.Enphase.IQ8P-3P": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Enphase names IQ8P-3P among the microinverters manufactured in the United States (Flex, Columbia SC + Texas) and shipped as DOM SKUs (IQ8P-3P-72-E-DOM-US). Origin is SKU-determined — the claim covers the US/DOM SKUs.",
+        "claim": "made",
+        "usContentPct": 24.8,
+        "pctBasis": "Enphase Domestic Content Safe Harbor / Reliance Letter (23 Jan 2026), SKU IQ8P-3P-72-E-DOM-US: 35.6% under IRS Notice 2024-41; 24.8% under Notice 2025-08 (24.8% shown).",
+        "sources": [
+          "https://investor.enphase.com/node/22951/pdf",
+          "https://enphase.com/blog/commercial/understanding-domestic-content-commercial-solar-projects"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.SolarEdge.SE10000H-US": {
+        "country": "US",
+        "usMade": true,
+        "basis": "SolarEdge USA-manufactured Home Hub line (Flex, Austin TX), US part numbers USExxxxxH-USMNBE78 / USMNBL75.",
+        "claim": "made",
+        "usContentPct": 24.8,
+        "pctBasis": "SolarEdge Domestic Content Application Note Rev. 1.3 (Dec 2026), PN USExxxxxH-USMNBE78: 17.6% under Notice 2024-41; 24.8% under Notice 2025-08 (24.8% shown).",
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/se-domestic-content-application-note-nam.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.SolarEdge.SE100K": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: non-US Synergy designation; US-made equivalents are the SE…KUS models. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.solaredge.com/us/commercial-products/domestic-content"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.SolarEdge.SE11400H-US": {
+        "country": "US",
+        "usMade": true,
+        "basis": "SolarEdge USA-manufactured Home Hub line (Flex, Austin TX), US part numbers USExxxxxH-USMNBE78 / USMNBL75.",
+        "claim": "made",
+        "usContentPct": 24.8,
+        "pctBasis": "SolarEdge Domestic Content Application Note Rev. 1.3 (Dec 2026), PN USExxxxxH-USMNBE78: 17.6% under Notice 2024-41; 24.8% under Notice 2025-08 (24.8% shown).",
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/se-domestic-content-application-note-nam.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.SolarEdge.SE120K": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: non-US Synergy designation; US-made equivalents are the SE…KUS models. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.solaredge.com/us/commercial-products/domestic-content"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.SolarEdge.SE3000H-US": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: SE3000H does not appear in SolarEdge's current USA-manufactured (Austin TX) datasheet. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/se-domestic-content-application-note-nam.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.SolarEdge.SE3800H-US": {
+        "country": "US",
+        "usMade": true,
+        "basis": "SolarEdge USA-manufactured Home Hub line, produced at Flex, Austin TX — claim attaches to the US part numbers (USExxxxxH-USMNBE78 / USMNBL75).",
+        "claim": "made",
+        "usContentPct": 24.8,
+        "pctBasis": "SolarEdge Domestic Content Application Note Rev. 1.3 (Dec 2026), PN USExxxxxH-USMNBE78: 17.6% under IRS Notice 2024-41; 24.8% under Notice 2025-08 (24.8% shown).",
+        "sources": [
+          "https://investors.solaredge.com/news-releases/news-release-details/solaredge-reaches-key-milestone-austin-texas-manufacturing-site",
+          "https://knowledge-center.solaredge.com/sites/kc/files/se-domestic-content-application-note-nam.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.SolarEdge.SE5000H-US": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: SE5000H is not in the USA-manufactured datasheet coverage found (SE3800H/SE5700H/SE7600H/SE10000H/SE11400H). No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/se-domestic-content-application-note-nam.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.SolarEdge.SE5700H-US": {
+        "country": "US",
+        "usMade": true,
+        "basis": "SolarEdge USA-manufactured Home Hub line (Flex, Austin TX), US part numbers USExxxxxH-USMNBE78 / USMNBL75.",
+        "claim": "made",
+        "usContentPct": 24.8,
+        "pctBasis": "SolarEdge Domestic Content Application Note Rev. 1.3 (Dec 2026), PN USExxxxxH-USMNBE78: 17.6% under Notice 2024-41; 24.8% under Notice 2025-08 (24.8% shown).",
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/se-domestic-content-application-note-nam.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.SolarEdge.SE6000H-US": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: SE6000H is not in the USA-manufactured datasheet coverage found. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/se-domestic-content-application-note-nam.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.SolarEdge.SE66.6K": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: SE66.6K is the non-US (380/400V) Synergy designation; SolarEdge's US-made three-phase line uses different model names (SE50KUS…SE120KUS, Tampa FL) that are not in this catalogue. No claim recorded for SE66.6K.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.solaredge.com/us/commercial-products/domestic-content"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.SolarEdge.SE7600H-US": {
+        "country": "US",
+        "usMade": true,
+        "basis": "SolarEdge USA-manufactured Home Hub line (Flex, Austin TX), US part numbers USExxxxxH-USMNBE78 / USMNBL75.",
+        "claim": "made",
+        "usContentPct": 24.8,
+        "pctBasis": "SolarEdge Domestic Content Application Note Rev. 1.3 (Dec 2026), PN USExxxxxH-USMNBE78: 17.6% under Notice 2024-41; 24.8% under Notice 2025-08 (24.8% shown).",
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/se-domestic-content-application-note-nam.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "inverter.SolarEdge.SE90K": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: non-US Synergy designation; the US-made equivalents are the differently-named SE…KUS models. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.solaredge.com/us/commercial-products/domestic-content"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Aiko Solar.Neostar 2P A-MAH54Mb 440": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: the AIKO datasheet states no country of origin (a Shanghai corporate address is not an origin claim). No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.enfsolar.com/pv/panel-datasheet/crystalline/65673"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Aiko Solar.Neostar 2P A-MAH54Mb 450": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: the AIKO datasheet states no country of origin. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.enfsolar.com/pv/panel-datasheet/crystalline/65673"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Canadian Solar.HiKu6 CS6R-410MS": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: the CS6R-MS datasheet states no country of manufacture; Canadian Solar's Mesquite TX plant evidence does not name CS6R. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://support.csisolar.com/hc/en-us/article_attachments/17509347117581"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Canadian Solar.HiKu6 CS6R-420MS": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: the CS6R-MS datasheet states no country of manufacture; Mesquite TX evidence does not name CS6R. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://support.csisolar.com/hc/en-us/article_attachments/17509347117581"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Canadian Solar.HiKu7 CS7L-590MS": {
+        "country": null,
+        "usMade": false,
+        "basis": "CSI BiHiKu7 CS7L datasheet footer: 'Manufactured and assembled in China, Thailand and Vietnam'. No Mesquite evidence for CS7L.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://static.csisolar.com/wp-content/uploads/sites/9/2024/07/24171843/CS-Datasheet-HiKu7_CS7L-MS_v2.81_EN.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Canadian Solar.TOPBiHiKu7 CS7N-690TB": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: the current NA datasheet for CS7N-TB-AG was read in full — it contains no 'Assembled/Made in' statement (the _TX file suffix is not an origin claim). No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.canadiansolar.com/wp-content/uploads/sites/3/2026/10/CS-Datasheet-TOPBiHiKu7_CS7N-TB-AG_v1.91_F43M_L8B_675-710_TX.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Canadian Solar.TOPHiKu6 CS6R-430T": {
+        "country": null,
+        "usMade": false,
+        "basis": "CSI datasheet family note: TOPHiKu6 CS6R-T 'manufactured and assembled in China and Thailand'. (Newer CS6.2 models carry a US-assembly claim — different models, not this one.)",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://static.csisolar.com/wp-content/uploads/sites/2/2024/04/03140932/CS-Datasheet-TOPHiKu6-TOPCon_CS6R-T_v1.9_AU-%C2%B15W.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Canadian Solar.TOPHiKu6 CS6R-440T": {
+        "country": null,
+        "usMade": false,
+        "basis": "CSI datasheet family note: TOPHiKu6 CS6R-T 'manufactured and assembled in China and Thailand'.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://static.csisolar.com/wp-content/uploads/sites/2/2024/04/03140932/CS-Datasheet-TOPHiKu6-TOPCon_CS6R-T_v1.9_AU-%C2%B15W.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.First Solar.Series 6 Plus FS-6450A 450": {
+        "country": "US",
+        "usMade": true,
+        "basis": "First Solar Series 6 brochure: 'Manufactured in Ohio, Alabama, and Louisiana' with US-sourced materials — for US-plant units (the family is also produced internationally; plant of origin controls). No content % published for Series 6 Plus (the 100% figure First Solar publishes is for Series 7 TR1 — a different product).",
+        "claim": "made",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.firstsolar.com/-/media/First-Solar/Technical-Documents/Series-6-Datasheets/Series-6-Brochure.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Hyperion.HPM54-N-430": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: no manufacturer datasheet or origin statement found for model code HPM54-N-430 (Hyperion is Runergy's US brand and Runergy runs a Huntsville AL plant, but its documented module codes are HY-DH…, not HPM54). No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.runergy.com/hyperion-solar-and-grape-solar-form-strategic-partnership-to-enter-us-photovoltaic-module-market/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Hyundai.HiE-S410VG 410": {
+        "country": "CN",
+        "usMade": false,
+        "basis": "Hyundai Energy Solutions datasheet: 'Manufactured in China'; warranty annex names the factory as Tongwei Solar (Hefei) Co., Ltd., China.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://media.goelectrical.com.au/Datasheets/Hyundai%20Energy/Hyundai-Energy_Solar_VG-Series_S415.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.JA Solar.DeepBlue 3.0 JAM54S30 405": {
+        "country": null,
+        "usMade": false,
+        "basis": "JA Solar datasheet: 'Country of Manufacturer China/Vietnam'. (An Intertek report also lists a Phoenix AZ factory as authorised for JAM54S30, but certification is not proof a given unit was made there; nameplate controls.)",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.originenergy.com.au/wp-content/uploads/14/Datasheet-JA-Solar-415W-R-DS090.pdf",
+          "https://www.jasolar.com/uploadfile/fujian/2025/0926/c570947495a20be.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.JA Solar.DeepBlue 3.0 JAM54S30 415": {
+        "country": null,
+        "usMade": false,
+        "basis": "JA Solar datasheet: 'Country of Manufacturer China/Vietnam' (Phoenix AZ authorised in an Intertek report for this model; per-unit proof absent).",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.originenergy.com.au/wp-content/uploads/14/Datasheet-JA-Solar-415W-R-DS090.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.JA Solar.DeepBlue 4.0 Pro JAM54D41 445": {
+        "country": null,
+        "usMade": false,
+        "basis": "JA Solar datasheet: 'Country of Manufacturer China/Vietnam'.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.jasolar.com/uploadfile/2023/0606/20230606020521211.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.JA Solar.DeepBlue 4.0 Pro JAM72D40 580": {
+        "country": null,
+        "usMade": false,
+        "basis": "JA Solar datasheet: 'Country of Manufacturer China/Vietnam'.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://kesko-onninen-pim-resources-test.s3-eu-west-1.amazonaws.com/pimdocuments/JAM72D40%20555-580-GB-1500V.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Jinko Solar.Tiger Neo 54HL4R-BDV 425": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: the 54HL4R datasheet states no origin; Jinko's Jacksonville FL plant record covers earlier PERC Eagle modules, not Tiger Neo BDV. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.jinkosolar.com/uploads/JKM425-445N-54HL4R-%28V%29-F3-EN.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Jinko Solar.Tiger Neo 54HL4R-BDV 430": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: datasheet states no origin; no primary source ties 54HL4R-BDV to Jacksonville. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.jinkosolar.com/uploads/JKM425-445N-54HL4R-%28V%29-F3-EN.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Jinko Solar.Tiger Neo 54HL4R-BDV 440": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: datasheet states no origin; no primary source ties 54HL4R-BDV to Jacksonville. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.jinkosolar.com/uploads/JKM425-445N-54HL4R-%28V%29-F3-EN.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Jinko Solar.Tiger Neo 72HL4-BDV 575": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: the 72HL4-BDV datasheet footer lists 'Made in China / U.S / Malaysia / Vietnam' (a later revision says Made in Vietnam) — the US is one of several possible origins and no primary source assigns US production to this model. Per-unit nameplate controls. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://solarproof.com.au/datasheets/panel_datasheet_JKM550-570N-72HL4-BDV-F1-EN.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Jinko Solar.Tiger Neo 78HL4-BDV 620": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: the 78HL4-BDV datasheet states no origin. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://pub-133d1f8a5d244146996e9ce598c6c937.r2.dev/products/datasheets/976bfaa5-da6e-4f5e-bd1c-a6a95fa64dec.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.LONGi.Hi-MO 6 LR5-54HIH 420": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: LONGi's 'Assembled in the U.S.' evidence covers Hi-MO 5 only (Illuminate USA, Ohio); no primary source ties Hi-MO 6 to Ohio. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.longi.com/us/activity/87/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.LONGi.Hi-MO 7 LR5-72HTH 590": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: no primary source ties Hi-MO 7 to Illuminate USA (Ohio). No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.longi.com/us/activity/87/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.LONGi.Hi-MO X6 LR5-54HTH 440": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: no primary source ties Hi-MO X6 to Illuminate USA (Ohio). No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.longi.com/us/activity/87/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Maxeon (SunPower).Maxeon 3 SPR-MAX3-420": {
+        "country": "MX",
+        "usMade": false,
+        "basis": "Maxeon datasheet: 'Made in Philippines (Cells) / Assembled in Mexico (Module)'.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://prod-platform-api.s3.amazonaws.com/components/6a6905b53b53452e67f68095/DATASHEET_-_SPR-MAX3-415-430-R.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Maxeon (SunPower).Maxeon 6 SPR-MAX6-440": {
+        "country": "MX",
+        "usMade": false,
+        "basis": "Maxeon DC datasheet: 'Made in Malaysia (Cells) / Assembled in Mexico (Module)' (AC version assembled in Malaysia).",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://comparepv.com/datasheets/Maxeon-6-DC-425-440-W-d8a061ba158b.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Maxeon (SunPower).Performance 6 SPR-P6-430": {
+        "country": null,
+        "usMade": false,
+        "basis": "Maxeon datasheets: 'Designed in U.S.A. / Assembled in China' (COM versions) or 'Assembled in Mexico' (UPP version); the catalogue record carries no suffix. Not US-made in any version.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://solarproof.com.au/datasheets/panel_datasheet_sp_p6_com-m-bf_5hcys_6th_cut_1.5kV_25-25-warranty_ds_en_a4_543387_4.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Mission Solar.MSE PERC 66 BLK 420": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Mission Solar datasheet (San Antonio TX): modules manufactured at its San Antonio plant; BAA wording 'of U.S. and non-U.S. parts' — recorded as ASSEMBLED in USA. No content % published for the PERC line.",
+        "claim": "assembled",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.missionsolar.com/wp-content/uploads/2025/05/C-SA2-MKTG-0028-Data-Sheet-for-SX6Z.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Mission Solar.MSE PERC 72 BLK 450": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Mission Solar datasheet C-SA2-MKTG-0028: San Antonio TX manufacture, BAA wording 'of U.S. and non-U.S. parts' — recorded as ASSEMBLED in USA. No content % published for the PERC line.",
+        "claim": "assembled",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.missionsolar.com/wp-content/uploads/2025/05/C-SA2-MKTG-0028-Data-Sheet-for-SX6Z.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Qcells.Q.PEAK DUO BLK ML-G10+ 400": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Qcells product page + press item: 'US assembled Q.PEAK DUO BLK ML-G10+ modules' (Georgia). Qcells notes certain variants contain U.S.-manufactured components that can contribute to the 10% domestic-content bonus; no content % published for this model.",
+        "claim": "assembled",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://us.qcells.com/q-peak-duo-blk-ml-g10/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Qcells.Q.PEAK DUO BLK ML-G10+ 410": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Qcells product page + press item: 'US assembled Q.PEAK DUO BLK ML-G10+ modules' (Georgia). Certain variants only; no content % published for this model.",
+        "claim": "assembled",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://us.qcells.com/q-peak-duo-blk-ml-g10/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Qcells.Q.TRON AC BLK 440": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Qcells: Q.TRON AC 'manufactured in the U.S.' — module assembled in Georgia, microinverter assembled in Michigan (Qcells AC flyer, variant codes C1/D1/H1). No content % published.",
+        "claim": "assembled",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://us.qcells.com/q-tron-blk-m-g2-ac/",
+          "https://media.qcells.com/v/voYQzigs/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Qcells.Q.TRON BLK M-G2+ 425": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Qcells product page: 'Proudly assembled in the USA… Certain variants of Q.TRON BLK M-G2+ contain U.S. manufactured components and non-PFE content which can contribute to qualifying for the 10% domestic content bonus.' No content % published.",
+        "claim": "assembled",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://us.qcells.com/q-tron-blk-m-g2/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Qcells.Q.TRON BLK M-G2+ 430": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Qcells product page: 'Proudly assembled in the USA' (certain variants). No content % published for this model.",
+        "claim": "assembled",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://us.qcells.com/q-tron-blk-m-g2/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Qcells.Q.TRON BLK M-G2+ 440": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Qcells product page: 'Proudly assembled in the USA' (certain variants). No content % published for this model.",
+        "claim": "assembled",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://us.qcells.com/q-tron-blk-m-g2/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.REC.Alpha Pure-R 410": {
+        "country": "SG",
+        "usMade": false,
+        "basis": "REC datasheet states 'Origin — Made in Singapore' (REC's Tuas, Singapore fab).",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.recgroup.com/sites/default/files/2025-01/Web_DS_REC_Alpha_Pure-R_EN.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.REC.Alpha Pure-R 420": {
+        "country": "SG",
+        "usMade": false,
+        "basis": "REC datasheet states 'Origin — Made in Singapore'.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.recgroup.com/sites/default/files/2025-01/Web_DS_REC_Alpha_Pure-R_EN.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.REC.Alpha Pure-R 430": {
+        "country": "SG",
+        "usMade": false,
+        "basis": "REC datasheet states 'Origin — Made in Singapore'.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.recgroup.com/sites/default/files/2025-01/Web_DS_REC_Alpha_Pure-R_EN.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.REC.Alpha Pure-RX 440": {
+        "country": "SG",
+        "usMade": false,
+        "basis": "REC Pure-RX production at REC's Singapore fab (REC launch release).",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "http://www.recgroup.com/en-us/node/21791"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.REC.Alpha Pure-RX 460": {
+        "country": "SG",
+        "usMade": false,
+        "basis": "REC Pure-RX production at REC's Singapore fab (REC launch release).",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "http://www.recgroup.com/en-us/node/21791"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.REC.Alpha Pure-RX 470": {
+        "country": "SG",
+        "usMade": false,
+        "basis": "REC Pure-RX production at REC's Singapore fab (REC launch release).",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "http://www.recgroup.com/en-us/node/21791"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.SEG Solar.Yukon N SEG-435-BMA-BB": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: Houston TX manufacture is proven for Yukon N generally and for suffix -BMA-BG in an Intertek report, but NOT for the catalogue's -BMA-BB suffix. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.segsolar.com/press/news/104.html",
+          "https://www.segsolar.com/Public/Uploads/uploadfile/files/20260305/ATMforReport2308A1577HAN001SUSA.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.SEG Solar.Yukon N SEG-440-BMA-BB": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: Houston proof covers -BMA-BG, not the catalogue's -BMA-BB suffix. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.segsolar.com/press/news/104.html"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Silfab.Elite BG 500": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: Silfab's Elite page lists no 500W Elite model (500W Silfab panels sit in the Commercial line; the US-made wording found covers Commercial NTC, while the catalogue describes this record as Mono PERC). No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://silfabsolar.com/our-solar-panels/silfab-elite"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Silfab.Elite BIO 410": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: no Silfab primary document names an 'Elite BIO 410'. LEAD: Silfab's Elite page lists SIL-410 BG as 'manufactured exclusively in the USA' (Washington State) — if the catalogue's 410W Elite is that panel, the claim is MADE IN USA; the name mismatch must be closed with the datasheet before badging. No claim recorded yet.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://silfabsolar.com/our-solar-panels/silfab-elite"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Silfab.Prime NTC 420": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: Silfab's launch release says Prime NTC is 'exclusively manufactured in North America' (Washington + Toronto plants) — it does not claim USA manufacture for the Prime line (the US-only wording in that release covers the separate Commercial NTC). No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://silfabsolar.com/silfab-solar-announces-n-type-pv-modules-for-commercial-residential-projects/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Silfab.Prime NTC 430": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: Silfab claims North American manufacture for Prime NTC, not USA specifically. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://silfabsolar.com/silfab-solar-announces-n-type-pv-modules-for-commercial-residential-projects/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Silfab.Prime NTC 440": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: Silfab claims North American manufacture for Prime NTC, not USA specifically. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://silfabsolar.com/silfab-solar-announces-n-type-pv-modules-for-commercial-residential-projects/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Solarever USA.SE-450M-96-BD 450W": {
+        "country": "MX",
+        "usMade": false,
+        "basis": "Solarever USA's own About page: 'Made in Mexico certification'; factory in Tecoman, Colima, Mexico. No US manufacture claim for this model.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.solareverusa.com/about-us/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Solarever USA.SE-460M-96-BD 460W": {
+        "country": "MX",
+        "usMade": false,
+        "basis": "Solarever USA's own About page: 'Made in Mexico certification'; factory in Tecoman, Colima, Mexico. No US manufacture claim for this model.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.solareverusa.com/about-us/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Solarever USA.SE-470M-96-BD 470W": {
+        "country": "MX",
+        "usMade": false,
+        "basis": "Solarever USA's own About page: 'Made in Mexico certification'; factory in Tecoman, Colima, Mexico. No US manufacture claim for this model.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.solareverusa.com/about-us/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Sunpro Power.SPDG445-N96R12 445W": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Sunpro's US site lists the N96R12 family under 'USA [N-type]': U.S. module assembly in Georgia (OEM Sundigo Solar Manufacturing, Lyerly GA).",
+        "claim": "assembled",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.sunpropower.us/products/n-type-solar-module/",
+          "https://www.sunpropower.us/about-us/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Sunpro Power.SPDG450-N108M10 450W": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: the N108M10 family is NOT in Sunpro US site's 'USA' grouping and no primary datasheet states a country of manufacture. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.sunpropower.us/products/n-type-solar-module/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Sunpro Power.SPDG450-N96R12 450W": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Sunpro's US site lists the N96R12 family under 'USA [N-type]': U.S. module assembly in Georgia (OEM Sundigo Solar Manufacturing, Lyerly GA).",
+        "claim": "assembled",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.sunpropower.us/products/n-type-solar-module/",
+          "https://www.sunpropower.us/about-us/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Sunpro Power.SPDG460-N96R12 460W": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Sunpro's US site lists the N96R12 family under 'USA [N-type]': U.S. module assembly in Georgia (OEM Sundigo Solar Manufacturing, Lyerly GA).",
+        "claim": "assembled",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.sunpropower.us/products/n-type-solar-module/",
+          "https://www.sunpropower.us/about-us/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Sunpro Power.SPDG585-N144M10 585W (USA)": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Sunpro US site: this model is in the 'USA [N-type]' line — U.S. module assembly in Georgia via OEM Sundigo Solar Manufacturing (Lyerly GA, production from May 2026). Manufacturer wording supports ASSEMBLED in USA (the catalogue's inline 'Made in USA' text is stronger than the source).",
+        "claim": "assembled",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.sunpropower.us/products/n-type-solar-module/",
+          "https://www.sunpropower.us/about-us/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Sunpro Power.SPDG600-N144M10 600W (USA)": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Sunpro US site: this model is in the 'USA [N-type]' line — U.S. module assembly in Georgia via OEM Sundigo Solar Manufacturing (Lyerly GA, production from May 2026). Manufacturer wording supports ASSEMBLED in USA (the catalogue's inline 'Made in USA' text is stronger than the source).",
+        "claim": "assembled",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.sunpropower.us/products/n-type-solar-module/",
+          "https://www.sunpropower.us/about-us/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Sunpro Power.SPDG620-N132R12 620W": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Sunpro's US site lists the N132R12 family under 'USA [N-type]': U.S. module assembly in Georgia (OEM Sundigo Solar Manufacturing, Lyerly GA).",
+        "claim": "assembled",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.sunpropower.us/products/n-type-solar-module/",
+          "https://www.sunpropower.us/about-us/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Sunpro Power.SPDG635-N132R12 635W": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Sunpro's US site lists the N132R12 family under 'USA [N-type]': U.S. module assembly in Georgia (OEM Sundigo Solar Manufacturing, Lyerly GA).",
+        "claim": "assembled",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.sunpropower.us/products/n-type-solar-module/",
+          "https://www.sunpropower.us/about-us/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Trina Solar.Vertex S+ TSM-NEG9R.28 430": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: the NEG9R.28 datasheet states no origin. Trina's Texas claim covers the different suffix NEG9RH — not this model. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://pages.trinasolar.com/rs/567-KJK-096/images/Trinasolar_US-Advantage_eBook_2026_v8P_01.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Trina Solar.Vertex S+ TSM-NEG9R.28 440": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: NEG9R.28 datasheet states no origin; the Texas claim is for NEG9RH. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://pages.trinasolar.com/rs/567-KJK-096/images/Trinasolar_US-Advantage_eBook_2026_v8P_01.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Trina Solar.Vertex S+ TSM-NEG9R.28 445": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: NEG9R.28 datasheet states no origin; the Texas claim is for NEG9RH. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://pages.trinasolar.com/rs/567-KJK-096/images/Trinasolar_US-Advantage_eBook_2026_v8P_01.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Trina Solar.Vertex TSM-DEG21C.20 670": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: DEG21C.20 datasheet states no origin and the model is not in Trina's Texas-production sources. No claim recorded.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://sonoenergia.com/datasheets/trina-solar-tsm-deg21c-20-660-wp.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "module.Trina Solar.Vertex TSM-NEG21C.20 585": {
+        "country": "US",
+        "usMade": true,
+        "basis": "Trinasolar RE+ 2026 release lists NEG21C.20 among modules 'manufactured in Texas' / 'American-made options' (US-supply version; the global datasheet states no origin). No content % published.",
+        "claim": "made",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.trinasolar.com/us/resources/newsroom/trinasolar_re_plus_pr_2026/"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.P1100": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.P605": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.P650": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.P701": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.P730": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.P800p": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.P801": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.P850": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.P950": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.S1000": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.S1200": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.S1201": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.S1400": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.S440": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.S500": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.S500B": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "optimizer.SolarEdge.S650B": {
+        "country": null,
+        "usMade": false,
+        "basis": "Intertek Authorization-to-Mark on SolarEdge's Knowledge Center lists the S/P-series optimizer factories as Jabil (Guangzhou), China and Flextronics ZALA, Hungary. SolarEdge's US-made optimizers are different models (U650/C651U, Tampa FL) — not this series.",
+        "claim": "foreign",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://knowledge-center.solaredge.com/sites/kc/files/SE-Solaredge-SolarEdge-Power-Optimizers-Commercial-Power-Optimizers-Safety-Certificate-for-NAM.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "part.IronRidge.XR10": {
+        "country": "US",
+        "usMade": true,
+        "basis": "IronRidge: XR10 rails are among its US-made products — the claim attaches to the -US SKUs (e.g. XR-10-168M-US, 'US Production'); plain SKUs carry no US claim. IronRidge also states its DC racking systems use 100% domestically-produced components (a system statement, not a product %).",
+        "claim": "made",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.ironridge.com/made-in-usa-domestic-content-2024-41/",
+          "https://files.ironridge.com/IronRidge_Domestic_Content_Brochure-2025-08.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "part.IronRidge.XR100": {
+        "country": "US",
+        "usMade": true,
+        "basis": "IronRidge: XR100 rails are among its US-made products — the claim attaches to the -US SKUs (e.g. XR-100-168M-US, 'US Production'); plain SKUs carry no US claim.",
+        "claim": "made",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://www.ironridge.com/made-in-usa-domestic-content-2024-41/",
+          "https://files.ironridge.com/IronRidge_Domestic_Content_Brochure-2025-08.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "part.IronRidge.XR1000": {
+        "country": null,
+        "usMade": null,
+        "basis": "Researched 2027-01-01: IronRidge's current domestic-content brochure lists no XR1000 RAIL as US production (only the XR1000 bonded splice in a -US SKU). No claim recorded for the rail.",
+        "claim": "unknown",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://files.ironridge.com/IronRidge_Domestic_Content_Brochure-2025-08.pdf"
+        ],
+        "verifiedAt": "2027-01-01"
+      },
+      "part.SEMS.AVANS": {
+        "country": "US",
+        "usMade": true,
+        "basis": "SEMS's own AVANS RAC Series page: 'Every component is manufactured in Scranton, Pennsylvania' (closed-form tubular design). Covers the AVANS rack kits, clamps, bolt kits and grounding lugs on the bill of materials.",
+        "claim": "made",
+        "usContentPct": null,
+        "pctBasis": null,
+        "sources": [
+          "https://semsus.com/avans-rac-series.html"
+        ],
+        "verifiedAt": "2027-01-01"
+      }
+    }
   }
 }

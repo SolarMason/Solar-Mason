@@ -5144,6 +5144,24 @@ body.ds-mode-ground .ds-ground-only{display:block}
     <details class="ds-panel" data-sec="step1" open>
       <summary><h3><span class="step step-icon"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="7" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M4 17c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span> Customer</h3></summary>
       <div class="ds-panel-body">
+        <!-- Project type FIRST: mount type and sector are chosen before any customer or address data, so the
+             rest of the flow asks for and assumes the right things (roof data only for a roof mount). -->
+        <style>.ds-intake-wait #ds-bill-upload,.ds-intake-wait #ds-addr-input,.ds-intake-wait #ds-addr-go,.ds-intake-wait #ds-manual-kwh,.ds-intake-wait #ds-manual-apply{opacity:.45;pointer-events:none}
+          #ds-intake .ds-in-lab{font-size:.68rem;font-weight:700;color:#0F172A;margin:.1rem 0 .3rem}
+          #ds-ground-lead button{font:inherit;font-size:.66rem;font-weight:700;padding:.3rem .5rem;border-radius:999px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;cursor:pointer;margin:.15rem .2rem 0 0;min-height:30px}</style>
+        <div id="ds-intake" style="margin-bottom:.65rem;padding-bottom:.6rem;border-bottom:1px dashed rgba(0,0,0,.08)">
+          <div class="ds-in-lab">1. Where do the modules go?</div>
+          <div class="ds-class-toggle" role="group" aria-label="Mount type">
+            <button type="button" class="ds-class-btn" id="ds-in-roof" aria-pressed="false" onclick="dsIntakeSet('mount','roof')"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M3 10l7-7 7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 9v7h10V9" stroke="currentColor" stroke-width="1.5"/></svg> Roof mount</button>
+            <button type="button" class="ds-class-btn" id="ds-in-ground" aria-pressed="false" onclick="dsIntakeSet('mount','ground')"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M2 16h16M5 16l2-9h9l-2 9M8 7l-1 9M12 7l-1 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg> Ground mount</button>
+          </div>
+          <div class="ds-in-lab" style="margin-top:.55rem">2. What kind of project is it?</div>
+          <div class="ds-class-toggle">
+            <button type="button" class="ds-class-btn" id="ds-class-res-top" onclick="dsIntakeSet('sector','residential')"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M3 10l7-7 7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 9v7h10V9" stroke="currentColor" stroke-width="1.4"/><path d="M8 16v-4h4v4" stroke="currentColor" stroke-width="1.3"/></svg> Residential</button>
+            <button type="button" class="ds-class-btn" id="ds-class-com-top" onclick="dsIntakeSet('sector','commercial')"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><rect x="4" y="3" width="12" height="15" rx="1" stroke="currentColor" stroke-width="1.4"/><path d="M7 6h2M11 6h2M7 9h2M11 9h2M7 12h2M11 12h2M8 15h4v3H8z" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg> Commercial</button>
+          </div>
+          <div id="ds-in-msg" role="status" style="font-size:.7rem;line-height:1.4;margin-top:.45rem;color:#92400E">Choose both, then enter the address.</div>
+        </div>
         <!-- Utility bill upload — FIRST so the auto-extracted address,
              usage, and rate populate everything else in this section
              automatically. -->
@@ -5170,24 +5188,15 @@ body.ds-mode-ground .ds-ground-only{display:block}
             <div style="margin-top:.35rem;font-size:.72rem"><a href="#" onclick="document.getElementById('ds-proj-file').click();return false" style="color:#1d4ed8">Open a saved project file</a><input type="file" id="ds-proj-file" accept=".json,application/json" style="display:none" onchange="projOpen(this)"><span id="ds-proj-openmsg" style="display:block;color:#475569;margin-top:.2rem"></span></div>
             <div style="margin-top:.35rem;font-size:.72rem"><a href="#" onclick="document.getElementById('ds-sems-file').click();return false" style="color:#1d4ed8">Import a SEMS structural package</a><input type="file" id="ds-sems-file" accept=".json,application/json" style="display:none" onchange="semsImport(this)"><span id="ds-sems-msg" style="display:block;color:#475569;margin-top:.2rem"></span>
               <div id="ds-sems-box" style="display:none;margin-top:.35rem;padding:.45rem .5rem;border:1px solid #CBD5E1;border-radius:6px;background:#F8FAFC;font-size:.64rem;line-height:1.45;color:#0F172A"></div></div>
+            <div id="ds-ground-lead" style="display:none;margin-top:.5rem;padding:.55rem .65rem;border:1px solid #CBD5E1;border-radius:9px;background:#F8FAFC;font-size:.7rem;line-height:1.45;color:#0F172A"></div>
             <div id="ds-site-card" style="display:none;margin-top:.5rem;padding:.6rem .7rem;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;font-size:.72rem;line-height:1.5"></div>
           </div>
           <div class="ds-row" style="margin-bottom:0;margin-top:.55rem">
             <div class="ds-field"><label>Or enter annual kWh</label><input type="number" id="ds-manual-kwh" placeholder="12000" min="0" max="500000" step="100"></div>
-            <div class="ds-field" style="display:flex;align-items:flex-end"><button class="ds-btn ds-btn-sec" style="width:100%" onclick="applyManualBill()">Apply</button></div>
+            <div class="ds-field" style="display:flex;align-items:flex-end"><button class="ds-btn ds-btn-sec" id="ds-manual-apply" style="width:100%" onclick="applyManualBill()">Apply</button></div>
           </div>
         </div>
         <div class="ds-bill-result" id="ds-bill-result" style="display:none"></div>
-
-        <!-- Project class — drives ALL downstream logic (panel default, inverter scoping,
-             MACRS gating, ITC residential vs commercial, fleet EV cap, MPU service rules) -->
-        <div class="ds-field" style="margin-top:.65rem">
-          <label>Project Class</label>
-          <div class="ds-class-toggle">
-            <button type="button" class="ds-class-btn active" id="ds-class-res-top" onclick="setCustomerClass('residential')"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M3 10l7-7 7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 9v7h10V9" stroke="currentColor" stroke-width="1.4"/><path d="M8 16v-4h4v4" stroke="currentColor" stroke-width="1.3"/></svg> Residential</button>
-            <button type="button" class="ds-class-btn" id="ds-class-com-top" onclick="setCustomerClass('commercial')"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><rect x="4" y="3" width="12" height="15" rx="1" stroke="currentColor" stroke-width="1.4"/><path d="M7 6h2M11 6h2M7 9h2M11 9h2M7 12h2M11 12h2M8 15h4v3H8z" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg> Commercial</button>
-          </div>
-        </div>
 
         <!-- Service phase — drives inverter scoping (split-phase 1Φ vs 3Φ commercial) -->
         <div class="ds-field">
@@ -5874,8 +5883,8 @@ body.ds-mode-ground .ds-ground-only{display:block}
 
       <!-- Residential vs Commercial toggle -->
       <div class="ds-class-toggle">
-        <button type="button" class="ds-class-btn active" id="ds-class-res" onclick="setCustomerClass('residential')"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M3 10l7-7 7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 9v7h10V9" stroke="currentColor" stroke-width="1.4"/><path d="M8 16v-4h4v4" stroke="currentColor" stroke-width="1.3"/></svg> Residential</button>
-        <button type="button" class="ds-class-btn" id="ds-class-com" onclick="setCustomerClass('commercial')"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><rect x="4" y="3" width="12" height="15" rx="1" stroke="currentColor" stroke-width="1.4"/><path d="M7 6h2M11 6h2M7 9h2M11 9h2M7 12h2M11 12h2M8 15h4v3H8z" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg> Commercial</button>
+        <button type="button" class="ds-class-btn active" id="ds-class-res" onclick="dsIntakeSet('sector','residential')"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><path d="M3 10l7-7 7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 9v7h10V9" stroke="currentColor" stroke-width="1.4"/><path d="M8 16v-4h4v4" stroke="currentColor" stroke-width="1.3"/></svg> Residential</button>
+        <button type="button" class="ds-class-btn" id="ds-class-com" onclick="dsIntakeSet('sector','commercial')"><svg class="gc-ico" viewBox="0 0 20 20" fill="none"><rect x="4" y="3" width="12" height="15" rx="1" stroke="currentColor" stroke-width="1.4"/><path d="M7 6h2M11 6h2M7 9h2M11 9h2M7 12h2M11 12h2M8 15h4v3H8z" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg> Commercial</button>
       </div>
       <div class="ds-class-hint" id="ds-class-hint">Auto-detects from bill, or tap to override.</div>
 
@@ -6065,6 +6074,14 @@ body.ds-mode-ground .ds-ground-only{display:block}
       <button class="ds-btn ds-btn-sec ds-btn-full" id="ds-planset-btn" onclick="openPlanSet()" style="margin-top:.55rem">Open plan set</button>
       <div id="ds-planset-msg" style="font-size:.66rem;color:#475569;margin-top:.35rem;min-height:1em"></div>
       <button type="button" style="width:100%;margin-top:.45rem;font:inherit;font-size:.66rem;padding:.38rem .3rem;border:1px solid #94A3B8;border-radius:6px;background:#fff;color:#0F172A;cursor:pointer" onclick="projSave()">Save project file</button>
+      <div id="ds-crm-box" style="display:none;margin-top:.5rem;padding:.45rem;border:1px solid #CBD5E1;border-radius:6px;background:#F8FAFC">
+        <div style="font-size:.64rem;font-weight:700;color:#0F172A">Solar Mason project records</div>
+        <div id="ds-crm-who" style="font-size:.62rem;color:#475569;margin-top:.2rem;line-height:1.35"></div>
+        <select id="ds-crm-project" onchange="crmPick(this.value)" aria-label="Project this design belongs to" style="display:none;width:100%;margin-top:.3rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.68rem"></select>
+        <button type="button" id="ds-crm-submit" onclick="crmSave(true)" style="display:none;width:100%;margin-top:.35rem;font:inherit;font-size:.66rem;padding:.38rem .3rem;border:1px solid #0F172A;border-radius:6px;background:#0F172A;color:#fff;cursor:pointer">Submit to the project (locks it)</button>
+        <div style="font-size:.62rem;margin-top:.25rem"><a href="/CRM/" target="_blank" rel="noopener" style="color:#1d4ed8">Open Solar Mason Projects</a></div>
+        <div id="ds-crm-msg" style="font-size:.62rem;color:#475569;margin-top:.25rem;min-height:1em"></div>
+      </div>
       <button type="button" id="ds-sems-export" style="width:100%;margin-top:.45rem;font:inherit;font-size:.66rem;padding:.38rem .3rem;border:1px solid #94A3B8;border-radius:6px;background:#fff;color:#0F172A;cursor:pointer" onclick="semsExport()">Send to SEMS for structural</button>
       <div style="font-size:.62rem;margin-top:.2rem"><a href="#" onclick="semsExport(true);return false" style="color:#1d4ed8">or only save the hand-off file</a></div>
       <div id="ds-sems-exportmsg" style="font-size:.62rem;color:#475569;margin-top:.25rem;min-height:1em"></div>
@@ -6238,6 +6255,7 @@ const DS_STATE = {
   segmentAzOverride: new Map(),   // segIdx -> azimuth
   // Ground mode state
   mountMode: 'roof',           // 'roof' or 'ground'
+  intake: { mount: null, sector: null },   // what the person chose before the address; null = not chosen yet
   groundPlacementActive: false,
   groundPlacementType: null,   // 'AVANS_8' or 'AVANS_10' — next section type to deploy
   groundMapClickListener: null,
@@ -6336,6 +6354,7 @@ function initGooglePlaces() {
   });
   ac.addListener('place_changed', async () => {
     const place = ac.getPlace();
+    if (!dsIntakeReady()) { dsIntakeStop(); return; }
     if (!place.geometry) {
       // User pressed Enter without selecting — fall back to manual geocode
       manualGeocode();
@@ -6360,10 +6379,66 @@ function initGooglePlaces() {
   });
 }
 
+// ── Intake order: mount type and sector first, then the address ──
+function dsIntakeReady() { const I = DS_STATE.intake; return !!(I && I.mount && I.sector); }
+function dsIntakeMsg(t, bad) { const e = document.getElementById('ds-in-msg'); if (e) { e.textContent = t; e.style.color = bad ? '#B91C1C' : (dsIntakeReady() ? '#475569' : '#92400E'); } }
+function dsIntakeStop() { dsIntakeMsg('Choose the mount type and the kind of project first. The address comes after that.', true); const e = document.getElementById('ds-intake'); if (e) { const d = e.closest('details'); if (d) d.open = true; try { e.scrollIntoView({ block: 'center' }); } catch (x) {} } return false; }
+function dsIntakeRender() {
+  const I = DS_STATE.intake, on = (id, v) => { const e = document.getElementById(id); if (e) { e.classList.toggle('active', !!v); e.setAttribute('aria-pressed', v ? 'true' : 'false'); } };
+  on('ds-in-roof', I.mount === 'roof'); on('ds-in-ground', I.mount === 'ground'); on('ds-class-res-top', I.sector === 'residential'); on('ds-class-com-top', I.sector === 'commercial');
+  const ready = dsIntakeReady(), box = document.getElementById('ds-intake'), body = box && box.parentElement; if (body) body.classList.toggle('ds-intake-wait', !ready);
+  ['ds-addr-input', 'ds-addr-go', 'ds-manual-kwh', 'ds-manual-apply'].forEach(id => { const e = document.getElementById(id); if (e) e.disabled = !ready; });
+  const a = document.getElementById('ds-addr-input'); if (a) a.placeholder = ready ? 'Type an address and press Enter' : 'Choose the mount type and the kind of project first';
+  if (!ready) dsIntakeMsg(!I.mount && !I.sector ? 'Choose both, then enter the address.' : !I.mount ? 'Now choose roof mount or ground mount.' : 'Now choose residential or commercial.');
+  else if (!DS_STATE.coords) dsIntakeMsg((I.mount === 'ground' ? 'Ground mount' : 'Roof mount') + ', ' + I.sector + '. Now enter the address or upload a utility bill.' + (I.mount === 'ground' ? ' No roof data is used: you place the arrays on the map.' : ' The roof data for the address is used to place the panels.'));
+  else dsIntakeMsg((I.mount === 'ground' ? 'Ground mount' : 'Roof mount') + ', ' + I.sector + '.' + (DS_STATE._billClassNote ? ' ' + DS_STATE._billClassNote : ''));
+  dsGroundLead();
+}
+function dsIntakeSet(kind, v) {
+  const I = DS_STATE.intake;
+  if (kind === 'mount' && (v === 'roof' || v === 'ground')) { I.mount = v; if (DS_STATE.mountMode !== v) setMountMode(v); else if (v === 'roof') dsRoofDataIfNeeded(); if (v === 'ground' && !DS_STATE.map) setStatus('waiting', 'Ground mount — enter the address to load the map'); }
+  else if (kind === 'sector' && (v === 'residential' || v === 'commercial')) { I.sector = v; DS_STATE._billClassNote = ''; if (DS_STATE.customerClass !== v) setCustomerClass(v); }
+  else return;
+  dsIntakeRender(); try { dsGuide(); } catch (e) {}
+}
+// Roof data is asked for only when a roof mount is in play: at the address for a roof project, or when a ground project is switched to roof.
+function dsRoofDataIfNeeded() { const S = DS_STATE; if (S.mountMode !== 'roof' || !S.coords || S._roofLoaded || S._roofLoading) return; S._roofLoading = true; S._roofLate = true; setStatus('waiting', 'Loading the roof data...'); fetchSolarInsights().catch(e => console.warn('[DS] roof data failed', e)).then(() => { S._roofLoading = false; }); }
+function dsAfterMountMode(mode) { const I = DS_STATE.intake; if (I) I.mount = mode; dsIntakeRender(); if (mode === 'roof') setTimeout(dsRoofDataIfNeeded, 0); }
+// A ground project's address: the map and the site data, nothing from a roof.
+function dsGroundAddressLoaded(moved) {
+  const S = DS_STATE;
+  for (const p of (S.allPanels || [])) { if (p.isGround && !moved) continue; const g = S.panelPolygons.get(p.idx); if (g) { try { g.setMap(null); } catch (e) {} S.panelPolygons.delete(p.idx); } S.activePanels.delete(p.idx); }
+  S.allPanels = (S.allPanels || []).filter(p => p.isGround && !moved);
+  if (moved) { S.groundArrays = []; S.avansRows = []; S.currentAvansRowId = null; S.activeOffsetPct = null; S.nextGroundIdx = 100000; if (S.cachedGroundActivePanels) S.cachedGroundActivePanels.clear(); }
+  S.roofSegments = []; S.maxPanels = 0; S.cachedRoofActivePanels = new Set(); S._roofLoaded = false;
+  S.panelTiltOverride.clear(); S.panelAzOverride.clear(); S.segmentTiltOverride.clear(); S.segmentAzOverride.clear(); S.disabledPanels.clear(); S.selectedGroundPanel = null;
+  S.flatBackup = {}; S.flatDesign = {};
+  if (typeof psResetForNewAddress === 'function') psResetForNewAddress();
+  if (S.obstructions) { S.obstructions.forEach(o => o.setMap(null)); S.obstructions = []; }
+  const seg = document.getElementById('ds-segments'); if (seg) seg.innerHTML = '<div style="text-align:center;padding:1rem;color:#64748B;font-size:.82rem">Ground mount: the roof data for this address has not been requested. It is loaded if you switch the mount type to roof.</div>';
+  // the map is new for this address: arm placement on it
+  S.groundPlacementActive = false; if (!S.groundPlacementType) S.groundPlacementType = 'AVANS_8';
+  try { toggleGroundPlacement(); } catch (e) { console.warn('[DS] ground placement not armed', e); }
+  setStatus('ready', 'Ground mount — tap the map to drop an array');
+  try { syncSliderToActive(); updateSliderDisplay(activeCountForMode()); renderArrayList(); } catch (e) {}
+  try { refreshOffsetPresets(); renderIncentives(); updateSystemStats(); } catch (e) {}
+}
+// What a ground project needs, in the order it is worked; each opens the inputs themselves.
+function dsGroundLead() {
+  const box = document.getElementById('ds-ground-lead'); if (!box) return; const S = DS_STATE, show = S.mountMode === 'ground' && !!S.coords; box.style.display = show ? '' : 'none'; if (!show) return;
+  const key = 'g' + (S.groundArrays || []).length + (S.psParcel ? 'p' : ''); if (box.dataset.key === key) return; box.dataset.key = key; box.textContent = '';
+  const t = document.createElement('div'); t.style.fontWeight = '700'; t.textContent = 'Ground mount: what this project needs'; box.appendChild(t);
+  const go = id => { const e = document.getElementById(id); if (!e) return; const pc = document.getElementById('ds-planset-card'); if (pc && pc.contains(e)) { pc.style.display = 'block'; document.querySelectorAll('.ds-ps-groundonly').forEach(x => { x.style.display = ''; }); } let d = e.closest('details'); while (d) { d.open = true; d = d.parentElement ? d.parentElement.closest('details') : null; } try { e.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (x) { e.scrollIntoView(); } if (e.focus && /INPUT|SELECT/.test(e.tagName)) e.focus(); };
+  [['Place the arrays' + ((S.groundArrays || []).length ? ' (' + S.groundArrays.length + ' placed)' : ''), 'ds-map'], ['Row gap and shade between rows', 'ds-ground-gap'], ['Property line' + (S.psParcel ? ' (drawn)' : ''), 'ds-ps-parcel'], ['Setbacks, north south east west', 'ds-ps-setn'], ['Fence clearances', 'ds-ps-fenceclrf'], ['Fence shade and distance checks', 'ds-ps-fencemsg']]
+    .forEach(([label, id]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => go(id); box.appendChild(b); });
+  const n = document.createElement('div'); n.style.cssText = 'margin-top:.35rem;color:#475569;font-size:.66rem'; n.textContent = 'No roof data is used for this project. Stormwater is not in the program yet: it is the next sheet to be built.'; box.appendChild(n);
+}
+
 async function manualGeocode() {
   const input = document.getElementById('ds-addr-input');
   const addr = (input && input.value || '').trim();
   if (!addr) return;
+  if (!dsIntakeReady()) { dsIntakeStop(); return; }
 
   const statusEl = document.getElementById('ds-addr-status');
   if (statusEl) { statusEl.style.display = ''; statusEl.textContent = 'Geocoding address...'; statusEl.style.color = '#94a3b8'; }
@@ -6378,8 +6453,10 @@ async function manualGeocode() {
 }
 
 // Reusable: load a project address — used by Places autocomplete AND by bill upload
-async function loadProjectAddress(formattedAddress, lat, lng) {
+async function loadProjectAddress(formattedAddress, lat, lng, opts) {
   formattedAddress = smClean(String(formattedAddress || ''));
+  const groundFirst = DS_STATE.mountMode === 'ground' && !(opts && opts.roof);      // ground project: nothing is taken from a roof
+  const moved = !DS_STATE.coords || Math.abs(DS_STATE.coords.lat - lat) > 1e-6 || Math.abs(DS_STATE.coords.lng - lng) > 1e-6;
   DS_STATE.address = formattedAddress;
   DS_STATE.coords = { lat, lng };
   DS_STATE._calcYieldKwhPerKw = 0;      // modeled yield belongs to the previous address
@@ -6394,15 +6471,16 @@ async function loadProjectAddress(formattedAddress, lat, lng) {
   // overrides for the actual project.
   autoSelectIronRidgeFromLocation();
 
-  setStatus('waiting', 'Loading satellite + roof analysis...');
+  setStatus('waiting', groundFirst ? 'Loading the satellite view...' : 'Loading satellite + roof analysis...');
   initMap();
   // State / county / utility lookup runs alongside the roof analysis. It sets
   // the $/kWh from this utility's tariff (unless a bill or the user set it)
   // and re-detects incentives for the real state.
   const sitePromise = resolveSiteContext().catch(e => { console.warn('[SITE] lookup failed', e); });
-  await fetchSolarInsights();
+  if (groundFirst) dsGroundAddressLoaded(moved); else await fetchSolarInsights();
   await sitePromise;
-  if (DS_STATE.userViewPreference !== '2d') {
+  dsIntakeRender(); try { dsGuide(); } catch (e) {}
+  if (!groundFirst && DS_STATE.userViewPreference !== '2d') {
     enterCesium3D({ silent: true }).catch((e) => {
       console.warn('[DS] Auto 3D failed, staying in 2D:', e);
     });
@@ -7392,6 +7470,8 @@ function clear3DPanels() {
 // ═════════════════════════════════════════════════════════════
 async function fetchSolarInsights() {
   if (!DS_STATE.coords) return;
+  DS_STATE._roofLoaded = true;          // asked for at this address (whether or not the roof is in coverage)
+  const lateRoof = !!DS_STATE._roofLate; DS_STATE._roofLate = false;      // requested after the address, for a ground project switched to roof
 
   const qualityLevels = ['HIGH', 'MEDIUM', 'LOW'];
   let data = null;
@@ -7413,7 +7493,7 @@ async function fetchSolarInsights() {
   }
 
   if (!data || !data.solarPotential) {
-    setStatus('error', 'Roof not in Google Solar coverage');
+    if (DS_STATE.mountMode !== 'ground') setStatus('error', 'Roof not in Google Solar coverage');
     document.getElementById('ds-segments').innerHTML =
       '<div style="text-align:center;padding:1rem;color:#94a3b8;font-size:.82rem">This location is not yet in Google Solar API coverage. You can still model manually — adjust tilt, azimuth, and hit Calculate.</div>';
     return;
@@ -7462,13 +7542,14 @@ async function fetchSolarInsights() {
   // producers. idx is stored as a PROPERTY (not array index) so sorting
   // doesn't break the panelPolygons Map or any find(p => p.idx === n)
   // lookups elsewhere in the code.
+  const keptGround = lateRoof ? (DS_STATE.allPanels || []).filter(p => p.isGround) : [];
   DS_STATE.allPanels = (sp.solarPanels || []).map((p, idx) => ({
     idx,
     center: p.center,
     orientation: p.orientation || 'LANDSCAPE',
     yearlyEnergyDcKwh: p.yearlyEnergyDcKwh || 0,
     segmentIndex: p.segmentIndex || 0
-  })).sort((a, b) => b.yearlyEnergyDcKwh - a.yearlyEnergyDcKwh);
+  })).sort((a, b) => b.yearlyEnergyDcKwh - a.yearlyEnergyDcKwh).concat(keptGround);
 
   // Reset overrides, ground state, and obstructions on new load
   DS_STATE.panelTiltOverride.clear();
@@ -7477,10 +7558,10 @@ async function fetchSolarInsights() {
   DS_STATE.segmentAzOverride.clear();
   DS_STATE.disabledPanels.clear();
   DS_STATE.selectedGroundPanel = null;
-  DS_STATE.nextGroundIdx = 100000;
+  if (!lateRoof) DS_STATE.nextGroundIdx = 100000;
   DS_STATE.flatBackup = {}; DS_STATE.flatDesign = {};      // flat-roof layouts belong to the previous address
-  if (typeof psResetForNewAddress === 'function') psResetForNewAddress();
-  if (DS_STATE.obstructions) {
+  if (!lateRoof && typeof psResetForNewAddress === 'function') psResetForNewAddress();
+  if (!lateRoof && DS_STATE.obstructions) {
     DS_STATE.obstructions.forEach(o => o.setMap(null));
     DS_STATE.obstructions = [];
   }
@@ -7505,32 +7586,35 @@ async function fetchSolarInsights() {
   for (const p of DS_STATE.allPanels) {
     if (!p.isGround) DS_STATE.activePanels.delete(p.idx);
   }
+  // While the mount type is ground the roof panels are not part of the system: the suggested ones wait in the
+  // roof cache and come in only if the mount type is switched to roof.
+  const roofInPlay = DS_STATE.mountMode !== 'ground', roofPick = roofInPlay ? DS_STATE.activePanels : (DS_STATE.cachedRoofActivePanels = new Set());
   let added = 0;
   for (const p of DS_STATE.allPanels) {
     if (p.isGround) continue;
     if (added >= suggestedCount) break;
     if (DS_STATE.disabledPanels.has(p.idx)) continue;
-    DS_STATE.activePanels.add(p.idx);
+    roofPick.add(p.idx);
     added++;
   }
   document.getElementById('ds-slider-max').textContent = DS_STATE.maxPanels.toLocaleString();
   document.getElementById('ds-slider-maxlabel').textContent = DS_STATE.maxPanels.toLocaleString();
 
   // Auto-populate tilt/azimuth from dominant segment
-  if (DS_STATE.roofSegments.length) {
+  if (roofInPlay && DS_STATE.roofSegments.length) {
     const dom = DS_STATE.roofSegments.reduce((a, b) => a.areaMeters2 > b.areaMeters2 ? a : b);
     document.getElementById('ds-tilt').value = Math.round(dom.pitchDeg);
     document.getElementById('ds-azimuth').value = Math.round(dom.azimuthDeg);
   }
 
-  setStatus('ready', `${DS_STATE.roofSegments.length} segments · ${DS_STATE.maxPanels} max panels`);
+  if (roofInPlay) setStatus('ready', `${DS_STATE.roofSegments.length} segments · ${DS_STATE.maxPanels} max panels`);
   renderPanels();
   showLegend();
 
   // If a bill was uploaded before solar insights returned, now we can size against it
   refreshOffsetPresets();
   renderIncentives();  // refresh incentive values with real production data
-  if (DS_STATE.billData && DS_STATE.billData.annualKwh) {
+  if (roofInPlay && DS_STATE.billData && DS_STATE.billData.annualKwh) {
     selectOffsetPreset(100);
   }
 }
@@ -8069,6 +8153,7 @@ function setMountMode(mode) {
   }
 
   DS_STATE.mountMode = mode;
+  try { dsAfterMountMode(mode); } catch (e) {}
   document.body.classList.toggle('ds-mode-ground', mode === 'ground');
   document.getElementById('ds-mode-roof').classList.toggle('active', mode === 'roof');
   document.getElementById('ds-mode-ground').classList.toggle('active', mode === 'ground');
@@ -8118,7 +8203,7 @@ function setMountMode(mode) {
   } else if (DS_STATE.roofSegments.length) {
     setStatus('ready', `${DS_STATE.roofSegments.length} segments · ${DS_STATE.maxPanels} max panels`);
   } else {
-    setStatus('waiting', 'Enter an address to auto-detect roof');
+    setStatus('waiting', DS_STATE.coords ? 'Loading the roof data...' : 'Enter an address to auto-detect roof');
   }
 
   syncSliderToActive();
@@ -10538,6 +10623,7 @@ function updateObstructionList() {
 // ═════════════════════════════════════════════════════════════
 function updateSystemStats() {
   try { dsFenceSoon(); } catch (e) {}
+  try { crmSoon(); } catch (e) {}
   const panelW = parseFloat(document.getElementById('ds-panel-w').value);
   const count = activeCountForMode();
   const systemKw = (panelW * count) / 1000;
@@ -12007,6 +12093,7 @@ function bindBillUpload() {
 
 // Manual fallback: user enters annual kWh directly
 function applyManualBill() {
+  if (!dsIntakeReady()) { dsIntakeStop(); return; }
   const v = parseFloat(document.getElementById('ds-manual-kwh').value);
   const result = document.getElementById('ds-bill-result');
   if (!v || v < 100 || v > 500000) {
@@ -12038,6 +12125,7 @@ function applyManualBill() {
 }
 
 async function processBillFile(file) {
+  if (!dsIntakeReady()) { dsIntakeStop(); return; }
   const result = document.getElementById('ds-bill-result');
   result.style.display = 'block';
   result.className = 'ds-bill-result';
@@ -12082,8 +12170,10 @@ async function processBillFile(file) {
     DS_STATE.billData = billData;
 
     // Apply detected customer class (residential/commercial) to the ITC UI
-    if (billData.customerClass) {
+    if (billData.customerClass && !DS_STATE.intake.sector) {
       setCustomerClass(billData.customerClass, /* auto */ true);
+    } else if (billData.customerClass && billData.customerClass !== DS_STATE.intake.sector) {
+      DS_STATE._billClassNote = 'The bill reads as a ' + billData.customerClass + ' account; the project stays ' + DS_STATE.intake.sector + ' as chosen. Change it above if that is wrong.'; dsIntakeRender();
     }
 
     // Auto-fill rate (keep 4 decimals of precision — matches bill-analyzer approach)
@@ -13941,10 +14031,10 @@ function psVerRender() {
 document.addEventListener('change', e => { if (e.target && e.target.id === 'ds-ps-nec') { const d = document.getElementById('ds-ps-ver'); if (d && d.open) psVerRender(); } });
 // ── Project guide ──
 const DS_GUIDE = [
-  { k: 'address', t: 'Address', go: () => { const e = document.getElementById('ds-addr-input'); dsGuideShow(e); e && e.focus(); },
-    done: () => !!(DS_STATE.coords && DS_STATE.address), next: 'Type the project address, or drop in a utility bill and the address, usage and rate fill themselves in.' },
+  { k: 'address', t: 'Project type and address', go: () => { const e = document.getElementById(dsIntakeReady() ? 'ds-addr-input' : 'ds-intake'); dsGuideShow(e); e && e.focus && e.focus(); },
+    done: () => !!(DS_STATE.coords && DS_STATE.address), next: () => dsIntakeReady() ? 'Type the project address, or drop in a utility bill and the address, usage and rate fill themselves in.' : 'First choose roof mount or ground mount, and residential or commercial. The address comes after that.' },
   { k: 'layout', t: 'Panel layout', go: () => dsGuideShow(document.getElementById('ds-map')),
-    done: () => DS_STATE.activePanels && DS_STATE.activePanels.size > 0, next: 'Panels are placed for you once the roof data arrives. Click panels on the map to switch them on or off, or choose ground mount.' },
+    done: () => DS_STATE.activePanels && DS_STATE.activePanels.size > 0, next: () => DS_STATE.mountMode === 'ground' ? 'Ground mount: tap the map where the first array goes, then add sections and rows. Set the row gap, the property line, the setbacks and the fence.' : 'Panels are placed for you once the roof data arrives. Click panels on the map to switch them on or off.' },
   { k: 'results', t: 'Production and price', go: () => dsGuideShow(document.getElementById('ds-calc')),
     done: () => !!DS_STATE.results, next: 'Press Calculate to get production, savings and the equipment list.' },
   { k: 'details', t: 'Plan set details', go: () => { const d = document.getElementById('ds-ps-details'); if (d) d.open = true; dsGuideShow(d || document.getElementById('ds-planset-card')); },
@@ -14155,12 +14245,12 @@ function psSetLoad(field, value) {
 }
 
 // ── Project file: everything typed and marked for one design, saved to the user's own computer ──
-const PROJ_SKIP = /^(ds-addr-input|ds-proj-file|ds-manual-kwh|ds-contact-|ds-lead-|ds-bill-)/;
+const PROJ_SKIP = /^(ds-addr-input|ds-proj-file|ds-manual-kwh|ds-contact-|ds-lead-|ds-bill-|ds-crm-)/;
 function projMsg(t, bad, open) { const e = document.getElementById(open ? 'ds-proj-openmsg' : 'ds-proj-msg'); if (e) { e.textContent = t; e.style.color = bad ? '#B91C1C' : '#475569'; } }
 function projControls() { return Array.from(document.querySelectorAll('select[id^="ds-"], input[id^="ds-"], textarea[id^="ds-"]')).filter(e => !PROJ_SKIP.test(e.id) && !['file', 'button', 'submit', 'password', 'hidden'].includes(e.type)); }
-function projSave() {
+function projData() {
   const S = DS_STATE;
-  if (!S.coords || !S.address) { projMsg('Enter the address first: there is nothing to save yet.', true); return; }
+  if (!S.coords || !S.address) return null;
   const m2a = m => (m instanceof Map ? Array.from(m.entries()) : []);
   const P = { type: 'solar-mason-design-project', version: 1, saved: new Date().toISOString(), address: S.address, coords: S.coords, mountMode: S.mountMode, customerClass: S.customerClass,
     activePanels: (() => { const gr = new Set((S.allPanels || []).filter(p => p.isGround).map(p => p.idx)); return Array.from(S.activePanels || []).filter(i => !gr.has(i)); })(), roofPanelCount: (S.allPanels || []).filter(p => !p.isGround).length,
@@ -14172,11 +14262,72 @@ function projSave() {
     obstructions: (S.obstructions || []).map(pg => { try { return pg.getPath().getArray().map(q => [+q.lat().toFixed(7), +q.lng().toFixed(7)]); } catch (e) { return null; } }).filter(q => q && q.length >= 3),
     projectId: S.projectId || null, sems: S.semsPackage || null, equip: S.psEquip || {}, parcel: S.psParcel || null, parcelSource: S.psParcelSource || '', loads: { wind: S.avansWindMph, exposure: S.avansExposure, snow: S.avansSnowPsf },
     controls: projControls().map(e => [e.id, e.type === 'checkbox' || e.type === 'radio' ? !!e.checked : String(e.value).slice(0, 2000)]) };
+  return P;
+}
+function projSave() {
+  const S = DS_STATE, P = projData();
+  if (!P) { projMsg('Enter the address first: there is nothing to save yet.', true); return; }
   const blob = new Blob([JSON.stringify(P)], { type: 'application/json' }), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'solar-design-' + S.address.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) + '.json';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   projMsg('Project file saved to your downloads. It holds the address, equipment choices, which panels are on, ground arrays, flat-roof racks, drawn obstructions, the plan set details, marks and property line.');
 }
+// ── Saved to Solar Mason: what is entered here is also kept in the CRM, as a lead or under the person's project ──
+const CRM = { api: String(window.SM_CRM_API !== undefined ? window.SM_CRM_API : (navigator.webdriver ? '' : 'https://crm.solarmason.com')).replace(/\/+$/, ''), user: null, projects: [], pid: null, sid: null, timer: null, last: '', down: 0, busy: false };
+function crmMsg(t, bad) { const e = document.getElementById('ds-crm-msg'); if (e) { e.textContent = t; e.style.color = bad ? '#B91C1C' : '#475569'; } }
+async function crmCall(method, path, body) {
+  const r = await fetch(CRM.api + '/api/' + path, { method, credentials: 'include', headers: Object.assign({ 'X-CRM': '1' }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+  let d = null; try { d = await r.json(); } catch (e) {}
+  if (!r.ok) { const x = new Error((d && d.error) || ('error ' + r.status)); x.status = r.status; throw x; }
+  return d;
+}
+function crmPayload() {
+  const S = DS_STATE, R = S.results || {}, P = projData(); if (!P) return null; const num = v => (typeof v === 'number' && isFinite(v)) ? +v.toFixed(2) : null;
+  return { project: P, contact: S.contact || {}, summary: { systemKw: num(R.systemKw), annualKwh: num(R.annualProd), panels: S.activePanels ? S.activePanels.size : 0, mountMode: S.mountMode, customerClass: S.customerClass }, page: location.pathname };
+}
+function crmRender() {
+  const box = document.getElementById('ds-crm-box'), who = document.getElementById('ds-crm-who'), sel = document.getElementById('ds-crm-project'), btn = document.getElementById('ds-crm-submit'); if (!box) return;
+  box.style.display = CRM.api ? '' : 'none'; if (!CRM.api) return;
+  if (CRM.user) {
+    who.textContent = 'Signed in as ' + CRM.user.name + '. Choose the project this design belongs to: it is saved there as you work.';
+    sel.textContent = ''; [['', CRM.projects.length ? 'Choose a project' : 'No project is linked to your account yet']].concat(CRM.projects.map(p => [String(p.id), p.name + (p.address ? ' — ' + p.address : '')])).forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); });
+    sel.value = CRM.pid ? String(CRM.pid) : ''; sel.style.display = ''; btn.style.display = CRM.pid ? '' : 'none';
+  } else { who.textContent = 'Your design is saved with Solar Mason as you work, so that we can help you with it. Sign in to keep it under your own project.'; sel.style.display = 'none'; btn.style.display = 'none'; }
+}
+async function crmInit() {
+  if (!CRM.api) { crmRender(); return; }
+  try { const st = await crmCall('GET', 'state'); CRM.user = st.user || null; CRM.projects = CRM.user ? (await crmCall('GET', 'projects')).filter(p => p.status === 'active') : [];
+    const keep = +sessionStorage.getItem('sm_crm_pid'); CRM.pid = CRM.projects.some(p => p.id === keep) ? keep : null; CRM.sid = CRM.pid ? (+sessionStorage.getItem('sm_crm_sid') || null) : null; CRM.down = 0; }
+  catch (e) { CRM.down = Date.now(); }
+  crmRender();
+}
+function crmPick(v) { CRM.pid = v ? +v : null; CRM.sid = null; CRM.last = ''; try { sessionStorage.setItem('sm_crm_pid', CRM.pid || ''); sessionStorage.removeItem('sm_crm_sid'); } catch (e) {} crmRender(); if (CRM.pid) crmSave(false); }
+function crmSoon() { if (!CRM.api) return; clearTimeout(CRM.timer); CRM.timer = setTimeout(() => { crmSave(false); }, 6000); }
+async function crmSave(submit) {
+  if (!CRM.api || CRM.busy) return false;
+  if (!submit && CRM.down && Date.now() - CRM.down < 600000) return false;          // the server could not be reached: wait ten minutes before trying again
+  const P = crmPayload(); if (!P) { if (submit) crmMsg('Enter the address first: there is nothing to save yet.', true); return false; }
+  const key = JSON.stringify(P); if (!submit && key === CRM.last) return false;
+  const S = DS_STATE, at = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); CRM.busy = true;
+  try {
+    if (CRM.user && CRM.pid) {
+      const r = await crmCall('POST', 'intake', { project_id: CRM.pid, submission_id: CRM.sid || undefined, source: 'design-studio', kind: 'design', title: 'Design: ' + S.address, payload: P, submit: !!submit });
+      CRM.sid = submit ? null : r.id; try { if (CRM.sid) sessionStorage.setItem('sm_crm_sid', CRM.sid); else sessionStorage.removeItem('sm_crm_sid'); } catch (e) {}
+      crmMsg(submit ? 'Submitted to the project and locked at ' + at + '. A later change is made in the CRM, with a password.' : 'Saved to the project as a draft at ' + at + '.');
+    } else if (submit) { crmMsg('Sign in and choose a project first.', true); return false; }
+    else {
+      const c = S.contact || {}; let tok = ''; try { tok = localStorage.getItem('sm_lead_token') || ''; } catch (e) {}
+      const r = await crmCall('POST', 'leads', { lead_token: tok || undefined, source: 'design-studio', name: c.name || '', email: c.email || '', phone: c.phone || '', address: S.address, payload: P });
+      try { localStorage.setItem('sm_lead_token', r.lead_token); } catch (e) {}
+      crmMsg('Saved with Solar Mason at ' + at + '.');
+    }
+    CRM.last = key; CRM.down = 0; return true;
+  } catch (e) { CRM.down = Date.now(); if (submit || e.status) crmMsg('Could not save to Solar Mason: ' + e.message, true); return false; }
+  finally { CRM.busy = false; }
+}
+document.addEventListener('change', e => { if (e.target && e.target.id && /^ds-/.test(e.target.id) && !/^ds-crm-/.test(e.target.id)) crmSoon(); }, true);
+if (document.readyState !== 'loading') crmInit(); else document.addEventListener('DOMContentLoaded', crmInit);
+
 async function projOpen(input) {
   const f = input.files && input.files[0]; input.value = ''; if (!f) return;
   const say = (t, bad) => projMsg(t, bad, true);
@@ -14187,9 +14338,11 @@ async function projOpen(input) {
   if (typeof google === 'undefined' || !google.maps) { say('The map has not finished loading. Wait a moment and open the file again.', true); return; }
   say('Opening ' + smClean(P.address).slice(0, 80) + ' …');
   try {
-    await loadProjectAddress(P.address.slice(0, 300), P.coords.lat, P.coords.lng);
-    for (let i = 0; i < 40 && !(DS_STATE.allPanels && DS_STATE.allPanels.length) && i < 40; i++) await new Promise(r => setTimeout(r, 500));
-    if (P.customerClass === 'commercial' || P.customerClass === 'residential') setCustomerClass(P.customerClass, true);
+    const fileGround = P.mountMode === 'ground' && !(P.roofPanelCount > 0);      // saved as a ground project with no roof data in it
+    if (fileGround && DS_STATE.mountMode !== 'ground') setMountMode('ground');
+    await loadProjectAddress(P.address.slice(0, 300), P.coords.lat, P.coords.lng, { roof: !fileGround });
+    for (let i = 0; !fileGround && i < 40 && !(DS_STATE.allPanels && DS_STATE.allPanels.length) && i < 40; i++) await new Promise(r => setTimeout(r, 500));
+    if (P.customerClass === 'commercial' || P.customerClass === 'residential') { setCustomerClass(P.customerClass, true); DS_STATE.intake.sector = P.customerClass; dsIntakeRender(); }
     if (P.mountMode === 'ground' || P.mountMode === 'roof') setMountMode(P.mountMode);
     const B = P.buttons || {}, ok = v => typeof v === 'string' && /^[\w-]{1,40}$/.test(v), tryCall = (fn, v) => { if (ok(v) && typeof fn === 'function') { try { fn(v); } catch (e) {} } };
     const buttons = () => { tryCall(setInverterType, B.inverterType); tryCall(setInverterBrand, B.inverterBrand); tryCall(window.setServicePhase, B.servicePhase); tryCall(window.setIronRidgeSeries, B.ironRidgeSeries); tryCall(window.setAvansFoundation, B.avansFoundation); };
@@ -14260,7 +14413,7 @@ function ensurePlanSet() {
   if (_planSetLoading) return _planSetLoading;
   _planSetLoading = new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    sc.src = 'planset.js?v=31';
+    sc.src = 'planset.js?v=34';
     sc.onload = () => window.SMPlanSet ? resolve() : reject(new Error('plan set engine did not start'));
     sc.onerror = () => { _planSetLoading = null; reject(new Error('could not download the plan set engine — check the connection and try again')); };
     document.head.appendChild(sc);
@@ -14308,7 +14461,7 @@ async function semsReceive(pkg) {
   semsSay('Reading the SEMS package …');
   try {
     const P = R.project, wait = ms => new Promise(r => setTimeout(r, ms));
-    if (P.latitude != null && P.longitude != null && Math.abs(P.latitude) <= 90 && Math.abs(P.longitude) <= 180) await loadProjectAddress(smClean(P.address || P.name).slice(0, 300), P.latitude, P.longitude);
+    if (P.latitude != null && P.longitude != null && Math.abs(P.latitude) <= 90 && Math.abs(P.longitude) <= 180) await loadProjectAddress(smClean(P.address || P.name).slice(0, 300), P.latitude, P.longitude, { roof: true });
     else if (!DS_STATE.coords) {
       // No coordinates in the package and no site on the map yet: never place a design at a guessed location.
       // The package's address is offered in the address box; the layout waits until the user has confirmed the site.
@@ -14564,9 +14717,45 @@ for (const name of ['populatePanelDropdown', 'populateEnphaseMicroDropdown', 'po
 // Bill of materials: under the filter every line says whether the feed records it as made in the USA.
 { const base = computeBOM; computeBOM = function () { if (!SM_USA.on) return base.apply(this, arguments); let items = []; try { items = base.apply(this, arguments) || []; } catch (e) { if (!SM_USA.missing.length) throw e; return []; }
     const cur = findPanelByKey(DS_STATE.selectedPanelKey), brand = String(DS_STATE.selectedPanelKey || '').split('|')[0];
-    return items.map(it => { const ok = it.category === 'Modules' ? !!(cur && smUsaMade('module', brand, cur.model)) : smUsaMade('part', it.brand || it.manufacturer || '', it.name);
+    return items.map(it => { const ok = it.category === 'Modules' ? !!(cur && smUsaMade('module', brand, cur.model)) : smBomUsaMade(it);
       return Object.assign({}, it, { usaMade: ok, meta: (ok ? 'MADE IN USA (shared feed). ' : 'NOT ON FILE AS MADE IN USA: choose a USA-made source for this line. ') + (it.meta || '') }); }); }; }
 window.addEventListener('load', () => { try { if (localStorage.getItem('sm_usa_only') === '1') SM_USA.on = true; } catch (e) {} smLoadFeed(); });
+// ── USA origin badges ──
+// A small red/white/blue roundel beside every item the shared feed verifies as made or
+// assembled in the USA, with the manufacturer's published US-content percentage where the
+// feed carries a sourced one. No record, no badge: foreign and unresearched items get
+// nothing, in every mode. The filter above decides what is offered; the badge says why an
+// item carries the mark. Records: feed/shared-feed.json; register: feed/usa-made-register.md.
+function smUsaClaim(entity, mfr, model) { const o = smOrigin(entity, mfr, model); if (!o || o.usMade !== true) return null; return { kind: o.claim === 'assembled' ? 'ASSEMBLED IN USA' : 'MADE IN USA', pct: typeof o.usContentPct === 'number' && isFinite(o.usContentPct) ? o.usContentPct : null, basis: o.basis || '' }; }
+const SM_USA_ROUNDEL = '<svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true" style="flex:none;display:block"><circle cx="10" cy="10" r="9.4" fill="#0A3161"/><path d="M0.6 10a9.4 9.4 0 0 1 18.8 0c-3.1-1.9-6.2-1.9-9.4.3C6.8 8.1 3.7 8.1 0.6 10z" fill="#B31942"/><path d="M0.75 9.55c3.05-1.75 6.15-1.75 9.25.35 3.1-2.1 6.2-2.1 9.25-.35a9.4 9.4 0 0 0-18.5 0z" fill="#ffffff"/></svg>';
+function smUsaBadgeHTML(c) { if (!c) return ''; return '<span class="sm-usa-badge" title="' + smEscText(c.basis || '') + '" style="display:inline-flex;align-items:center;gap:.35rem;font-size:.62rem;font-weight:800;letter-spacing:.05em;color:#0A3161;vertical-align:middle">' + SM_USA_ROUNDEL + '<span>' + c.kind + (c.pct != null ? ' · ' + c.pct + '% US CONTENT' : '') + '</span></span>'; }
+// The feed record behind a bill-of-materials line, or null. One mapping for the filter's
+// BOM flags and for the badges, so the two can never disagree about a line.
+function smBomRecord(it) { if (!it) return null; const name = String(it.name || ''); let m;
+  if (it.category === 'Modules') { const cur = findPanelByKey(DS_STATE.selectedPanelKey); return cur ? smOrigin('module', String(DS_STATE.selectedPanelKey || '').split('|')[0], cur.model) : null; }
+  if (it.category === 'Microinverters' && (m = /^Enphase (.+)$/.exec(name))) return smOrigin('inverter', 'Enphase', m[1]);
+  if (it.category === 'Optimizers' && (m = /^SolarEdge (.+)$/.exec(name))) return smOrigin('optimizer', 'SolarEdge', m[1]);
+  if (it.category === 'Inverter' && (m = /^SolarEdge (.+)$/.exec(name))) return smOrigin('inverter', 'SolarEdge', m[1]);
+  if (it.category === 'Central Inverter') return smOrigin('inverter', '', name);
+  if (it.category === 'Battery · Storage') { const sp = name.split(' '); return sp.length > 1 ? smOrigin('battery', sp[0], sp.slice(1).join(' ')) : null; }
+  if ((m = /IronRidge (XR\w+)/.exec(name))) return smOrigin('part', 'IronRidge', m[1]);
+  if (/^SEMS AVANS/.test(name)) return smOrigin('part', 'SEMS', 'AVANS');
+  return smOrigin('part', it.brand || it.manufacturer || '', it.name); }
+function smBomUsaMade(it) { const o = smBomRecord(it); return !!(o && o.usMade === true); }
+function smBomClaim(it) { const o = smBomRecord(it); if (!o || o.usMade !== true) return null; return { kind: o.claim === 'assembled' ? 'ASSEMBLED IN USA' : 'MADE IN USA', pct: typeof o.usContentPct === 'number' && isFinite(o.usContentPct) ? o.usContentPct : null, basis: o.basis || '' }; }
+// Bill of materials: every line the feed verifies carries the roundel, filter on or off.
+{ const base = computeBOM; computeBOM = function () { const items = base.apply(this, arguments) || []; return items.map(it => { const c = smBomClaim(it); if (!c) return it; return Object.assign({}, it, { meta: smUsaBadgeHTML(c) + (it.meta ? ' ' + it.meta : '') }); }); }; }
+// Badges beside the pickers: one small line under the selected panel, inverter, optimizer
+// and battery, refreshed whenever the selection, the filter or the feed changes.
+for (const pair of [['ds-panel-specs', 'ds-panel-badge'], ['ds-inv-approved', 'ds-inv-badge'], ['ds-inv-se-opt', 'ds-opt-badge'], ['ds-bat-meta', 'ds-bat-badge']]) { const a = document.getElementById(pair[0]); if (a && !document.getElementById(pair[1])) { const d = document.createElement('div'); d.id = pair[1]; d.style.cssText = 'margin-top:.35rem;min-height:0'; a.insertAdjacentElement('afterend', d); } }
+function smBadgeRefresh() { const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+  let c = null; try { const cur = findPanelByKey(DS_STATE.selectedPanelKey); if (cur) c = smUsaClaim('module', String(DS_STATE.selectedPanelKey || '').split('|')[0], cur.model); } catch (e) {} set('ds-panel-badge', smUsaBadgeHTML(c));
+  c = null; try { const inv = smSelectedInverter(); if (inv) { const t = DS_STATE.inverterType; c = smUsaClaim('inverter', t === 'micro' ? (inv.brand || 'Enphase') : t === 'central' ? (inv.brand || inv.manufacturer || '') : (inv.brand || 'SolarEdge'), inv.model); } } catch (e) {} set('ds-inv-badge', smUsaBadgeHTML(c));
+  c = null; try { const os = document.getElementById('ds-inv-se-opt'); if (os && os.value) c = smUsaClaim('optimizer', 'SolarEdge', os.value); } catch (e) {} set('ds-opt-badge', smUsaBadgeHTML(c));
+  c = null; try { const b = DS_STATE.batterySelection; if (b) c = smUsaClaim('battery', b.brand, b.model); } catch (e) {} set('ds-bat-badge', smUsaBadgeHTML(c)); }
+for (const name of ['onPanelModelChange', 'onInverterModelChange', 'onBatteryChange', 'smUsaApply', 'renderBOM']) { let base; try { base = eval(name); } catch (e) { continue; } if (typeof base !== 'function') continue; const wrapped = function () { const r = base.apply(this, arguments); try { smBadgeRefresh(); } catch (e) {} return r; }; try { eval(name + ' = wrapped'); } catch (e) {} }
+{ const base = smLoadFeed; smLoadFeed = async function () { const r = await base.apply(this, arguments); try { smBadgeRefresh(); } catch (e) {} return r; }; }
+
 async function openPlanSet() {
   const msg = document.getElementById('ds-planset-msg'), btn = document.getElementById('ds-planset-btn');
   const say = (t, bad) => { if (msg) { msg.textContent = t; msg.style.color = bad ? '#B91C1C' : '#475569'; } };
@@ -17561,7 +17750,7 @@ async function processInverterDatasheetFile(file) {
       // Central uploads require commercial class. If the user is on
       // residential, auto-flip to commercial so the central UI is visible.
       if (DS_STATE.customerClass !== 'commercial') {
-        if (typeof setCustomerClass === 'function') setCustomerClass('commercial');
+        if (typeof dsIntakeSet === 'function') dsIntakeSet('sector', 'commercial');
       }
       INVERTER_DB.custom.central.push(spec.entry);
       if (DS_STATE.inverterType !== 'central') setInverterType('central');
@@ -19806,6 +19995,7 @@ updateSystemStats();
 bindBillUpload();
 updateItcDisplay();
 setCustomerClass('residential');
+dsIntakeRender();
 renderIncentives();
 setInverterBrand('enphase');          // Initial brand → populates the Enphase dropdown
 refreshInverterRecommendations();
