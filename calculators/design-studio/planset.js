@@ -540,7 +540,9 @@
     const az = (getPanelAngles(gp[0]).azimuth || 180) * Math.PI / 180, ux = [Math.cos(az), -Math.sin(az)], uy = [Math.sin(az), Math.cos(az)];   // ux along the rows, uy the way the modules face
     let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
     gp.forEach(p => PS.planCorners(D, p).forEach(c => { const q = xy(c.lat, c.lng), a = q[0] * ux[0] + q[1] * ux[1], b = q[0] * uy[0] + q[1] * uy[1]; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }));
-    const clrFt = Math.max(3, Math.min(50, +F.fenceclr || 10)), c = clrFt * 0.3048; a0 -= c; a1 += c; b0 -= c; b1 += c;
+    const side1 = (v, d) => { const x = parseFloat(v); return isFinite(x) && x > 0 ? Math.max(3, Math.min(200, x)) : d; };
+    const clrAll = Math.max(3, Math.min(50, +F.fenceclr || 10)), cF = side1(F.fenceclrf, clrAll), cB = side1(F.fenceclrb, clrAll), cE = side1(F.fenceclre, clrAll), clrFt = Math.min(cF, cB, cE), FT = 0.3048;
+    a0 -= cE * FT; a1 += cE * FT; b0 -= cB * FT; b1 += cF * FT;   // b grows the way the modules face: b1 is the front (low edge), b0 the back
     const P = (a, b) => [a * ux[0] + b * uy[0], a * ux[1] + b * uy[1]], corners = [P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1)];
     const sides = corners.map((q, i) => { const r = corners[(i + 1) % 4]; return { a: q, b: r, len: Math.hypot(r[0] - q[0], r[1] - q[1]) }; }), perim = sides.reduce((t, sd) => t + sd.len, 0);
     // gate: middle of the side nearest the service equipment (or the first long side when nothing is marked)
@@ -552,7 +554,35 @@
     const spFt = Math.max(20, Math.min(200, +F.signspace || 65)), sp = spFt * 0.3048, signs = [{ at: gm, kind: 'gate' }];
     sides.forEach(sd => { const nSeg = Math.max(1, Math.ceil(sd.len / sp)); for (let i = 0; i < nSeg; i++) { const t = (i + 0.5) / nSeg, q = [sd.a[0] + (sd.b[0] - sd.a[0]) * t, sd.a[1] + (sd.b[1] - sd.a[1]) * t]; if (Math.hypot(q[0] - gm[0], q[1] - gm[1]) > 1.5) signs.push({ at: q, kind: 'fence' }); } });
     const type = F.fence === '7ft' ? { h: 7, name: '7 ft chain-link fence' } : { h: 7, name: '6 ft chain-link fabric with 1 ft of three-strand barbed wire (7 ft overall)' };
-    return { corners, sides, perimFt: perim / 0.3048, gate, signs, clrFt, spFt, type, ll, xy, posts: Math.ceil(perim / 3.048) + 4, bonds: 6 + sides.reduce((t, sd) => t + Math.max(0, Math.ceil(sd.len / 0.3048 / 160) - 1), 0) };
+    // Shade. Heights above grade from the model: the fence top, and the lowest module edge (centre height less half the module's rise).
+    const Hm = (D.S && D.S.panelHeightM) || 1.879, hM = type.h * FT; let lowM = Infinity;
+    gp.forEach(p => { lowM = Math.min(lowM, (p.groundOffsetM || 1.83) - 0.5 * Hm * Math.sin(getPanelAngles(p).tilt * Math.PI / 180)); });
+    const dH = Math.max(0, hM - lowM), phi = la * Math.PI / 180, dec = (la >= 0 ? -1 : 1) * 23.44 * Math.PI / 180;
+    // How far the shadow of the fence top reaches past the fence, square to it, at the height of the lowest module edge:
+    // the largest value between 9:00 and 15:00 solar time on the shortest day. Sun direction [east, north, up]; nin points from the fence to the array.
+    const reach = nin => { let r = 0; for (let w = -45; w <= 45; w++) { const wr = w * Math.PI / 180, x = -Math.cos(dec) * Math.sin(wr), y2 = Math.cos(phi) * Math.sin(dec) - Math.sin(phi) * Math.cos(dec) * Math.cos(wr), z = Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(wr); if (z > 0.02) r = Math.max(r, dH * -(x * nin[0] + y2 * nin[1]) / z); } return r; };
+    const C8 = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'], roles = ['back', 'end', 'front', 'end'], clrs = [cB, cE, cF, cE], nins = [uy, [-ux[0], -ux[1]], [-uy[0], -uy[1]], ux];
+    sides.forEach((sd, i) => { sd.role = roles[i]; sd.clr = clrs[i] * FT; sd.nin = nins[i]; sd.reach = reach(nins[i]); sd.compass = C8[((Math.round(Math.atan2(-nins[i][0], -nins[i][1]) * 180 / Math.PI / 45) % 8) + 8) % 8]; });
+    const checks = [], shadeRef = 'Design rule: no shade from 9:00 to 15:00 solar time on December 21, fence taken as solid, level ground (the row-spacing rule of this program; not a code requirement)';
+    sides.forEach(sd => checks.push({ name: `Fence shade on the modules: ${sd.compass} side (${sd.role} of the array)`, short: `Shade, ${sd.compass} side (${sd.role})`, value: `fence ${U.ft(sd.clr, 0)} from the modules`, limit: dH > 0 ? `shadow reaches ${U.ft(sd.reach, 1)}` : 'fence top no higher than the lowest module edge', pass: sd.clr >= sd.reach - 1e-6, ref: shadeRef }));
+    // Setbacks: the fence to the property line due north, south, east and west, against the zoning minimum the designer entered.
+    const req = parseFloat(F.fenceset), hasReq = F.fenceset != null && String(F.fenceset).trim() !== '' && isFinite(req) && req >= 0; let card = null, near = null, parcelXY = null;
+    if (D.parcel && D.parcel.length >= 3) { parcelXY = D.parcel.map(q => xy(q.lat, q.lng)); card = PS.cardinal(corners, parcelXY); near = PS.nearest(corners, parcelXY);
+      const src = 'Property line ' + (D.parcelSource ? 'from the public tax-parcel map' : 'as marked by the designer') + ', not a survey';
+      checks.push({ name: 'Fence inside the property line', short: 'Inside the property line', value: card.outside ? `${card.outside} of 4 fence corners outside the line` : 'all four corners inside', limit: 'inside the line', pass: !card.outside, ref: src });
+      for (const k of ['N', 'S', 'E', 'W']) { const h = card[k], dft = h ? h.d / FT : null;
+        checks.push({ name: `Fence to property line: ${DIRN[k]}`, short: `To property line, ${DIRN[k]}`, value: h ? U.ft(h.d, 0) : 'no line found', limit: hasReq ? `at least ${U.ft(req * FT, 0)}` : 'zoning minimum not entered', pass: (!h || !hasReq || card.outside) ? null : (dft >= req + 3 ? true : (dft < req - 3 ? false : null)), ref: 'Local zoning ordinance, value entered by the designer; ' + src + '. Within 3 ft (0.9 m) of the minimum: confirm on site' }); } }
+    else checks.push({ name: 'Fence to property line', short: 'To property line', value: 'property line not marked', limit: hasReq ? `at least ${U.ft(req * FT, 0)}` : 'zoning minimum not entered', pass: null, ref: 'Mark the property line in the program or from a survey' });
+    // Row to row: the page's own layout figures (closest rows one behind the other against the no-shade spacing).
+    if (typeof groundLayoutStats === 'function') { let st = null; try { st = groundLayoutStats(); } catch (e) {}
+      if (st && st.panels) checks.push(st.minPitchM ? { name: 'Row spacing (row to row shade)', short: 'Row spacing', value: `rows ${U.ft(st.minPitchM, 1)} apart`, limit: `at least ${U.ft(st.needPitchM, 1)}`, pass: !st.tooClose, ref: shadeRef.replace(', fence taken as solid', '') + '; 1 ft (0.3 m) tolerance' }
+        : { name: 'Row spacing (row to row shade)', short: 'Row spacing', value: 'one row deep', limit: 'nothing stands in front of a row', pass: true, ref: shadeRef.replace(', fence taken as solid', '') }); }
+    const clrText = (cF === cB && cB === cE) ? `${U.ft(cF * FT, 0)} on every side` : `${U.ft(cF * FT, 0)} in front, ${U.ft(cB * FT, 0)} behind, ${U.ft(cE * FT, 0)} at the ends`;
+    return { corners, sides, perimFt: perim / 0.3048, gate, signs, clrFt, clrText, spFt, type, ll, xy, hM, lowM, dH, checks, card, near, parcelXY, posts: Math.ceil(perim / 3.048) + 4, bonds: 6 + sides.reduce((t, sd) => t + Math.max(0, Math.ceil(sd.len / 0.3048 / 160) - 1), 0) };
+  };
+  // The same fence for the page (2D map, 3D view, the line under the inputs), from the model as it stands now.
+  PS.fenceNow = function () { const S = DS_STATE; if (S.mountMode !== 'ground') return null;
+    return PS.fence({ F: (typeof psFormValues === 'function' ? psFormValues() : {}), panels: S.allPanels.filter(p => p.isGround && S.activePanels.has(p.idx)), S, equip: Object.assign({}, S.psEquip || {}), parcel: S.psParcel ? S.psParcel.slice() : null, parcelSource: S.psParcelSource || '' });
   };
 
   // ═══════════ STRUCTURAL ENGINE ═══════════
@@ -1164,7 +1194,7 @@
 
   // PV-8 fence, gates and warning signs (ground arrays)
   function sheetFence(D, E, fence, LBL) {
-    const AX = 40, AY = 66, AW = DW - 400, AH = SH - 150, all = fence.corners.slice(); let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity;
+    const AX = 40, AY = 66, AW = DW - 520, AH = SH - 150, all = fence.corners.slice(); let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity;
     all.forEach(q => { e0 = Math.min(e0, q[0]); e1 = Math.max(e1, q[0]); n0 = Math.min(n0, q[1]); n1 = Math.max(n1, q[1]); });
     const sc = Math.min(AW / (e1 - e0 + 8), AH / (n1 - n0 + 8)), ox = AX + (AW - (e1 - e0) * sc) / 2, oy = AY + (AH - (n1 - n0) * sc) / 2, X = e => ox + (e - e0) * sc, Y = n => oy + (n1 - n) * sc, pt = q => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1), ft = m => U.ft(m, 0);
     let s = heading(40, 44, 'FENCE, GATE AND WARNING SIGNS');
@@ -1173,6 +1203,8 @@
     s += `<polygon points="${fence.corners.map(pt).join(' ')}" fill="none" stroke="#000" stroke-width="2.2" stroke-dasharray="16 5 2 5"/>`;
     fence.sides.forEach((sd, i) => { const m = [(sd.a[0] + sd.b[0]) / 2, (sd.a[1] + sd.b[1]) / 2], c = [(e0 + e1) / 2, (n0 + n1) / 2], d = Math.hypot(m[0] - c[0], m[1] - c[1]) || 1, off = 26 + 44 * Math.abs(m[0] - c[0]) / d, o = [m[0] + (m[0] - c[0]) / d * off / sc, m[1] + (m[1] - c[1]) / d * off / sc];
       s += `<rect x="${X(o[0]) - 26}" y="${Y(o[1]) - 10}" width="52" height="17" rx="3" fill="#fff"/><rect x="${X(o[0]) - 50}" y="${Y(o[1]) - 9}" width="100" height="17" rx="3" fill="#fff"/>` + T(X(o[0]), Y(o[1]) + 3, ft(sd.len), { size: 11, bold: true, anchor: 'middle' }); });
+    fence.sides.forEach(sd => { if (!(sd.reach > 0.05)) return; const a = [sd.a[0] + sd.nin[0] * sd.reach, sd.a[1] + sd.nin[1] * sd.reach], b = [sd.b[0] + sd.nin[0] * sd.reach, sd.b[1] + sd.nin[1] * sd.reach]; s += `<line x1="${X(a[0]).toFixed(1)}" y1="${Y(a[1]).toFixed(1)}" x2="${X(b[0]).toFixed(1)}" y2="${Y(b[1]).toFixed(1)}" stroke="#b26a00" stroke-width="1.3" stroke-dasharray="5 4"/>`; });
+    if (fence.parcelXY) s += `<clipPath id="fcp"><rect x="${AX}" y="${AY}" width="${AW}" height="${AH}"/></clipPath><polygon clip-path="url(#fcp)" points="${fence.parcelXY.map(pt).join(' ')}" fill="none" stroke="#c49000" stroke-width="2.2" stroke-dasharray="14 5 3 5"/>`;
     const g = fence.gate; s += `<line x1="${X(g.a[0])}" y1="${Y(g.a[1])}" x2="${X(g.b[0])}" y2="${Y(g.b[1])}" stroke="#fff" stroke-width="5"/><line x1="${X(g.a[0])}" y1="${Y(g.a[1])}" x2="${X(g.b[0])}" y2="${Y(g.b[1])}" stroke="#1565c0" stroke-width="3"/><circle cx="${X(g.a[0])}" cy="${Y(g.a[1])}" r="4" fill="#1565c0"/><circle cx="${X(g.b[0])}" cy="${Y(g.b[1])}" r="4" fill="#1565c0"/>`;
     const sn = (LBL.find(l => l.at === 'fence') || {}).no, gn = (LBL.find(l => l.at === 'gate') || {}).no;
     fence.signs.forEach(q => { const x = X(q.at[0]), y = Y(q.at[1]), gt = q.kind === 'gate'; s += `<path d="M${x} ${y - 9} L${x + 9} ${y + 7} L${x - 9} ${y + 7} Z" fill="${gt ? '#1565c0' : '#ef6c00'}" stroke="#000" stroke-width=".8"/>` + T(x, y + 5, String(gt ? gn : sn), { size: 8, bold: true, anchor: 'middle', fill: '#fff' }); });
@@ -1181,14 +1213,17 @@
     s += north(AX + AW - 30, AY + 40, 'true north');
     const xr = AX + AW + 20, wr = DW - AW - 40; let y = AY; const nF = fence.signs.filter(q => q.kind === 'fence').length, hv = (E.dcMaxV || 0) > 1000;
     const t1 = table(xr, y, [{ t: 'Fence schedule', w: wr * 0.42 }, { t: '', w: wr * 0.58 }], [
-      ['Fence', fence.type.name + ', line posts at 10 ft (3.05 m), terminal posts at corners and gate'], ['Length', `${U.ft(fence.perimFt * 0.3048, 0)} around, less the gate`], ['Clear of the modules', `${U.ft(fence.clrFt * 0.3048, 0)} on every side` + (fence.clrFt >= 10 ? ' — also the 10 ft (3.05 m) brush-free strip of IFC 1205.5.1' : ' — IFC 1205.5.1 asks for a 10 ft (3.05 m) brush-free strip around the array')],
+      ['Fence', fence.type.name + ', line posts at 10 ft (3.05 m), terminal posts at corners and gate'], ['Length', `${U.ft(fence.perimFt * 0.3048, 0)} around, less the gate`], ['Clear of the modules', fence.clrText + (fence.clrFt >= 10 ? ' — also the 10 ft (3.05 m) brush-free strip of IFC 1205.5.1' : ' — IFC 1205.5.1 asks for a 10 ft (3.05 m) brush-free strip around the array')],
       ['Vehicle gate', `${U.ft(g.widthFt * 0.3048, 0)} double swing, lockable, on the side nearest the service equipment`], ['Signs on the fence', `${nF} of label ${sn}, no more than ${U.ft(fence.spFt * 0.3048, 0)} apart, facing out, about 5 ft 6 in. (1.68 m) above grade`], ['Signs on the gate', `label ${sn} and label ${gn}`],
-      ['Bonding', `fence bonded to the grounding system at each corner, each side of the gate and at no more than 160 ft (48.8 m): ${fence.bonds} bonds; gate leaves bonded to their posts with flexible jumpers`]], { size: 10.5 }); s += t1.svg; y += t1.h + 14;
+      ['Bonding', `fence bonded to the grounding system at each corner, each side of the gate and at no more than 160 ft (48.8 m): ${fence.bonds} bonds; gate leaves bonded to their posts with flexible jumpers`]], { size: 10 }); s += t1.svg; y += t1.h + 12;
+    const tq = table(xr, y, [{ t: 'Shade and setback checks', w: wr * 0.33 }, { t: 'Measured', w: wr * 0.25 }, { t: 'Limit', w: wr * 0.28 }, { t: 'Result', w: wr * 0.14 }], fence.checks.map(c => [c.short, c.value, c.limit, c.pass == null ? 'CONFIRM' : (c.pass ? 'OK' : 'FAIL')]), { size: 9.5 }); s += tq.svg; y += tq.h + 10;
     const notes = [`Dash-dot line: fence. Blue: gate. Triangles: sign positions, numbered as on the label sheet PV-6.`,
       hv ? 'This array runs above 1000 V DC, so the enclosure rules for high voltage apply: a fence at least 7 ft (2.13 m) high, locked entrances, and DANGER — HIGH VOLTAGE — KEEP OUT signs (NEC 110.31, 110.34(C); OSHA 1910.303(h)).' : 'This array runs at 1000 V or less. The fence keeps unqualified people away from live parts, and its entrances carry warning signs forbidding them to enter (NEC 110.27; OSHA 1910.303(g)(2)). A 7 ft fence is the height the high-voltage rule uses and is adopted here as the standard.',
       'Bonding follows the rule for fences around electrical yards (NEC 250.194), which the code points to for large PV plants over 1000 V; applied here as good practice. Sign spacing follows utility practice (a sign near each corner and at intervals of about 65 ft (19.8 m)); the code itself asks only for conspicuous signs at each entrance and on each side.',
-      'Check the fence height, setbacks and barbed wire against the local zoning ordinance before ordering.'];
-    for (const l of notes) { const pp = para(xr, y + 8, l, Math.floor(wr / 5.6), { size: 10.5 }); s += pp.svg; y += pp.h + 8; }
+      `Orange dashed lines inside the fence: how far the shadow of the fence top (${U.ft(fence.hM, 0)}) reaches at the height of the lowest module edge (${U.ft(fence.lowM, 1)} above grade) from 9:00 to 15:00 solar time on December 21. Modules stay clear of them. The fence is taken as solid and the ground as level: where the ground rises toward the fence, add the rise to the fence height and check again.`,
+      'Yellow dash-dot line: property line where it falls in this view (whole lot on PV-1). Distances to it are measured from the fence due north, south, east and west. The zoning minimum for a fence, the fence height allowed and any rule on barbed wire come from the local zoning ordinance and are entered by the designer: none is assumed. CONFIRM means not entered, not marked, or within 3 ft (0.9 m) of the minimum.'];
+    for (const l of notes) { const pp = para(xr, y + 8, l, Math.floor(wr / 5.0), { size: 9.5 }); s += pp.svg; y += pp.h + 7; }
+    E._y8 = y;
     return sheet(D, E, 'PV-8', 'Fence, gate and warning signs', s);
   }
 
@@ -1374,6 +1409,8 @@
     ['Assumed utility transformer impedance where the utility has given none: single-phase 1.5 % to 75 kVA and 1.6 % above; three-phase 208 V and 480 V by size; taken 10 % low', 'Eaton Bussmann SPD handbook (Publication 3002, Feb 2018), Table 4.1.7.1.a (not an NEC table); single-phase above 167 kVA is beyond the table', 'check'],
     ['Inverter fault current as printed by the maker: SolarEdge single-phase (A for 20 ms), SolarEdge 480 V three-phase (breaking RMS), Enphase IQ8 (RMS over three cycles)', 'SolarEdge MAN-01-00541-1.4; SolarEdge technical note v1.1 (Nov 2026); Enphase data sheets — data/inverter-fault-current.json', 'check'],
     ['SolarEdge S1200 / S1201: two modules in series per optimizer, optimizers per string, connected power per string (Synergy unit columns)', 'SolarEdge DS-000132-NAM (Sep 2025), DS-000131-NAM (May 2025), p. 2-3', 'check'],
+    ['Fence shade on a ground array: the shadow of the fence top at the height of the lowest module edge, 9:00 to 15:00 solar time on December 21, fence taken as solid and the ground as level', 'Design rule of this program (the same as its row spacing); not a code requirement. Heights from the model. Confirm on sloping ground', 'check'],
+    ['Fence to property line, fence height and barbed wire', 'Local zoning ordinance: the minimum is entered by the designer, none is assumed. Property line from the public tax-parcel map or as marked, not a survey', 'check'],
     ['Inverter or battery with no printed fault current on file (SE5700H-US, SE90K, IQ8H-3P, batteries, central inverters): 1.2 × rated output current', 'planning figure; confirm on the data sheet', 'unverified'],
     ['Line-to-neutral fault on a centre-tapped transformer: 1.5 × the line-to-line value at the terminals', 'Eaton Bussmann point-to-point method (not an NEC table)', 'check'],
     ['Standard interrupting ratings 10 to 200 kA and panel bus ratings', 'manufacturers\' standard ratings (not an NEC table)', 'check'],
@@ -1426,7 +1463,7 @@
     if (sloped && !D.F.frame) missing.push('roof framing'); if (!D.F.loadsrc) missing.push('wind and snow design loads (confirm for this address)'); if (!D.parcel) missing.push('property line');
     for (const [k, n] of [['meter', 'utility meter'], ['panel', 'main panel'], ['disc', 'AC disconnect'], ['inv', 'inverter / combiner']]) if (!D.equip[k]) missing.push(n + ' position');
     const noSheet = ds.list.filter(it => it.error || !ds.pages.some(pg => pg.url === it.url)).map(it => it.label);
-    return { D, E, T0, site, ST, bom, sheets, index, missing, noSheet, ds, register: D._register };
+    return { D, E, T0, site, ST, bom, sheets, index, missing, noSheet, ds, register: D._register, fence };
   };
   PS.html = function (r) {
     const title = 'Plan set — ' + (r.D.project.address || r.D.project.name), util = id => /^(PV-0|PV-1|PV-3|PV-4A|UT-|DS-)/.test(id) && id !== 'PV-3A';

@@ -6041,6 +6041,9 @@ body.ds-mode-ground .ds-ground-only{display:block}
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:.5rem;margin-top:.35rem"><label style="font-size:.62rem;color:#475569">North side<input type="number" id="ds-ps-setn" value="" placeholder="ft" min="0" max="500" step="1" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">South side<input type="number" id="ds-ps-sets" value="" placeholder="ft" min="0" max="500" step="1" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">East side<input type="number" id="ds-ps-sete" value="" placeholder="ft" min="0" max="500" step="1" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">West side<input type="number" id="ds-ps-setw" value="" placeholder="ft" min="0" max="500" step="1" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label></div>
         <div style="font-size:.64rem;font-weight:700;color:#0F172A;margin-top:.7rem;text-transform:uppercase;letter-spacing:.03em" class="ds-ps-groundonly">Fence and warning signs (ground arrays)</div>
         <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:.5rem;margin-top:.45rem" class="ds-ps-groundonly"><label style="font-size:.62rem;color:#475569">Fence<select id="ds-ps-fence" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="7ft" selected>7 ft chain-link fence</option><option value="6ft">6 ft chain link + 1 ft barbed wire</option><option value="none">No fence on this project</option></select></label><label style="font-size:.62rem;color:#475569">Clear of modules (ft)<input type="number" id="ds-ps-fenceclr" value="" placeholder="10" min="3" max="50" step="1" oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">Sign spacing (ft)<input type="number" id="ds-ps-signspace" value="" placeholder="65" min="20" max="200" step="5" oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label></div>
+        <div style="font-size:.6rem;color:#64748B;margin-top:.35rem" class="ds-ps-groundonly">Fence placement. Leave the three distances blank to use "Clear of modules" on every side. The fence is drawn on the map and in the 3D view, and is checked for shade on the modules (December 21, 9am to 3pm) and against the property line in each direction. The zoning minimum for a fence comes from the local zoning ordinance: none is assumed.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:.5rem;margin-top:.35rem" class="ds-ps-groundonly"><label style="font-size:.62rem;color:#475569">In front of the array (ft)<input type="number" id="ds-ps-fenceclrf" value="" placeholder="as above" min="0" max="200" step="1" oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">Behind the array (ft)<input type="number" id="ds-ps-fenceclrb" value="" placeholder="as above" min="0" max="200" step="1" oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">At the ends (ft)<input type="number" id="ds-ps-fenceclre" value="" placeholder="as above" min="0" max="200" step="1" oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">Fence to property line, zoning minimum (ft)<input type="number" id="ds-ps-fenceset" value="" placeholder="ft" min="0" max="500" step="1" oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label></div>
+        <div id="ds-ps-fencemsg" class="ds-ps-groundonly" style="font-size:.64rem;color:#475569;margin-top:.35rem;line-height:1.4"></div>
         <div style="font-size:.64rem;font-weight:700;color:#0F172A;margin-top:.7rem;text-transform:uppercase;letter-spacing:.03em">Design loads for this address</div>
         <div style="font-size:.6rem;color:#64748B;margin-top:.2rem">The program starts at 115 mph and 30 psf. Look up the real values for the address in the ASCE 7 Hazard Tool (ascehazardtool.org) or ask the building department, type them here, then say where they came from. Where a government body has published a local value, it is offered below.</div>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;margin-top:.4rem"><label style="font-size:.62rem;color:#475569">Wind (mph)<input type="number" id="ds-ps-wind" min="80" max="200" step="1" value="115" onchange="psSetLoad('wind', this.value)" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">Exposure<select id="ds-ps-exposure" onchange="psSetLoad('exposure', this.value)" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="B">B suburban</option><option value="C" selected>C open</option><option value="D">D coastal</option></select></label><label style="font-size:.62rem;color:#475569">Ground snow (psf)<input type="number" id="ds-ps-snow" min="0" max="300" step="1" value="30" onchange="psSetLoad('snow', this.value)" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label></div>
@@ -7336,6 +7339,46 @@ async function render3DPanels() {
     entity._panelIdx = p.idx;
     DS_STATE.panel3DEntities.push(entity);
   });
+  dsFenceSoon();
+}
+
+// ═════════════════════════════════════════════════════════════
+// FENCE IN THE MODEL (ground arrays): the plan set's fence, drawn on the 2D map and as a wall in the 3D view
+// ═════════════════════════════════════════════════════════════
+let _fenceTimer = null;
+function dsFenceSoon() { clearTimeout(_fenceTimer); _fenceTimer = setTimeout(() => { dsDrawFence().catch(e => console.warn('[DS] fence', e)); }, 400); }
+function dsClearFence() {
+  (DS_STATE._fence2D || []).forEach(o => { try { o.setMap(null); } catch (e) {} }); DS_STATE._fence2D = [];
+  if (DS_STATE.cesiumViewer) (DS_STATE._fence3D || []).forEach(e => { try { DS_STATE.cesiumViewer.entities.remove(e); } catch (x) {} }); DS_STATE._fence3D = [];
+}
+async function dsDrawFence() {
+  const S = DS_STATE, msg = document.getElementById('ds-ps-fencemsg');
+  const any = S.mountMode === 'ground' && S.allPanels.some(p => p.isGround && S.activePanels.has(p.idx));
+  if (!any) { dsClearFence(); S.fence = null; if (msg) msg.textContent = ''; return null; }
+  await ensurePlanSet();
+  const f = SMPlanSet.fenceNow(); dsClearFence(); S.fence = f;
+  if (!f) { if (msg) msg.textContent = ''; return null; }
+  const pts = f.corners.map(c => f.ll(c));
+  if (S.map && window.google && google.maps && google.maps.Polygon) {
+    S._fence2D.push(new google.maps.Polygon({ map: S.map, paths: pts, strokeColor: '#111827', strokeWeight: 3, fillOpacity: 0, clickable: false, zIndex: 5 }));
+    S._fence2D.push(new google.maps.Polyline({ map: S.map, path: [f.ll(f.gate.a), f.ll(f.gate.b)], strokeColor: '#1565C0', strokeWeight: 6, clickable: false, zIndex: 6 }));
+  }
+  if (msg) { const bad = f.checks.filter(c => c.pass === false), open = f.checks.filter(c => c.pass == null);
+    msg.textContent = `Fence in the model: ${Math.round(f.perimFt)} ft (${(f.perimFt * 0.3048).toFixed(0)} m) around, ${f.type.h} ft (${(f.hM).toFixed(2)} m) high. ` +
+      (bad.length ? `Not passed: ${bad.map(c => c.name + ' — ' + c.value + '; ' + c.limit).join('. ')}. ` : 'No shade or setback check fails. ') +
+      (open.length ? `To confirm: ${open.map(c => c.name + ' (' + (/not entered|not marked/.test(c.limit + c.value) ? (/not marked/.test(c.value) ? 'property line not marked' : 'zoning minimum not entered') : c.value) + ')').join('; ')}.` : '');
+    msg.style.color = bad.length ? '#b91c1c' : '#475569'; }
+  if (S.cesiumViewer && S.cesiumMode && window.Cesium) { try {
+    // ground height along the fence, every 3 m or so, so the wall follows the terrain
+    const ring = []; f.sides.forEach(sd => { const n = Math.max(1, Math.ceil(sd.len / 3)); for (let i = 0; i < n; i++) { const t = i / n; ring.push(f.ll([sd.a[0] + (sd.b[0] - sd.a[0]) * t, sd.a[1] + (sd.b[1] - sd.a[1]) * t])); } }); ring.push(ring[0]);
+    const flat = ring.map(q => Cesium.Cartographic.toCartesian(Cesium.Cartographic.fromDegrees(q.lng, q.lat, 0)));
+    let cl = flat; try { cl = await S.cesiumViewer.scene.clampToHeightMostDetailed(flat); } catch (e) {}
+    if (S.fence !== f) return f;                       // a newer fence was drawn while the heights were being read
+    const hs = cl.map(c => c ? Cesium.Cartographic.fromCartesian(c).height : 0), top = f.hM;
+    S._fence3D.push(S.cesiumViewer.entities.add({ wall: { positions: ring.map((q, i) => Cesium.Cartesian3.fromDegrees(q.lng, q.lat, hs[i] + top)), minimumHeights: hs, maximumHeights: hs.map(h => h + top),
+      material: Cesium.Color.fromCssColorString('#9CA3AF').withAlpha(0.45), outline: true, outlineColor: Cesium.Color.fromCssColorString('#111827') } }));
+  } catch (e) { console.warn('[DS] fence 3D', e); } }
+  return f;
 }
 
 function clear3DPanels() {
@@ -10494,6 +10537,7 @@ function updateObstructionList() {
 // SYSTEM STATS
 // ═════════════════════════════════════════════════════════════
 function updateSystemStats() {
+  try { dsFenceSoon(); } catch (e) {}
   const panelW = parseFloat(document.getElementById('ds-panel-w').value);
   const count = activeCountForMode();
   const systemKw = (panelW * count) / 1000;
@@ -13856,14 +13900,14 @@ function buildMapSnapshotUrl(width = 640, height = 400) {
 }
 
 // ─── Plan set details: form, equipment marks and property line ───
-const PS_FIELDS = ['contractor', 'license', 'cphone', 'designer', 'parcel', 'ahj', 'scope', 'nec', 'bcode', 'frame', 'fspacing', 'roofing', 'attspace', 'stories', 'sheathing', 'loadsrc', 'owner', 'rev', 'revnote', 'rspan', 'species', 'busbar', 'mainopt', 'utilkva', 'utilz', 'svclen', 'term', 'raceway', 'othersrc', 'trunkfeed', 'fence', 'fenceclr', 'signspace', 'setn', 'sets', 'sete', 'setw', 'verby'];
+const PS_FIELDS = ['contractor', 'license', 'cphone', 'designer', 'parcel', 'ahj', 'scope', 'nec', 'bcode', 'frame', 'fspacing', 'roofing', 'attspace', 'stories', 'sheathing', 'loadsrc', 'owner', 'rev', 'revnote', 'rspan', 'species', 'busbar', 'mainopt', 'utilkva', 'utilz', 'svclen', 'term', 'raceway', 'othersrc', 'trunkfeed', 'fence', 'fenceclr', 'signspace', 'fenceclrf', 'fenceclrb', 'fenceclre', 'fenceset', 'setn', 'sets', 'sete', 'setw', 'verby'];
 const PS_KEEP = ['contractor', 'license', 'cphone', 'designer', 'nec', 'bcode', 'verby'];      // remembered between projects on this device
 const PS_EQUIP = { meter: ['M', 'Utility meter', '#0F172A'], panel: ['P', 'Main panel', '#1D4ED8'], disc: ['D', 'AC disconnect', '#B91C1C'], inv: ['I', 'Inverter / combiner', '#047857'] };
 DS_STATE.psEquip = {}; DS_STATE.psParcel = null; DS_STATE.psParcelSource = ''; DS_STATE._psMarkers = {}; DS_STATE._psMode = null;
 function psFormValues() { const o = {}; for (const f of PS_FIELDS) { const e = document.getElementById('ds-ps-' + f); o[f] = e ? smClean(String(e.value || '')).slice(0, 600) : ''; } o.verified = psVerified(); return o; }
 function psSaveForm() {
   try { const v = psFormValues(), keep = {}; PS_KEEP.forEach(k => { keep[k] = v[k]; }); localStorage.setItem('sm_ps_form_v1', JSON.stringify(keep)); } catch (e) {}
-  psProgress();
+  psProgress(); try { dsFenceSoon(); } catch (e) {}
 }
 function psLoadForm() {
   try { const v = JSON.parse(localStorage.getItem('sm_ps_form_v1') || '{}'); PS_KEEP.forEach(k => { const e = document.getElementById('ds-ps-' + k); if (e && typeof v[k] === 'string' && v[k]) e.value = v[k]; }); } catch (e) {}
@@ -14216,7 +14260,7 @@ function ensurePlanSet() {
   if (_planSetLoading) return _planSetLoading;
   _planSetLoading = new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    sc.src = 'planset.js?v=30';
+    sc.src = 'planset.js?v=31';
     sc.onload = () => window.SMPlanSet ? resolve() : reject(new Error('plan set engine did not start'));
     sc.onerror = () => { _planSetLoading = null; reject(new Error('could not download the plan set engine — check the connection and try again')); };
     document.head.appendChild(sc);
@@ -14536,9 +14580,9 @@ async function openPlanSet() {
   try {
     await ensurePlanSet();
     const r = await SMPlanSet.open(win);
-    const fails = r.E.checks.filter(c => c.pass === false && !c.failText).length;
+    const fails = r.E.checks.filter(c => c.pass === false && !c.failText).length, ffails = r.fence ? r.fence.checks.filter(c => c.pass === false).length : 0;
     DS_STATE._planSetOpened = DS_STATE.address;
-    say(`Plan set opened in a new tab: ${r.sheets.length} sheets.` + (fails ? ` ${fails} electrical check${fails > 1 ? 's' : ''} did not pass — see sheet PV-4.` : '') + (r.E.notes.length ? ' Open items are listed on PV-4.' : '') + (r.missing && r.missing.length ? ` Still blank on the sheets: ${r.missing.join(', ')}. Fill them in under "Plan set details" and open it again.` : ' Every plan set detail is filled in.') + (r.noSheet && r.noSheet.length ? ` No data sheet could be attached for: ${r.noSheet.join('; ')} — add the maker's PDF to the submittal by hand.` : ''), fails > 0);
+    say(`Plan set opened in a new tab: ${r.sheets.length} sheets.` + (fails ? ` ${fails} electrical check${fails > 1 ? 's' : ''} did not pass — see sheet PV-4.` : '') + (ffails ? ` ${ffails} fence check${ffails > 1 ? 's' : ''} did not pass — see sheet PV-8.` : '') + (r.E.notes.length ? ' Open items are listed on PV-4.' : '') + (r.missing && r.missing.length ? ` Still blank on the sheets: ${r.missing.join(', ')}. Fill them in under "Plan set details" and open it again.` : ' Every plan set detail is filled in.') + (r.noSheet && r.noSheet.length ? ` No data sheet could be attached for: ${r.noSheet.join('; ')} — add the maker's PDF to the submittal by hand.` : ''), fails > 0);
     if (r.missing && r.missing.length) { const dt = document.getElementById('ds-ps-details'); if (dt) dt.open = true; }
   } catch (e) {
     console.error('[PLANSET]', e);
