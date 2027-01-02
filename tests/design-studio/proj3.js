@@ -1,0 +1,21 @@
+const CFG = require('./cfg.js');
+const OUT = require('path').join(__dirname, 'out'); require('fs').mkdirSync(OUT, { recursive: true });
+const { chromium } = require('playwright'); const fs = require('fs'); const L = (...a) => console.log(...a);
+(async () => { const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1500, height: 950 }, acceptDownloads: true });
+  const mk = async () => { const p = await ctx.newPage(); p.on('pageerror', e => L('[PAGEERROR]', e.message)); p.on('dialog', d => d.accept());
+    await p.route(u => u.hostname === 'solarmason.com' && !/\.(png|jpg|webp|svg|ico|css|woff2?)$/.test(u.pathname), r => { const u = new (require('url').URL)(r.request().url()); let f = (process.env.SM_ROOT || require('path').resolve(__dirname, '../..')) + decodeURIComponent(u.pathname); if (f.endsWith('/')) f += 'index.html'; if (fs.existsSync(f) && fs.statSync(f).isFile()) return r.fulfill({ status: 200, contentType: f.endsWith('.js') ? 'application/javascript' : f.endsWith('.pdf') ? 'application/pdf' : 'text/html; charset=utf-8', body: fs.readFileSync(f) }); return r.continue(); });
+    await p.goto('https://solarmason.com/calculators/design-studio/', { waitUntil: 'load' }); await p.waitForTimeout(2500); return p; };
+  const snap = p => p.evaluate(() => JSON.stringify({ addr: DS_STATE.address, flat: Object.keys(DS_STATE.flatDesign || {}).map(k => [k, DS_STATE.flatDesign[k].system, DS_STATE.flatDesign[k].tilt]), racks: DS_STATE.allPanels.filter(q => q.flatRack).length, on: DS_STATE.allPanels.filter(q => q.flatRack && DS_STATE.activePanels.has(q.idx)).length, total: DS_STATE.activePanels.size }));
+  let p = await mk();
+  await p.evaluate(a => { DS_STATE.userViewPreference = '2d'; document.getElementById('ds-addr-input').value = a; return manualGeocode(); }, CFG.flat); await p.waitForTimeout(12000);
+  L('setup:', await p.evaluate(() => { document.getElementById('ds-flat-sys-0').value = 'ew'; applyFlatRoofDesign(0); const fl = DS_STATE.allPanels.filter(q => q.flatRack).map(q => q.idx); DS_STATE.activePanels = new Set(fl.slice(0, 150)); renderPanels(); updateSystemStats(); return 'racks ' + fl.length; }));
+  await p.waitForTimeout(2500);
+  const before = await snap(p); L('before:', before);
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => projSave())]); const file = OUT + '/proj-' + dl.suggestedFilename(); await dl.saveAs(file);
+  L('saved:', dl.suggestedFilename(), fs.statSync(file).size + ' bytes |', await p.evaluate(() => document.getElementById('ds-proj-msg').textContent));
+  await p.close(); p = await mk(); await p.evaluate(() => { DS_STATE.userViewPreference = '2d'; });
+  await p.setInputFiles('#ds-proj-file', file); for (let i = 0; i < 60; i++) { await p.waitForTimeout(1000); const t = await p.evaluate(() => document.getElementById('ds-proj-openmsg').textContent); if (/^Project opened|could not|not a/.test(t)) break; }
+  L('open msg:', await p.evaluate(() => document.getElementById('ds-proj-openmsg').textContent)); await p.waitForTimeout(3000);
+  const after = await snap(p); L('after: ', after); L('IDENTICAL:', before === after);
+  await b.close(); })();
