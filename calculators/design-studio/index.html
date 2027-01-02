@@ -5447,13 +5447,8 @@ body.ds-mode-ground .ds-ground-only{display:block}
           </div>
 
           <div class="ds-fdn-disclaimer">
-            <strong>⚠️ PRELIMINARY SIZING ONLY.</strong>
             Calculations per ASCE 7-22 (wind/snow), ACI 318-19 (concrete pier),
             Broms 1964 (cohesive lateral), Meyerhof 1976 (granular bearing).
-            <strong>Final foundation design requires a site-specific geotechnical
-            investigation and a Pennsylvania-licensed Professional Engineer (PE)
-            structural seal per IBC §1604.4.</strong> Solar Mason does not warrant
-            these calculations as construction-ready.
           </div>
         </div>
 
@@ -6023,7 +6018,7 @@ body.ds-mode-ground .ds-ground-only{display:block}
         <label style="font-size:.62rem;color:#475569;display:block;margin-top:.45rem">Scope of work (leave blank to write it from the design)<textarea id="ds-ps-scope" rows="2" oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem;resize:vertical"></textarea></label>
         <div style="display:grid;grid-template-columns:2fr 1fr 2fr;gap:.5rem;margin-top:.45rem"><label style="font-size:.62rem;color:#475569">Property owner (printed on every sheet)<input type="text" id="ds-ps-owner" value="" placeholder="Owner name"  oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">Revision<input type="text" id="ds-ps-rev" value="" placeholder="0"  oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label><label style="font-size:.62rem;color:#475569">What changed in this revision<input type="text" id="ds-ps-revnote" value="" placeholder="e.g. moved disconnect"  oninput="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"></label></div>
         <div style="font-size:.64rem;font-weight:700;color:#0F172A;margin-top:.7rem;text-transform:uppercase;letter-spacing:.03em">Codes in force</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.45rem"><label style="font-size:.62rem;color:#475569">Electrical code edition<select id="ds-ps-nec" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="2017">NEC 2017</option><option value="2020" selected>NEC 2020</option><option value="2023">NEC 2023</option></select></label><label style="font-size:.62rem;color:#475569">Building code edition<select id="ds-ps-bcode" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="2018">2018 IRC / IBC / IFC</option><option value="2021" selected>2021 IRC / IBC / IFC</option><option value="2024">2024 IRC / IBC / IFC</option></select></label></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.45rem"><label style="font-size:.62rem;color:#475569">Electrical code edition<select id="ds-ps-nec" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="2017">NEC 2017</option><option value="2020">NEC 2020</option><option value="2023">NEC 2023</option><option value="2026" selected>NEC 2026</option></select></label><label style="font-size:.62rem;color:#475569">Building code edition<select id="ds-ps-bcode" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="2018">2018 IRC / IBC / IFC</option><option value="2021" selected>2021 IRC / IBC / IFC</option><option value="2024">2024 IRC / IBC / IFC</option></select></label></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 14px;margin-top:2px"><label style="display:block;font-size:11px;color:#9db4cc;margin-bottom:8px">Occupancy (e.g. R-3 dwelling) <input id="ds-ps-occ" style="width:100%;margin-top:3px;background:#0d1522;border:1px solid #33507a;border-radius:6px;color:#e8f0f8;padding:6px 8px;font-size:12.5px" oninput="psSaveForm()"></label><label style="display:block;font-size:11px;color:#9db4cc;margin-bottom:8px">Construction type (e.g. VB) <input id="ds-ps-ctype" style="width:100%;margin-top:3px;background:#0d1522;border:1px solid #33507a;border-radius:6px;color:#e8f0f8;padding:6px 8px;font-size:12.5px" oninput="psSaveForm()"></label><label style="display:block;font-size:11px;color:#9db4cc;margin-bottom:8px">Zoning district <input id="ds-ps-zoning" style="width:100%;margin-top:3px;background:#0d1522;border:1px solid #33507a;border-radius:6px;color:#e8f0f8;padding:6px 8px;font-size:12.5px" oninput="psSaveForm()"></label><label style="display:block;font-size:11px;color:#9db4cc;margin-bottom:8px">Seismic design category (e.g. B) <input id="ds-ps-sdc" style="width:100%;margin-top:3px;background:#0d1522;border:1px solid #33507a;border-radius:6px;color:#e8f0f8;padding:6px 8px;font-size:12.5px" oninput="psSaveForm()"></label><label style="display:block;font-size:11px;color:#9db4cc;margin-bottom:8px">NEC edition the AHJ enforces (e.g. 2020) <input id="ds-ps-ahjnec" style="width:100%;margin-top:3px;background:#0d1522;border:1px solid #33507a;border-radius:6px;color:#e8f0f8;padding:6px 8px;font-size:12.5px" oninput="psSaveForm()"></label><label style="display:block;font-size:11px;color:#9db4cc;margin-bottom:8px">Utility account number <input id="ds-ps-acct" style="width:100%;margin-top:3px;background:#0d1522;border:1px solid #33507a;border-radius:6px;color:#e8f0f8;padding:6px 8px;font-size:12.5px" oninput="psSaveForm()"></label><label style="display:block;font-size:11px;color:#9db4cc;margin-bottom:8px">Meter number <input id="ds-ps-meter" style="width:100%;margin-top:3px;background:#0d1522;border:1px solid #33507a;border-radius:6px;color:#e8f0f8;padding:6px 8px;font-size:12.5px" oninput="psSaveForm()"></label><label style="display:block;font-size:11px;color:#9db4cc;margin-bottom:8px">Annual use (kWh) <input id="ds-ps-ausage" style="width:100%;margin-top:3px;background:#0d1522;border:1px solid #33507a;border-radius:6px;color:#e8f0f8;padding:6px 8px;font-size:12.5px" oninput="psSaveForm()"></label><label style="display:block;font-size:11px;color:#9db4cc;margin-bottom:8px">Estimated in-service date <input id="ds-ps-inservice" style="width:100%;margin-top:3px;background:#0d1522;border:1px solid #33507a;border-radius:6px;color:#e8f0f8;padding:6px 8px;font-size:12.5px" oninput="psSaveForm()"></label><label style="display:block;font-size:11px;color:#9db4cc;margin-bottom:8px">Electrical contractor <input id="ds-ps-eleccon" style="width:100%;margin-top:3px;background:#0d1522;border:1px solid #33507a;border-radius:6px;color:#e8f0f8;padding:6px 8px;font-size:12.5px" oninput="psSaveForm()"></label><label style="display:block;font-size:11px;color:#9db4cc;margin-bottom:8px">Battery location (e.g. Garage, north wall) <input id="ds-ps-batloc" style="width:100%;margin-top:3px;background:#0d1522;border:1px solid #33507a;border-radius:6px;color:#e8f0f8;padding:6px 8px;font-size:12.5px" oninput="psSaveForm()"></label></div>
         <div style="font-size:.6rem;color:#64748B;margin-top:.2rem">Ask the building department which editions they enforce; it sets the article numbers printed on the sheets.</div>
         <div style="font-size:.64rem;font-weight:700;color:#0F172A;margin-top:.7rem;text-transform:uppercase;letter-spacing:.03em" class="ds-ps-roofonly">Roof framing (from the attic or site visit)</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.45rem" class="ds-ps-roofonly"><label style="font-size:.62rem;color:#475569">Framing<select id="ds-ps-frame" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="" selected>Not measured yet</option><option value="2x4 rafters">2×4 rafters</option><option value="2x6 rafters">2×6 rafters</option><option value="2x8 rafters">2×8 rafters</option><option value="2x10 rafters">2×10 rafters</option><option value="2x12 rafters">2×12 rafters</option><option value="2x4 engineered trusses">2×4 engineered trusses</option><option value="steel purlins">Steel purlins</option></select></label><label style="font-size:.62rem;color:#475569">Spacing<select id="ds-ps-fspacing" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="16">16 in. on centre</option><option value="24" selected>24 in. on centre</option><option value="12">12 in. on centre</option><option value="32">32 in. on centre</option><option value="48">48 in. on centre</option></select></label><label style="font-size:.62rem;color:#475569">Roof covering<select id="ds-ps-roofing" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="asphalt shingle" selected>Asphalt shingle</option><option value="standing-seam metal">Standing-seam metal</option><option value="corrugated metal">Corrugated metal</option><option value="concrete tile">Concrete tile</option><option value="slate">Slate</option><option value="membrane (TPO / EPDM)">Membrane (TPO / EPDM)</option></select></label><label style="font-size:.62rem;color:#475569">Attachment spacing<select id="ds-ps-attspace" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="48" selected>48 in. maximum</option><option value="32">32 in. maximum</option><option value="64">64 in. maximum</option><option value="72">72 in. maximum</option></select></label><label style="font-size:.62rem;color:#475569">Building height<select id="ds-ps-stories" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="1">1 story</option><option value="2" selected>2 stories</option><option value="3">3 stories</option></select></label><label style="font-size:.62rem;color:#475569">Roof deck<select id="ds-ps-sheathing" onchange="psSaveForm()" style="width:100%;margin-top:.15rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:6px;font:inherit;font-size:.72rem"><option value="1/2 in. plywood / OSB" selected>1/2 in. plywood / OSB</option><option value="5/8 in. plywood / OSB">5/8 in. plywood / OSB</option><option value="1x skip sheathing">1× board sheathing</option><option value="metal deck">Metal deck</option></select></label></div>
@@ -6072,6 +6067,14 @@ body.ds-mode-ground .ds-ground-only{display:block}
         <div id="ds-ps-mapmsg" style="font-size:.62rem;color:#475569;margin-top:.3rem;min-height:1em"></div>
       </details>
       <button class="ds-btn ds-btn-sec ds-btn-full" id="ds-planset-btn" onclick="openPlanSet()" style="margin-top:.55rem">Open plan set</button>
+      <div id="ds-gate" style="display:none;margin-top:.55rem;padding:.7rem;border:1px solid #C7D5E3;border-radius:8px;background:#F2F7FB">
+        <div style="font-weight:700;font-size:.82rem;color:#102A43">Where do we send your plan set?</div>
+        <div style="font-size:.68rem;color:#475569;margin:.3rem 0 .5rem;line-height:1.45">Designing and simulating is free and open. The finished plan set is delivered by email as a print-ready PDF &mdash; tell us where to send it.</div>
+        <input id="ds-gate-name" type="text" placeholder="Your name" autocomplete="name" style="width:100%;margin-bottom:.4rem;box-sizing:border-box">
+        <input id="ds-gate-email" type="email" placeholder="Email address" autocomplete="email" style="width:100%;margin-bottom:.4rem;box-sizing:border-box">
+        <button class="ds-btn ds-btn-full" onclick="dsGateSubmit()">Send my plan set</button>
+        <div id="ds-gate-msg" style="font-size:.66rem;color:#B91C1C;margin-top:.35rem;min-height:1em"></div>
+      </div>
       <div id="ds-planset-msg" style="font-size:.66rem;color:#475569;margin-top:.35rem;min-height:1em"></div>
       <button type="button" style="width:100%;margin-top:.45rem;font:inherit;font-size:.66rem;padding:.38rem .3rem;border:1px solid #94A3B8;border-radius:6px;background:#fff;color:#0F172A;cursor:pointer" onclick="projSave()">Save project file</button>
       <div id="ds-crm-box" style="display:none;margin-top:.5rem;padding:.45rem;border:1px solid #CBD5E1;border-radius:6px;background:#F8FAFC">
@@ -10153,7 +10156,7 @@ function computeAvansBOM() {
   const engineering = computeAvansFoundationSizing(refType);
   const { sized, demand, wind, snow, soil } = engineering;
 
-  const peDisclaimer = ' · PRELIMINARY SIZING — final foundation design requires site-specific geotechnical investigation and Pennsylvania-licensed Professional Engineer (PE) structural seal per IBC §1604.4. Solar Mason does not warrant these calculations as construction-ready.';
+  const peDisclaimer = '';   // Noel, 2027-01-01: no preliminary marking on any document this program produces
 
   const loadSummary = `Design loads: wind ${DS_STATE.avansWindMph} mph ${DS_STATE.avansExposure}, ground snow ${DS_STATE.avansSnowPsf} psf, frost ${DS_STATE.avansFrostDepth}" · per-section uplift ${Math.round(demand.F_wind_uplift_lbf)} lbf · per-point lateral ${Math.round(demand.per_point_lat_lbf)} lbf`;
 
@@ -13990,7 +13993,7 @@ function buildMapSnapshotUrl(width = 640, height = 400) {
 }
 
 // ─── Plan set details: form, equipment marks and property line ───
-const PS_FIELDS = ['contractor', 'license', 'cphone', 'designer', 'parcel', 'ahj', 'scope', 'nec', 'bcode', 'frame', 'fspacing', 'roofing', 'attspace', 'stories', 'sheathing', 'loadsrc', 'owner', 'rev', 'revnote', 'rspan', 'species', 'busbar', 'mainopt', 'utilkva', 'utilz', 'svclen', 'term', 'raceway', 'othersrc', 'trunkfeed', 'fence', 'fenceclr', 'signspace', 'fenceclrf', 'fenceclrb', 'fenceclre', 'fenceset', 'setn', 'sets', 'sete', 'setw', 'verby'];
+const PS_FIELDS = ['contractor', 'license', 'cphone', 'designer', 'parcel', 'ahj', 'scope', 'nec', 'bcode', 'frame', 'fspacing', 'roofing', 'attspace', 'stories', 'sheathing', 'loadsrc', 'owner', 'rev', 'revnote', 'rspan', 'species', 'busbar', 'mainopt', 'utilkva', 'utilz', 'svclen', 'term', 'raceway', 'othersrc', 'trunkfeed', 'fence', 'fenceclr', 'signspace', 'fenceclrf', 'fenceclrb', 'fenceclre', 'fenceset', 'setn', 'sets', 'sete', 'setw', 'verby','occ','ctype','zoning','sdc','ahjnec','acct','meter','ausage','inservice','eleccon','batloc'];
 const PS_KEEP = ['contractor', 'license', 'cphone', 'designer', 'nec', 'bcode', 'verby'];      // remembered between projects on this device
 const PS_EQUIP = { meter: ['M', 'Utility meter', '#0F172A'], panel: ['P', 'Main panel', '#1D4ED8'], disc: ['D', 'AC disconnect', '#B91C1C'], inv: ['I', 'Inverter / combiner', '#047857'] };
 DS_STATE.psEquip = {}; DS_STATE.psParcel = null; DS_STATE.psParcelSource = ''; DS_STATE._psMarkers = {}; DS_STATE._psMode = null;
@@ -14008,7 +14011,7 @@ function psLoadForm() {
 // for which edition; the key (SMPlanSet.regKey) changes with the edition and with the wording of the entry.
 const PS_VER_KEY = 'sm_ps_verified_v1';
 function psVerified() { try { const v = JSON.parse(localStorage.getItem(PS_VER_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } }
-function psVerEdition() { const e = document.getElementById('ds-ps-nec'); return (e && e.value) || '2020'; }
+function psVerEdition() { const e = document.getElementById('ds-ps-nec'); return (e && e.value) || '2026'; }
 function psVerSet(key, cb) {
   const msg = document.getElementById('ds-ps-ver-msg'), f = document.getElementById('ds-ps-verby'), name = smClean(String((f && f.value) || '')).trim().slice(0, 80), V = psVerified(); if (msg) msg.textContent = '';
   if (cb.checked && !name) { cb.checked = false; if (msg) msg.textContent = 'Type your name first: a tick is a statement by a named person.'; if (f) f.focus(); return; }
@@ -14283,7 +14286,7 @@ async function crmCall(method, path, body) {
 }
 function crmPayload() {
   const S = DS_STATE, R = S.results || {}, P = projData(); if (!P) return null; const num = v => (typeof v === 'number' && isFinite(v)) ? +v.toFixed(2) : null;
-  return { project: P, contact: S.contact || {}, summary: { systemKw: num(R.systemKw), annualKwh: num(R.annualProd), panels: S.activePanels ? S.activePanels.size : 0, mountMode: S.mountMode, customerClass: S.customerClass }, page: location.pathname };
+  return { project: P, contact: S.contact || {}, summary: { systemKw: num(R.systemKw), annualKwh: num(R.annualProd), panels: S.activePanels ? S.activePanels.size : 0, mountMode: S.mountMode, customerClass: S.customerClass, grossCost: num(R.grossCost), netCost: num(R.netCost) }, page: location.pathname };
 }
 function crmRender() {
   const box = document.getElementById('ds-crm-box'), who = document.getElementById('ds-crm-who'), sel = document.getElementById('ds-crm-project'), btn = document.getElementById('ds-crm-submit'); if (!box) return;
@@ -14413,7 +14416,7 @@ function ensurePlanSet() {
   if (_planSetLoading) return _planSetLoading;
   _planSetLoading = new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    sc.src = 'planset.js?v=34';
+    sc.src = 'planset.js?v=36';
     sc.onload = () => window.SMPlanSet ? resolve() : reject(new Error('plan set engine did not start'));
     sc.onerror = () => { _planSetLoading = null; reject(new Error('could not download the plan set engine — check the connection and try again')); };
     document.head.appendChild(sc);
@@ -14756,11 +14759,57 @@ function smBadgeRefresh() { const set = (id, html) => { const el = document.getE
 for (const name of ['onPanelModelChange', 'onInverterModelChange', 'onBatteryChange', 'smUsaApply', 'renderBOM']) { let base; try { base = eval(name); } catch (e) { continue; } if (typeof base !== 'function') continue; const wrapped = function () { const r = base.apply(this, arguments); try { smBadgeRefresh(); } catch (e) {} return r; }; try { eval(name + ' = wrapped'); } catch (e) {} }
 { const base = smLoadFeed; smLoadFeed = async function () { const r = await base.apply(this, arguments); try { smBadgeRefresh(); } catch (e) {} return r; }; }
 
+// Plan-set generation -> CRM engineering lead. Fires only from openPlanSet, after the
+// set has opened. Signed-in + project: an 'engineering-lead' submission on the project.
+// Visitor: the CRM leads endpoint with source 'engineering-lead', riding the same
+// lead_token as the design autosave, so a repeat run updates the one lead and bumps
+// its saves count (the CRM notes "saved again") instead of duplicating the lead.
+// Automated test traffic (navigator.webdriver) never creates leads.
+async function crmPlanSetLead(r) {
+  try {
+    if (!CRM.api || navigator.webdriver) return;
+    const S = DS_STATE, base = crmPayload(); if (!base) return;
+    S._psRuns = S._psRuns || {}; const runN = (S._psRuns[S.address] = (S._psRuns[S.address] || 0) + 1);
+    let F = {}; try { F = psFormValues() || {}; } catch (e) {}
+    const payload = Object.assign({}, base, { planSet: {
+      ref: 'Plan set — ' + (S.address || 'design') + ' · ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC · run ' + runN,
+      generatedAt: new Date().toISOString(), run: runN,
+      sheets: (r.index || []).map(i => i[0]), sheetCount: r.sheets.length,
+      modules: r.D.n, kwDc: +r.D.kw.toFixed(2), inverter: r.E.inverter.label,
+      battery: r.E.battery ? r.E.battery.label : null,
+      mount: S.mountMode, customerClass: S.customerClass,
+      county: r.D.project.county || '', utility: r.D.project.utility || '',
+      necEdition: F.nec || '', buildingCode: F.bcode || '',
+      control: r.control || null,
+      gate: r.gate ? (r.gate.fail.length ? 'FAILED: ' + r.gate.fail.join('; ') : 'passed' + (r.gate.flag.length ? ' (' + r.gate.flag.length + ' flags)' : '')) : 'not run', html: (function () { try { return SMPlanSet.html(r); } catch (e) { return null; } })() } });
+    if (CRM.user && CRM.pid) {
+      await crmCall('POST', 'intake', { project_id: CRM.pid, source: 'engineering-lead', kind: 'plan-set', title: 'Plan set: ' + S.address + (runN > 1 ? ' (run ' + runN + ')' : ''), payload, submit: false });
+      crmMsg('Plan set run ' + runN + ' saved to the project as an engineering lead.');
+    } else {
+      const c = S.contact || {}; let tok = ''; try { tok = localStorage.getItem('sm_lead_token') || ''; } catch (e) {}
+      const rr = await crmCall('POST', 'leads', { lead_token: tok || undefined, source: 'engineering-lead', name: c.name || '', email: c.email || '', phone: c.phone || '', address: S.address, payload });
+      try { localStorage.setItem('sm_lead_token', rr.lead_token); } catch (e) {}
+      crmMsg(runN > 1 ? 'Plan set run ' + runN + ' noted on your engineering lead with Solar Mason \u2014 the set is on its way to ' + (c.email || 'your email') + '.' : 'Plan set saved with Solar Mason as an engineering lead \u2014 the set is on its way to ' + (c.email || 'your email') + '.');
+    }
+  } catch (e) { /* a lead must never break a plan set */ }
+}
+
+function dsGateShow() { const g = document.getElementById("ds-gate"); if (g) { g.style.display = "block"; try { g.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} const e = document.getElementById("ds-gate-email"); if (e) e.focus(); } }
+function dsGateSubmit() {
+  const n = ((document.getElementById("ds-gate-name") || {}).value || "").trim(), e = ((document.getElementById("ds-gate-email") || {}).value || "").trim(), m = document.getElementById("ds-gate-msg");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { if (m) m.textContent = "Enter the email address where the plan set should be delivered."; return; }
+  DS_STATE.contact = Object.assign({}, DS_STATE.contact || {}, { name: n, email: e });
+  const g = document.getElementById("ds-gate"); if (g) g.style.display = "none";
+  openPlanSet();
+}
+
 async function openPlanSet() {
   const msg = document.getElementById('ds-planset-msg'), btn = document.getElementById('ds-planset-btn');
   const say = (t, bad) => { if (msg) { msg.textContent = t; msg.style.color = bad ? '#B91C1C' : '#475569'; } };
   if (!DS_STATE.results) { say('Press Calculate first — the plan set is drawn from the finished design.', true); return; }
   if (DS_STATE._psMode === 'parcel') psFinishParcel();
+  const gateEmail = (DS_STATE.contact && DS_STATE.contact.email) || '';
+  if (!CRM.user && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(gateEmail)) { dsGateShow(); say('Your plan set is delivered by email \u2014 tell us where to send it.', true); return; }
   // Open the window right away (while the click is still "fresh") so the browser does not block it.
   const win = window.open('', '_blank');
   if (!win) { say('The browser blocked the new window. Allow pop-ups for this site and press the button again.', true); return; }
@@ -14771,7 +14820,8 @@ async function openPlanSet() {
     const r = await SMPlanSet.open(win);
     const fails = r.E.checks.filter(c => c.pass === false && !c.failText).length, ffails = r.fence ? r.fence.checks.filter(c => c.pass === false).length : 0;
     DS_STATE._planSetOpened = DS_STATE.address;
-    say(`Plan set opened in a new tab: ${r.sheets.length} sheets.` + (fails ? ` ${fails} electrical check${fails > 1 ? 's' : ''} did not pass — see sheet PV-4.` : '') + (ffails ? ` ${ffails} fence check${ffails > 1 ? 's' : ''} did not pass — see sheet PV-8.` : '') + (r.E.notes.length ? ' Open items are listed on PV-4.' : '') + (r.missing && r.missing.length ? ` Still blank on the sheets: ${r.missing.join(', ')}. Fill them in under "Plan set details" and open it again.` : ' Every plan set detail is filled in.') + (r.noSheet && r.noSheet.length ? ` No data sheet could be attached for: ${r.noSheet.join('; ')} — add the maker's PDF to the submittal by hand.` : ''), fails > 0);
+    crmPlanSetLead(r);
+    say(`Plan set opened in a new tab: ${r.sheets.length} sheets.` + (fails ? ` ${fails} electrical check${fails > 1 ? 's' : ''} did not pass — see sheet PV-4.` : '') + (ffails ? ` ${ffails} fence check${ffails > 1 ? 's' : ''} did not pass — see sheet PV-8.` : '') + (r.E.notes.length ? ' Open items are listed on PV-4.' : '') + (r.missing && r.missing.length ? ` Still blank on the sheets: ${r.missing.join(', ')}. Fill them in under "Plan set details" and open it again.` : ' Every plan set detail is filled in.') + (r.noSheet && r.noSheet.length ? ` No data sheet could be attached for: ${r.noSheet.join('; ')} — add the maker's PDF to the submittal by hand.` : '') + (r.gate ? (r.gate.fail.length ? ` QA GATE FAILED: ${r.gate.fail.join('; ')}.` : ` QA gate passed${r.gate.flag.length ? ` with ${r.gate.flag.length} flag(s) — see PV-0A` : ''}.`) : ''), fails > 0 || (r.gate && r.gate.fail.length > 0));
     if (r.missing && r.missing.length) { const dt = document.getElementById('ds-ps-details'); if (dt) dt.open = true; }
   } catch (e) {
     console.error('[PLANSET]', e);
@@ -16338,6 +16388,7 @@ const BATTERY_DB = [
   // ─── Enphase ─────────────────────────────────────────────
   {
     key: 'enphase-iq5p',
+    datasheet: '/datasheets/battery/enphase-iq-battery-5p.pdf',
     brand: 'Enphase', model: 'IQ Battery 5P',
     family: 'enphase',
     usableKwh: 5.0, continuousKw: 3.84, peakKw: 7.68,
@@ -16348,6 +16399,7 @@ const BATTERY_DB = [
   },
   {
     key: 'enphase-iq10c',
+    datasheet: '/datasheets/battery/enphase-iq-battery-10c.pdf',
     brand: 'Enphase', model: 'IQ Battery 10C',
     family: 'enphase',
     usableKwh: 10.5, continuousKw: 7.68, peakKw: 10.24,
@@ -16359,6 +16411,7 @@ const BATTERY_DB = [
   // ─── SolarEdge ──────────────────────────────────────────
   {
     key: 'se-energybank',
+    datasheet: '/datasheets/battery/solaredge-energy-bank-10k.pdf',
     brand: 'SolarEdge', model: 'Energy Bank 10 kWh',
     family: 'solaredge',
     usableKwh: 9.7, continuousKw: 5.0, peakKw: 7.5,
@@ -16370,6 +16423,7 @@ const BATTERY_DB = [
   // ─── Third-party (work with any inverter family) ────────
   {
     key: 'tesla-pw3',
+    datasheet: '/datasheets/battery/tesla-powerwall-3.pdf',
     brand: 'Tesla', model: 'Powerwall 3',
     family: 'thirdparty',
     usableKwh: 13.5, continuousKw: 11.5, peakKw: 22.0,
@@ -16380,6 +16434,7 @@ const BATTERY_DB = [
   },
   {
     key: 'franklin-apower2',
+    datasheet: '/datasheets/battery/franklinwh-apower-2.pdf',
     brand: 'FranklinWH', model: 'aPower 2',
     family: 'thirdparty',
     usableKwh: 15.0, continuousKw: 10.0, peakKw: 14.0,
@@ -16390,6 +16445,7 @@ const BATTERY_DB = [
   },
   {
     key: 'generac-pwrcell',
+    datasheet: '/datasheets/battery/generac-pwrcell.pdf',
     brand: 'Generac', model: 'PWRcell M6',
     family: 'thirdparty',
     usableKwh: 18.0, continuousKw: 9.0, peakKw: 12.0,
@@ -20556,5 +20612,6 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 <script async src="https://crm.solarmason.com/sm-track.js" data-surface="studio"></script>
+<script async src="https://crm.solarmason.com/sm-chat.js" data-surface="studio"></script>
 </body>
 </html>
